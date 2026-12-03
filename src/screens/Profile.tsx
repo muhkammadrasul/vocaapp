@@ -165,7 +165,7 @@ export default function Profile({ showAuth }: { showAuth?: boolean }) {
           ) : (
             <div className="rounded-3xl bg-s1 p-5 text-[16px] leading-relaxed text-mute">
               <b className="mb-1 block text-[18px] text-white">{t('Cloud sync is off')}</b>
-              {t('Accounts and sync need a Supabase project. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your .env and rebuild. Until then everything is saved in this browser.')}
+              {t('Accounts and sync need a Supabase project. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to your .env and rebuild. Until then everything is saved in this browser.')}
             </div>
           ))}
 

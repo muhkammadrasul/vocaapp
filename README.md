@@ -1,14 +1,16 @@
 # StudyCards
 
-Mobile-first flashcard study app (React + TypeScript + Vite + Tailwind). Works fully offline out of the box; add a Supabase project to get accounts and cross-device sync.
+Mobile-first flashcard study app (Next.js + React + TypeScript + Tailwind). Works offline; add a Supabase project to get accounts and sync.
+Being turned into **VocaApp**: see `docs/PLAN.md` and `docs/DECISIONS.md`.
 
 ## Run
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
-npm run build      # type-check + production build in dist/
-npm run preview
+npm run dev        # http://localhost:3100
+npm run build      # production build
+npm run start      # serve the build (offline support works only here)
+npm run typecheck && npm run lint && npm test
 ```
 
 ## Features
@@ -20,20 +22,20 @@ npm run preview
 - **Learn**: adaptive rounds with Leitner spaced repetition (boxes 0-5: 10 min, 1, 3, 7, 21 days). Low boxes use multiple choice, higher boxes ask you to type. Wrong answers come back later in the round
 - **Test**: choose size and question types (multiple choice, true/false, written, matching). Written answers accept alternatives separated by `/` and ignore case, accents and apostrophes. Per-question review, score history
 - **Match**: timed 6-pair game, shake on wrong pair, best-time leaderboard
-- **Blast** (falling bubbles) and **Blocks** (60-second tower) games
+- Blast and Blocks are hidden until replaced by original VocaApp games
 - **Library**: my sets, folders, saved public sets; **Search** for public sets
 - **Profile**: name, avatar colour, stats, language (O'zbekcha / English), backup export, install as app (PWA)
 - Offline: service worker caches the app; all data lives in `localStorage`; sync changes are queued while offline
 
-Games (Match, Blast, Blocks) do not change your learning progress.
+Match does not change your learning progress.
 
 ## Accounts and cloud sync (optional)
 
 1. Create a project at https://supabase.com
 2. SQL Editor: run `supabase/schema.sql` (tables + row level security)
 3. Authentication: enable Email, and Google if you want it (add your site URL to the redirect URLs)
-4. `cp .env.example .env` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`
-5. `npm run build` (the cloud code is only compiled in when both variables exist)
+4. `cp .env.example .env` and fill in `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+5. `npm run build` (sync is enabled only when both variables exist)
 
 How sync works: local-first. Every change is written locally and queued; when signed in and online the queue is pushed to Supabase (sets, cards, card progress, tests, match scores, streak, folders). On sign-in the app pulls your data and merges it (newer set wins). Guest data created before signing in is adopted by the new account. Public sets and the global match leaderboard come from Supabase.
 
@@ -42,18 +44,17 @@ Notes:
 - The cloud branch type-checks and builds, but it was not run against a live Supabase project here. Test sign-up, sync and the leaderboard on your project before relying on it.
 - "Import" in the bottom bar is a local text importer. There is no AI generation (that needs an API key and a backend).
 
-## Single-file build
-
-`npm run build:single` writes `dist-single/index.html` with everything inlined (no cloud, no service worker). Handy for previews.
-
 ## Structure
 
 ```
+src/app/*            routes (static shells; data lives in the browser)
+src/screens/*        screens
+src/components/*     shared UI and the app shell
 src/lib/store.ts     state, persistence, actions, offline queue
 src/lib/cloud.ts     Supabase auth, pull, push queue, public search, leaderboard
 src/lib/study.ts     Leitner, answer checking, test generation, bulk parser
-src/lib/router.ts    tiny hash router (#home, #set-<id>, ...)
+src/lib/router.ts    nav()/back() on top of the Next.js router
 src/lib/uz.ts        Uzbek translations
-src/pages/*          screens
+public/sw.js         offline cache
 supabase/schema.sql  database schema and policies
 ```

@@ -33,6 +33,7 @@ function initial(lang?: Lang): AppState {
 }
 
 function load(): AppState {
+  if (typeof window === 'undefined') return initial(); // sahifa serverda tayyorlanayotganda
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) return { ...initial(), ...JSON.parse(raw) };
@@ -73,7 +74,7 @@ const subscribe = (f: () => void) => {
   return () => subs.delete(f);
 };
 export function useStore<T>(sel: (s: AppState) => T): T {
-  return useSyncExternalStore(subscribe, () => sel(state));
+  return useSyncExternalStore(subscribe, () => sel(state), () => sel(state));
 }
 
 // cloud sync hook (set by cloud.ts) -------------------------------------------

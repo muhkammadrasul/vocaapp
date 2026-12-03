@@ -165,7 +165,7 @@ export const toast = (m: string) => toastL?.(m);
 export function ToastHost() {
   const [m, setM] = useState('');
   const [show, setShow] = useState(false);
-  const t = useRef<ReturnType<typeof setTimeout>>();
+  const t = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => {
     toastL = (msg) => {
       setM(msg);
@@ -285,9 +285,9 @@ export function BottomNav() {
   const t = useT();
   const items: { name: string; label: string; icon: IconName; go: () => void; on: boolean }[] = [
     { name: 'home', label: t('Home'), icon: 'home', go: () => nav('home'), on: r.name === 'home' },
-    { name: 'create', label: t('Create'), icon: 'plus', go: () => nav('edit'), on: r.name === 'edit' && !r.id && !r.extra?.bulk },
+    { name: 'create', label: t('Create'), icon: 'plus', go: () => nav('edit'), on: r.name === 'edit' && !r.id },
     { name: 'library', label: t('Library'), icon: 'folder', go: () => nav('library'), on: r.name === 'library' || r.name === 'search' },
-    { name: 'import', label: t('Import'), icon: 'spark', go: () => nav('edit', undefined, { bulk: true }), on: r.name === 'edit' && !!r.extra?.bulk },
+    { name: 'profile', label: t('Profile'), icon: 'user', go: () => nav('profile'), on: r.name === 'profile' || r.name === 'auth' },
   ];
   return (
     <nav className="fixed bottom-0 left-1/2 z-50 flex w-full max-w-[560px] -translate-x-1/2 border-t border-line bg-bg/95 px-2 pb-5 pt-2.5 backdrop-blur-md" aria-label="Main">

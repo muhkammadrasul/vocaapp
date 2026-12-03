@@ -1,17 +1,17 @@
-/* Optional Supabase sync. Compiled in only when VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are set.
+/* Optional Supabase sync. Enabled only when NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are set.
    Local-first: the app works fully offline, every change is queued and pushed when signed in + online. */
 import type { MatchScore, Op, StudySet } from '../types';
 import { bumpFirst, COLORS, enqueue, getState, GUEST, hooks, resetLocal, shiftQueue, update } from './store';
 import { communitySets } from './seed';
 
-export const cloudEnabled: boolean = __CLOUD__;
+export const cloudEnabled: boolean = !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 let client: any = null;
 async function sb(): Promise<any> {
-  if (!__CLOUD__) throw new Error('Cloud sync is not configured');
+  if (!cloudEnabled) throw new Error('Cloud sync is not configured');
   if (!client) {
     const { createClient } = await import('@supabase/supabase-js');
-    client = createClient(import.meta.env.VITE_SUPABASE_URL as string, import.meta.env.VITE_SUPABASE_ANON_KEY as string, {
+    client = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL as string, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
     });
   }

@@ -36,7 +36,7 @@ export default function Learn({ id }: { id: string }) {
   const tried = useRef<Set<string>>(new Set());
   const [ans, setAns] = useState<null | { ok: boolean; picked?: string }>(null);
   const [typed, setTyped] = useState('');
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
     setQueue(session.ids);

@@ -2,8 +2,8 @@
 export const UZ: Record<string, string> = {
   'A definition appears at the top. Tap the matching term before it hits the ground. 3 lives!': "Tepada ta'rif chiqadi. Mos so'zni yerga tushmasidan bosing. 3 ta jon!",
   'Account created': 'Hisob yaratildi',
-  'Accounts and sync need a Supabase project. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your .env and rebuild. Until then everything is saved in this browser.':
-    "Hisob va sinxronlash uchun Supabase loyihasi kerak. .env fayliga VITE_SUPABASE_URL va VITE_SUPABASE_ANON_KEY ni qo'shib, qayta build qiling. Shu paytgacha hammasi shu brauzerda saqlanadi.",
+  'Accounts and sync need a Supabase project. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to your .env and rebuild. Until then everything is saved in this browser.':
+    "Hisob va sinxronlash uchun Supabase loyihasi kerak. .env fayliga NEXT_PUBLIC_SUPABASE_URL va NEXT_PUBLIC_SUPABASE_ANON_KEY ni qo'shib, qayta build qiling. Shu paytgacha hammasi shu brauzerda saqlanadi.",
   'Add a title': "Sarlavha kiriting",
   'Add at least 2 complete cards': "Kamida 2 ta to'liq karta qo'shing",
   'Add card': "Karta qo'shish",
