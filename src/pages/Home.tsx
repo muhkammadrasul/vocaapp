@@ -1,0 +1,131 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { currentStreak, dayKey, useStore } from '../lib/store';
+import { nav } from '../lib/router';
+import { useT } from '../lib/i18n';
+import { isDue } from '../lib/study';
+import { Avatar, CardsGlyph, Empty, Icon } from '../components/ui';
+
+export default function Home() {
+  const t = useT();
+  const sets = useStore((s) => s.sets);
+  const me = useStore((s) => s.profile);
+  const streak = useStore((s) => s.streak);
+  const progress = useStore((s) => s.progress);
+  const [now, setNow] = useState(Date.now());
+  const [slide, setSlide] = useState(0);
+  const car = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const i = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(i);
+  }, []);
+
+  const rec = useMemo(() => [...sets].sort((a, b) => b.lastOpened - a.lastOpened), [sets]);
+  const jb = rec.slice(0, 3);
+
+  const count = currentStreak(streak);
+  const doneToday = streak.last === dayKey();
+  const end = new Date();
+  end.setHours(24, 0, 0, 0);
+  const left = Math.max(0, end.getTime() - now);
+  const lh = Math.floor(left / 3_600_000);
+  const lm = Math.floor((left % 3_600_000) / 60_000);
+
+  // set with the most previously-studied cards that are due again
+  const due = useMemo(() => {
+    let best: { id: string; title: string; n: number } | null = null;
+    for (const s of sets) {
+      const n = s.cards.filter((c) => progress[c.id] && isDue(progress[c.id], now)).length;
+      if (n > 0 && (!best || n > best.n)) best = { id: s.id, title: s.title, n };
+    }
+    return best;
+  }, [sets, progress, now]);
+
+  const pill = count === 0 ? t('Start a streak') : doneToday ? t('{n}-day streak', { n: count }) : t('{n}-day streak · {h}h {m}m left', { n: count, h: lh, m: lm });
+
+  return (
+    <section className="pb-32" style={{ background: 'linear-gradient(180deg,#14125f 0,#0a092d 340px)' }}>
+      <div className="flex items-center justify-between px-5 pb-2.5 pt-[18px]">
+        <button className="ib bg-s1" onClick={() => nav('search')} aria-label={t('Search')}>
+          <Icon n="search" s={26} />
+        </button>
+        <button onClick={() => nav('profile')} className="mx-3 flex min-w-0 flex-1 items-center justify-center gap-2 rounded-full border border-[#3c3fa8] bg-[#1f1f7a99] px-3 py-2.5 text-[15px] font-bold text-[#e8f66b]" aria-label={t('Profile')}>
+          {count > 0 ? <Icon n="flame" s={20} cls="shrink-0 text-warn" /> : <span className="dotgrid h-5 w-5 shrink-0 rounded-full" />}
+          <span className="truncate">{pill}</span>
+        </button>
+        <Avatar name={me.name} color={me.color} size={46} onClick={() => nav('profile')} />
+      </div>
+
+      {due && (
+        <button onClick={() => nav('learn', due.id)} className="mx-5 mt-4 flex w-[calc(100%-40px)] items-center gap-4 rounded-3xl border border-[#3c3fa8] bg-[#1f1f7a99] p-4 text-left">
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand text-[20px] font-bold">{due.n}</span>
+          <span className="flex-1">
+            <b className="block text-[18px]">{t('{n} cards due for review', { n: due.n })}</b>
+            <span className="text-[15px] text-mute">{due.title}</span>
+          </span>
+          <Icon n="arrow" />
+        </button>
+      )}
+
+      <h2 className="h2 pt-8">{t('Jump back in')}</h2>
+      {jb.length === 0 ? (
+        <Empty title={t('No sets yet')} sub={t('Create your first set to start studying.')} action={<button className="btn-sm" onClick={() => nav('edit')}>{t('Create a set')}</button>} />
+      ) : (
+        <>
+          <div
+            ref={car}
+            onScroll={(e) => setSlide(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+            className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-5"
+          >
+            {jb.map((s) => (
+              <div
+                key={s.id}
+                role="link"
+                tabIndex={0}
+                onKeyDown={(e) => e.key === 'Enter' && nav('set', s.id)}
+                onClick={() => nav('set', s.id)}
+                className="flex min-h-[230px] w-full shrink-0 cursor-pointer snap-start flex-col justify-between rounded-[28px] border border-[#3a3d73] bg-s2 p-6"
+              >
+                <div>
+                  <h3 className="pr-6 text-[26px] font-bold leading-tight">{s.title}</h3>
+                  <p className="mt-2.5 text-[18px] text-[#d7dcf5]">{s.lastTest != null ? t('You got {n}% on your last test', { n: s.lastTest }) : t("You haven't taken a test yet")}</p>
+                </div>
+                <button
+                  className="btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    nav('test', s.id);
+                  }}
+                >
+                  {s.lastTest != null ? t('Start another test') : t('Start a test')}
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="mb-9 mt-5 flex justify-center gap-2.5" aria-hidden="true">
+            {jb.map((_, i) => (
+              <i key={i} className={`h-3 w-3 rounded-full transition ${i === slide ? 'bg-[#d9dcff]' : 'bg-[#4a4d85]'}`} />
+            ))}
+          </div>
+        </>
+      )}
+
+      {rec.length > 0 && <h2 className="h2">{t('Recents')}</h2>}
+      <div className="grid gap-1.5 md:grid-cols-2">
+        {rec.map((s) => (
+          <button key={s.id} onClick={() => nav('set', s.id)} className="flex items-center gap-[18px] px-5 py-3 text-left active:opacity-70">
+            <span className="grid h-[84px] w-[84px] shrink-0 place-items-center rounded-[20px] bg-s2">
+              <CardsGlyph />
+            </span>
+            <span className="min-w-0">
+              <b className="block text-[20px] font-semibold leading-tight">{s.title}</b>
+              <span className="mt-1.5 block text-[16px] text-mute">
+                {t('{n} cards', { n: s.cards.length })} · {s.ownerId === me.id ? t('by you') : t('by {name}', { name: s.ownerName })}
+              </span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}

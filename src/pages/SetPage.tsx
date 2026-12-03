@@ -1,0 +1,256 @@
+import { useEffect, useState } from 'react';
+import { addFolder, deleteSet, duplicateSet, getState, moveToFolder, removeExternal, toggleStar, touchOpened, useStore } from '../lib/store';
+import { back, nav, toHome } from '../lib/router';
+import { useT } from '../lib/i18n';
+import { useSet, EMPTY } from '../lib/hooks';
+import { cardStatus, setCounts, speak } from '../lib/study';
+import { ActionSheet, Avatar, confirmDialog, Empty, Icon, ModeIcon, PageHeader, promptDialog, Ring, toast, SheetItem } from '../components/ui';
+import Leaderboard from '../components/Leaderboard';
+
+export default function SetPage({ id }: { id: string }) {
+  const t = useT();
+  const set = useSet(id);
+  const me = useStore((s) => s.profile);
+  const progress = useStore((s) => s.progress);
+  const starred = useStore((s) => s.starred[id] ?? EMPTY);
+  const tests = useStore((s) => s.tests);
+  const folders = useStore((s) => s.folders);
+  const [flipped, setFlipped] = useState<Record<string, boolean>>({});
+  const [slide, setSlide] = useState(0);
+  const [menu, setMenu] = useState<'none' | 'more' | 'folder'>('none');
+
+  useEffect(() => {
+    if (set) touchOpened(id);
+  }, [id]);
+
+  if (!set)
+    return (
+      <>
+        <PageHeader onBack={() => back()} />
+        <Empty title={t('Set not found')} action={<button className="btn-sm" onClick={() => toHome()}>{t('Home')}</button>} />
+      </>
+    );
+
+  const own = set.ownerId === me.id && !set.external;
+  const n = set.cards.length;
+  const counts = setCounts(set, progress);
+  const history = tests.filter((x) => x.setId === id).slice(0, 5);
+  const dots = Math.min(n, 5);
+
+  const studyStatus = (st: 'new' | 'learning' | 'know') => {
+    const ids = set.cards.filter((c) => cardStatus(progress[c.id]) === st).map((c) => c.id);
+    if (!ids.length) return toast(t('Nothing here yet'));
+    nav('flash', id, { ids });
+  };
+
+  const exportText = async () => {
+    const text = set.cards.map((c) => `${c.term}\t${c.def}`).join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(t('Copied to clipboard'));
+    } catch {
+      toast(t('Copy failed'));
+    }
+  };
+
+  const more: SheetItem[] = own
+    ? [
+        { label: t('Edit set'), icon: 'edit', onClick: () => nav('edit', id) },
+        { label: t('Duplicate'), icon: 'copy', onClick: () => { const nid = duplicateSet(id); if (nid) { toast(t('Duplicated')); nav('set', nid); } } },
+        { label: t('Move to folder'), icon: 'folder', onClick: () => setMenu('folder') },
+        { label: t('Copy terms'), icon: 'copy', onClick: exportText },
+        {
+          label: t('Delete set'),
+          icon: 'trash',
+          danger: true,
+          onClick: async () => {
+            if (await confirmDialog(t('Delete "{title}"? This cannot be undone.', { title: set.title }), t('Delete'), true)) {
+              deleteSet(id);
+              toHome();
+            }
+          },
+        },
+      ]
+    : [
+        { label: t('Make my own copy'), icon: 'copy', onClick: () => { const nid = duplicateSet(id); if (nid) { toast(t('Copied to your sets')); nav('set', nid); } } },
+        { label: t('Copy terms'), icon: 'copy', onClick: exportText },
+        { label: t('Remove from library'), icon: 'trash', danger: true, onClick: () => { removeExternal(id); nav('library', undefined, undefined, true); } },
+      ];
+
+  const folderItems: SheetItem[] = [
+    { label: t('No folder'), icon: 'x', onClick: () => moveToFolder(id, null) },
+    ...folders.map((f): SheetItem => ({ label: f.name, icon: 'folder', onClick: () => { moveToFolder(id, f.id); toast(t('Moved')); } })),
+    {
+      label: t('New folder…'),
+      icon: 'plus',
+      onClick: async () => {
+        const name = await promptDialog(t('Folder name'), t('e.g. English'));
+        if (name) {
+          addFolder(name);
+          const f = getState().folders.find((x) => x.name === name);
+          if (f) moveToFolder(id, f.id);
+        }
+      },
+    },
+  ];
+
+  const row = (label: string, c: number, color: string, st: 'new' | 'learning' | 'know') => (
+    <button key={st} onClick={() => studyStatus(st)} className="mb-2.5 flex w-full items-center gap-4 rounded-3xl bg-s2 px-5 py-4 text-left text-[21px] font-semibold active:opacity-80">
+      <Ring p={n ? (c / n) * 100 : 0} size={60} sw={6} color={color}>
+        <span className="text-[20px] font-bold">{c}</span>
+      </Ring>
+      <span className="flex-1">{label}</span>
+      <Icon n="arrow" cls="text-[#cfd3f5]" />
+    </button>
+  );
+
+  return (
+    <section className="pb-12">
+      <PageHeader
+        onBack={() => back()}
+        right={
+          <div className="flex">
+            {set.external && (
+              <button className="ib" aria-label={t('Saved')} onClick={() => toast(t('Saved in your library'))}>
+                <Icon n="bookmarkF" s={26} />
+              </button>
+            )}
+            <button className="ib" aria-label={t('More')} onClick={() => setMenu('more')}>
+              <Icon n="more" s={26} />
+            </button>
+          </div>
+        }
+      />
+
+      {n > 0 && (
+        <>
+          <div className="relative px-3.5">
+            <div
+              className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto"
+              onScroll={(e) => setSlide(Math.min(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth), dots - 1))}
+            >
+              {set.cards.map((c) => (
+                <div key={c.id} className="flip3d relative h-[210px] w-full shrink-0 snap-center cursor-pointer" onClick={() => setFlipped((f) => ({ ...f, [c.id]: !f[c.id] }))}>
+                  <div className={`flip-inner ${flipped[c.id] ? 'flipped' : ''}`}>
+                    {[c.term, c.def].map((txt, k) => (
+                      <div key={k} className={`flip-face ${k ? 'flip-back' : ''} grid place-items-center gap-2 rounded-[26px] bg-s2 p-6 text-center text-[26px] font-light`}>
+                        <div>
+                          {c.image && <img src={c.image} alt="" className="mx-auto mb-2 max-h-[90px] rounded-xl" />}
+                          {txt}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <button className="absolute bottom-4 right-9 z-[2] text-[#d5d9f5]" aria-label={t('Flashcards')} onClick={() => nav('flash', id)}>
+              <Icon n="expand" s={26} />
+            </button>
+          </div>
+          <div className="mb-5 mt-3 flex justify-center gap-2.5" aria-hidden="true">
+            {Array.from({ length: dots }, (_, i) => (
+              <i key={i} className={`h-2.5 w-2.5 rounded-full ${i === slide ? 'bg-brand2' : 'bg-[#4a4d85]'}`} />
+            ))}
+          </div>
+        </>
+      )}
+
+      <div className="px-[18px] pb-[18px]">
+        <h1 className="mb-3.5 text-[32px] font-bold leading-tight">{set.title}</h1>
+        <div className="flex flex-wrap items-center gap-3 text-[18px] text-[#e3e6fb]">
+          <Avatar name={set.ownerName} color="#4255ff" size={36} />
+          <span>{own ? t('by you') : set.ownerName}</span>
+          <span className="h-6 w-px bg-[#454a86]" />
+          <span>{t('{n} terms', { n })}</span>
+          <span className="flex items-center gap-1 text-[15px] text-mute">
+            <Icon n={set.isPublic ? 'globe' : 'lock'} s={16} />
+            {set.isPublic ? t('Public') : t('Private')}
+          </span>
+        </div>
+        {set.description && <p className="mt-3 text-[17px] text-mute">{set.description}</p>}
+      </div>
+
+      {n === 0 ? (
+        <Empty title={t('This set has no cards')} action={own ? <button className="btn-sm" onClick={() => nav('edit', id)}>{t('Add cards')}</button> : undefined} />
+      ) : (
+        <>
+          <div className="flex flex-col gap-3 px-3.5">
+            {starred.length > 0 && (
+              <button className="flex w-full items-center gap-5 rounded-[22px] bg-s1 px-6 py-5 text-left text-[22px] font-semibold active:opacity-80" onClick={() => nav('flash', id, { ids: starred })}>
+                <Icon n="starF" s={32} cls="text-gold" />
+                {t('Study starred ({n})', { n: starred.length })}
+              </button>
+            )}
+            {(
+              [
+                ['flash', 'Flashcards', () => nav('flash', id)],
+                ['learn', 'Learn', () => nav('learn', id)],
+                ['test', 'Test', () => nav('test', id)],
+                ['match', 'Match', () => nav('match', id)],
+                ['blast', 'Blast', () => nav('blast', id)],
+                ['blocks', 'Blocks', () => nav('blocks', id)],
+              ] as const
+            ).map(([icon, label, go]) => (
+              <button key={icon} onClick={go} className="flex w-full items-center gap-5 rounded-[22px] bg-s1 px-6 py-5 text-left text-[22px] font-semibold active:opacity-80">
+                <ModeIcon n={icon} />
+                {t(label)}
+              </button>
+            ))}
+          </div>
+
+          <div className="px-[18px] pt-8">
+            <h3 className="mb-2.5 text-[24px] font-bold">{t('Your Progress')}</h3>
+            <p className="mb-5 text-[17px] leading-relaxed text-[#d7dcf5]">{t('Your progress is based on how you answered each term in Flashcards, Learn and Test. Games are not counted.')}</p>
+            {row(t('Not studied'), counts.new, '#7a88ff', 'new')}
+            {row(t('Still learning'), counts.learning, '#ff8a3d', 'learning')}
+            {row(t('Know'), counts.know, '#2ed39b', 'know')}
+          </div>
+
+          <div className="space-y-5 px-3.5 pt-6">
+            <Leaderboard setId={id} />
+            {history.length > 0 && (
+              <div className="panel">
+                <h3 className="mb-3 text-[20px] font-bold">{t('Recent tests')}</h3>
+                <ul className="space-y-2 text-[17px]">
+                  {history.map((h) => (
+                    <li key={h.id} className="flex justify-between">
+                      <span className="text-mute">{new Date(h.at).toLocaleDateString()}</span>
+                      <b>
+                        {h.score} / {h.total} · {Math.round((h.score / Math.max(1, h.total)) * 100)}%
+                      </b>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          <div className="px-[18px] pt-8">
+            <h3 className="mb-4 text-[24px] font-bold">{t('Terms in this set')}</h3>
+            <ul className="space-y-2.5">
+              {set.cards.map((c) => (
+                <li key={c.id} className="flex items-center gap-3 rounded-2xl bg-s1 p-4">
+                  {c.image && <img src={c.image} alt="" className="h-14 w-14 rounded-xl object-cover" />}
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[19px] font-semibold">{c.term}</div>
+                    <div className="text-[17px] text-mute">{c.def}</div>
+                  </div>
+                  <button className="ib" aria-label={t('Listen')} onClick={() => speak(c.term, set.termLang)}>
+                    <Icon n="spk" s={22} />
+                  </button>
+                  <button className={`ib ${starred.includes(c.id) ? 'text-gold' : 'text-mute'}`} aria-label={t('Star')} aria-pressed={starred.includes(c.id)} onClick={() => toggleStar(id, c.id)}>
+                    <Icon n={starred.includes(c.id) ? 'starF' : 'star'} s={22} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </>
+      )}
+
+      {menu === 'more' && <ActionSheet items={more} onClose={() => setMenu('none')} />}
+      {menu === 'folder' && <ActionSheet items={folderItems} onClose={() => setMenu('none')} />}
+    </section>
+  );
+}

@@ -1,0 +1,302 @@
+import React, { ReactNode, useEffect, useRef, useState } from 'react';
+import { nav, useRoute } from '../lib/router';
+import { useT } from '../lib/i18n';
+
+// ---------- icons ----------
+const P = {
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  back: '<path d="M19 12H5M11 5l-7 7 7 7"/>',
+  x: '<path d="M5 5l14 14M19 5L5 19"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+  spk: '<path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+  star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  starF: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" fill="currentColor"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  play: '<path d="M7 4v16l13-8z" fill="currentColor"/>',
+  pause: '<path d="M7 4h3.5v16H7zM13.5 4H17v16h-3.5z" fill="currentColor"/>',
+  bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>',
+  bookmarkF: '<path d="M6 3h12v18l-6-4-6 4z" fill="currentColor"/>',
+  more: '<circle cx="12" cy="5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="19" r="1.6" fill="currentColor"/>',
+  home: '<path d="M3 11.5 12 4l9 7.5V21h-6v-6H9v6H3z" fill="currentColor"/>',
+  plus: '<path d="M12 4v16M4 12h16"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 11h18"/>',
+  spark:
+    '<path d="M10 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z" fill="currentColor"/><path d="M18 14c.3 2.3 1.2 3.2 3.5 3.5-2.3.3-3.2 1.2-3.5 3.5-.3-2.3-1.2-3.2-3.5-3.5 2.3-.3 3.2-1.2 3.5-3.5z" fill="currentColor"/>',
+  expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  up: '<path d="m6 15 6-6 6 6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/>',
+  flame: '<path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z" fill="currentColor"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+  heart: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.500-7 10-7 10z" fill="currentColor"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  cardsBig:
+    '<rect x="8" y="9" width="17" height="24" rx="4" transform="rotate(-14 16 21) scale(0.6)" stroke="#59e0ff" stroke-width="3.5"/>',
+};
+export type IconName = keyof typeof P;
+
+export function Icon({ n, s = 24, cls = '' }: { n: IconName; s?: number; cls?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={s}
+      height={s}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={cls}
+      aria-hidden="true"
+      dangerouslySetInnerHTML={{ __html: P[n] }}
+    />
+  );
+}
+
+export const CardsGlyph = () => (
+  <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    <rect x="8" y="9" width="17" height="24" rx="4" transform="rotate(-14 16 21)" stroke="#59e0ff" strokeWidth="3.5" />
+    <path d="M27 11.5c3.5.5 5.5 3 5 6.5" stroke="#59e0ff" strokeWidth="3" strokeLinecap="round" />
+  </svg>
+);
+
+const MODE: Record<string, string> = {
+  flash: '<rect x="3" y="5" width="24" height="18" rx="5" fill="#4255ff"/><rect x="11" y="15" width="24" height="18" rx="5" fill="#5ad4ff"/>',
+  learn: '<path d="M19 5a14 14 0 1 0 14 14" stroke="#4255ff" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="31" cy="9" r="3" fill="#5ad4ff"/><circle cx="34" cy="19" r="2" fill="#5ad4ff"/>',
+  test: '<path d="M9 5h13l8 8v18a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z" fill="#4255ff"/><path d="M22 5v8h8z" fill="#5ad4ff"/><rect x="11" y="19" width="11" height="3" rx="1.5" fill="#fff"/><rect x="11" y="25" width="7" height="3" rx="1.5" fill="#fff"/>',
+  match: '<rect x="3" y="5" width="24" height="15" rx="5" fill="#4255ff"/><rect x="9" y="19" width="26" height="14" rx="5" fill="#5ad4ff"/><rect x="8" y="10" width="11" height="3" rx="1.5" fill="#fff"/><rect x="16" y="24" width="10" height="3" rx="1.5" fill="#fff"/>',
+  blast: '<path d="M6 24c0-9 8-16 18-16 3 0 5 .5 7 1.5C31 20 26 31 16 31 10 31 6 28 6 24z" fill="#4255ff"/><circle cx="21" cy="17" r="4.5" fill="#fff"/><path d="M6 33l7-8 3 3z" fill="#5ad4ff"/>',
+  blocks:
+    [0, 1, 2]
+      .flatMap((r) => [0, 1, 2].map((c) => `<rect x="${4 + c * 11}" y="${4 + r * 11}" width="9" height="9" rx="2" fill="${(r + c) % 2 ? '#5ad4ff' : r === 0 && c === 2 ? '#fff' : '#4255ff'}"/>`))
+      .join(''),
+  charms: '<path d="M11 4h16l7 9-15 21L4 13z" fill="#4255ff"/><path d="M13 9h12l4 5-10 14L9 14z" fill="#dff4ff"/>',
+};
+export function ModeIcon({ n, size = 38 }: { n: keyof typeof MODE; size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 38 38" aria-hidden="true" dangerouslySetInnerHTML={{ __html: MODE[n] }} />;
+}
+
+// ---------- small components ----------
+export function Ring({ p, size, sw, color, track = '#3b3e72', children }: { p: number; size: number; sw: number; color: string; track?: string; children?: ReactNode }) {
+  const r = (size - sw) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <div className="relative grid place-items-center" style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="absolute inset-0 -rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={track} strokeWidth={sw} />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth={sw}
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - Math.max(0, Math.min(100, p)) / 100)}
+          style={{ transition: 'stroke-dashoffset .8s' }}
+        />
+      </svg>
+      <div className="relative">{children}</div>
+    </div>
+  );
+}
+
+export function Avatar({ name, color, size = 44, onClick }: { name: string; color: string; size?: number; onClick?: () => void }) {
+  const Tag: any = onClick ? 'button' : 'div';
+  return (
+    <Tag
+      onClick={onClick}
+      aria-label={onClick ? 'Profile' : undefined}
+      className="grid shrink-0 place-items-center rounded-full font-bold text-white"
+      style={{ width: size, height: size, background: `linear-gradient(135deg, ${color}, #a64cff)`, fontSize: size * 0.42 }}
+    >
+      {(name || '?').trim().charAt(0).toUpperCase()}
+    </Tag>
+  );
+}
+
+export function PageHeader({ title, onBack, right }: { title?: ReactNode; onBack?: () => void; right?: ReactNode }) {
+  return (
+    <header className="flex items-center justify-between px-3 py-3.5">
+      {onBack ? (
+        <button className="ib" onClick={onBack} aria-label="Back">
+          <Icon n="back" s={26} />
+        </button>
+      ) : (
+        <span className="w-11" />
+      )}
+      <h1 className="text-[20px] font-semibold">{title}</h1>
+      <div className="flex min-w-11 justify-end">{right}</div>
+    </header>
+  );
+}
+
+export function Bar({ p }: { p: number }) {
+  return (
+    <div className="relative h-[5px] bg-[#2b2e63]">
+      <i className="absolute inset-y-0 left-0 rounded-r bg-brand2 transition-[width] duration-300" style={{ width: `${Math.max(0, Math.min(100, p))}%` }} />
+    </div>
+  );
+}
+
+export function Empty({ icon, title, sub, action }: { icon?: ReactNode; title: string; sub?: string; action?: ReactNode }) {
+  return (
+    <div className="px-8 py-14 text-center">
+      <div className="mb-4 flex justify-center opacity-80">{icon ?? <CardsGlyph />}</div>
+      <div className="text-[20px] font-semibold">{title}</div>
+      {sub && <p className="mt-1.5 text-[16px] text-mute">{sub}</p>}
+      {action && <div className="mt-6">{action}</div>}
+    </div>
+  );
+}
+
+// ---------- toast + dialogs (iframes block alert/confirm/prompt) ----------
+type Listener<T> = (v: T) => void;
+let toastL: Listener<string> | null = null;
+export const toast = (m: string) => toastL?.(m);
+
+export function ToastHost() {
+  const [m, setM] = useState('');
+  const [show, setShow] = useState(false);
+  const t = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => {
+    toastL = (msg) => {
+      setM(msg);
+      setShow(true);
+      clearTimeout(t.current);
+      t.current = setTimeout(() => setShow(false), 2000);
+    };
+    return () => {
+      toastL = null;
+    };
+  }, []);
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={`pointer-events-none fixed bottom-28 left-1/2 z-[100] max-w-[86vw] -translate-x-1/2 rounded-full bg-[#e9ebff] px-6 py-3 text-center font-semibold text-bg transition-all duration-200 ${
+        show ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
+      }`}
+    >
+      {m}
+    </div>
+  );
+}
+
+interface DialogReq {
+  msg: string;
+  ok: string;
+  danger?: boolean;
+  input?: { placeholder?: string; value?: string };
+  resolve: (v: string | boolean | null) => void;
+}
+let dialogL: Listener<DialogReq> | null = null;
+export const confirmDialog = (msg: string, ok = 'OK', danger = false) =>
+  new Promise<boolean>((resolve) => (dialogL ? dialogL({ msg, ok, danger, resolve: (v) => resolve(v === true) }) : resolve(false)));
+export const promptDialog = (msg: string, placeholder = '', value = '') =>
+  new Promise<string | null>((resolve) =>
+    dialogL ? dialogL({ msg, ok: 'OK', input: { placeholder, value }, resolve: (v) => resolve(typeof v === 'string' ? v : null) }) : resolve(null)
+  );
+
+export function DialogHost() {
+  const t = useT();
+  const [req, setReq] = useState<DialogReq | null>(null);
+  const [val, setVal] = useState('');
+  useEffect(() => {
+    dialogL = (r) => {
+      setVal(r.input?.value ?? '');
+      setReq(r);
+    };
+    return () => {
+      dialogL = null;
+    };
+  }, []);
+  if (!req) return null;
+  const close = (v: string | boolean | null) => {
+    req.resolve(v);
+    setReq(null);
+  };
+  return (
+    <div className="fixed inset-0 z-[110] grid place-items-center bg-black/60 p-6" style={{ animation: 'fadeIn .15s' }} onClick={() => close(req.input ? null : false)}>
+      <div role="dialog" aria-modal="true" className="w-full max-w-[400px] rounded-3xl bg-s2 p-6" onClick={(e) => e.stopPropagation()}>
+        <p className="mb-4 text-[19px] font-medium leading-snug">{req.msg}</p>
+        {req.input && (
+          <input
+            autoFocus
+            className="inp mb-4"
+            placeholder={req.input.placeholder}
+            value={val}
+            onChange={(e) => setVal(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && close(val.trim())}
+          />
+        )}
+        <div className="flex gap-3">
+          <button className="btn-sec !py-3" onClick={() => close(req.input ? null : false)}>
+            {t('Cancel')}
+          </button>
+          <button className={`btn !py-3 ${req.danger ? '!bg-bad' : ''}`} onClick={() => close(req.input ? val.trim() : true)}>
+            {req.ok === 'OK' ? t('OK') : req.ok}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export interface SheetItem {
+  label: string;
+  icon?: IconName;
+  danger?: boolean;
+  onClick: () => void;
+}
+export function ActionSheet({ items, onClose }: { items: SheetItem[]; onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/55" style={{ animation: 'fadeIn .15s' }} onClick={onClose}>
+      <div className="w-full max-w-[560px] rounded-t-[28px] bg-s1 p-3 pb-8" style={{ animation: 'sheetIn .22s ease' }} onClick={(e) => e.stopPropagation()}>
+        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-s3" />
+        {items.map((it) => (
+          <button
+            key={it.label}
+            className={`flex w-full items-center gap-4 rounded-2xl px-4 py-4 text-left text-[19px] font-medium active:bg-s2 ${it.danger ? 'text-bad' : ''}`}
+            onClick={() => {
+              onClose();
+              it.onClick();
+            }}
+          >
+            {it.icon && <Icon n={it.icon} s={24} />}
+            {it.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ---------- bottom nav ----------
+export function BottomNav() {
+  const r = useRoute();
+  const t = useT();
+  const items: { name: string; label: string; icon: IconName; go: () => void; on: boolean }[] = [
+    { name: 'home', label: t('Home'), icon: 'home', go: () => nav('home'), on: r.name === 'home' },
+    { name: 'create', label: t('Create'), icon: 'plus', go: () => nav('edit'), on: r.name === 'edit' && !r.id && !r.extra?.bulk },
+    { name: 'library', label: t('Library'), icon: 'folder', go: () => nav('library'), on: r.name === 'library' || r.name === 'search' },
+    { name: 'import', label: t('Import'), icon: 'spark', go: () => nav('edit', undefined, { bulk: true }), on: r.name === 'edit' && !!r.extra?.bulk },
+  ];
+  return (
+    <nav className="fixed bottom-0 left-1/2 z-50 flex w-full max-w-[560px] -translate-x-1/2 border-t border-line bg-bg/95 px-2 pb-5 pt-2.5 backdrop-blur-md" aria-label="Main">
+      {items.map((it) => (
+        <button key={it.name} onClick={it.go} aria-label={it.label} aria-current={it.on ? 'page' : undefined} className={`flex flex-1 flex-col items-center gap-0.5 py-1 ${it.on ? 'text-white' : 'text-[#8e97c8]'}`}>
+          <Icon n={it.icon} s={28} />
+          <span className="text-[12px] font-medium">{it.label}</span>
+        </button>
+      ))}
+    </nav>
+  );
+}
