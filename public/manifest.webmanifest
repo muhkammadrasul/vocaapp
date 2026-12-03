@@ -1,0 +1,14 @@
+{
+  "name": "StudyCards",
+  "short_name": "StudyCards",
+  "description": "Flashcards, Learn, Test, Match va o'yinlar bilan o'rganing.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a092d",
+  "theme_color": "#0a092d",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

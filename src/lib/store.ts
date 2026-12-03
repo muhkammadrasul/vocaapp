@@ -1,0 +1,278 @@
+import { useSyncExternalStore } from 'react';
+import type { AppState, Folder, Lang, MatchScore, Op, Profile, StudySet, TestResult, Streak } from '../types';
+import { seedSets } from './seed';
+import { applyAnswer, uid } from './study';
+
+const KEY = 'studycards-v1';
+export const COLORS = ['#4255ff', '#18ae79', '#ff8a3d', '#a64cff', '#ff5d8f', '#19b5d6'];
+
+export const GUEST: Profile = { id: 'guest', name: 'Guest', email: '', color: COLORS[0], guest: true };
+
+function initial(lang?: Lang): AppState {
+  let l: Lang = 'uz';
+  try {
+    l = navigator.language.toLowerCase().startsWith('en') ? 'en' : 'uz';
+  } catch {
+    /* ignore */
+  }
+  return {
+    profile: GUEST,
+    lang: lang ?? l,
+    sets: seedSets(),
+    folders: [],
+    progress: {},
+    starred: {},
+    tests: [],
+    matches: [],
+    blocksBest: {},
+    blastBest: {},
+    streak: { last: '', count: 0 },
+    queue: [],
+    lastSync: 0,
+  };
+}
+
+function load(): AppState {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return { ...initial(), ...JSON.parse(raw) };
+  } catch {
+    /* ignore corrupt/blocked storage */
+  }
+  return initial();
+}
+
+let state: AppState = load();
+const subs = new Set<() => void>();
+let saveT: ReturnType<typeof setTimeout> | undefined;
+
+function persist() {
+  clearTimeout(saveT);
+  saveT = setTimeout(writeNow, 250);
+}
+function writeNow() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch {
+    /* storage full or blocked: keep working in memory */
+  }
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeunload', writeNow);
+  persist(); // save the seed data on first run so it is stable across reloads
+}
+
+export const getState = () => state;
+export function update(fn: (s: AppState) => Partial<AppState>) {
+  state = { ...state, ...fn(state) };
+  persist();
+  subs.forEach((f) => f());
+}
+const subscribe = (f: () => void) => {
+  subs.add(f);
+  return () => subs.delete(f);
+};
+export function useStore<T>(sel: (s: AppState) => T): T {
+  return useSyncExternalStore(subscribe, () => sel(state));
+}
+
+// cloud sync hook (set by cloud.ts) -------------------------------------------
+export const hooks: { flush: () => void } = { flush: () => {} };
+
+export function enqueue(op: Op) {
+  update((s) => {
+    let q = s.queue;
+    if (op.t === 'progress') {
+      const ex = q.find((o) => o.t === 'progress') as Extract<Op, { t: 'progress' }> | undefined;
+      if (ex) {
+        const ids = Array.from(new Set([...ex.ids, ...op.ids]));
+        q = q.map((o) => (o === ex ? { ...ex, ids } : o));
+        return { queue: q };
+      }
+    } else if (op.t === 'streak') {
+      if (q.some((o) => o.t === 'streak')) return {};
+    } else if ('id' in op) {
+      q = q.filter((o) => !(o.t === op.t && 'id' in o && o.id === op.id));
+      if (op.t === 'deleteSet') q = q.filter((o) => !(o.t === 'upsertSet' && o.id === op.id));
+    }
+    return { queue: [...q, op] };
+  });
+  hooks.flush();
+}
+export function shiftQueue() {
+  update((s) => ({ queue: s.queue.slice(1) }));
+}
+export function bumpFirst() {
+  update((s) => ({ queue: s.queue.map((o, i) => (i === 0 ? { ...o, tries: (o.tries ?? 0) + 1 } : o)) }));
+}
+
+// helpers ------------------------------------------------------------------------
+export const dayKey = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+export function currentStreak(s: Streak): number {
+  const y = new Date();
+  y.setDate(y.getDate() - 1);
+  return s.last === dayKey() || s.last === dayKey(y) ? s.count : 0;
+}
+
+export function touchStreak() {
+  const s = state.streak;
+  const today = dayKey();
+  if (s.last === today) return;
+  const y = new Date();
+  y.setDate(y.getDate() - 1);
+  const count = s.last === dayKey(y) ? s.count + 1 : 1;
+  update(() => ({ streak: { last: today, count } }));
+  enqueue({ t: 'streak' });
+}
+
+// set CRUD -----------------------------------------------------------------------
+export function saveSet(set: StudySet) {
+  update((s) => ({
+    sets: s.sets.some((x) => x.id === set.id) ? s.sets.map((x) => (x.id === set.id ? set : x)) : [set, ...s.sets],
+  }));
+  enqueue({ t: 'upsertSet', id: set.id });
+}
+
+export function newSetDraft(): StudySet {
+  const p = state.profile;
+  const now = Date.now();
+  return {
+    id: uid(),
+    ownerId: p.id,
+    ownerName: p.name,
+    title: '',
+    description: '',
+    isPublic: false,
+    folderId: null,
+    termLang: 'en-US',
+    cards: [],
+    createdAt: now,
+    updatedAt: now,
+    lastOpened: now,
+    lastTest: null,
+  };
+}
+
+export function deleteSet(id: string) {
+  update((s) => {
+    const rest = { ...s.starred };
+    delete rest[id];
+    return {
+      sets: s.sets.filter((x) => x.id !== id),
+      tests: s.tests.filter((t) => t.setId !== id),
+      matches: s.matches.filter((m) => m.setId !== id),
+      starred: rest,
+    };
+  });
+  enqueue({ t: 'deleteSet', id });
+}
+
+export function duplicateSet(id: string): string | null {
+  const s = state.sets.find((x) => x.id === id);
+  if (!s) return null;
+  const now = Date.now();
+  const copy: StudySet = {
+    ...s,
+    id: uid(),
+    ownerId: state.profile.id,
+    ownerName: state.profile.name,
+    title: s.title + ' (copy)',
+    isPublic: false,
+    external: false,
+    createdAt: now,
+    updatedAt: now,
+    lastOpened: now,
+    lastTest: null,
+    cards: s.cards.map((c) => ({ ...c, id: uid() })),
+  };
+  saveSet(copy);
+  return copy.id;
+}
+
+export function touchOpened(id: string) {
+  update((s) => ({ sets: s.sets.map((x) => (x.id === id ? { ...x, lastOpened: Date.now() } : x)) }));
+}
+
+export function saveExternal(set: StudySet) {
+  if (state.sets.some((x) => x.id === set.id)) return;
+  update((s) => ({ sets: [{ ...set, external: true, lastOpened: Date.now(), lastTest: null }, ...s.sets] }));
+}
+
+export function removeExternal(id: string) {
+  update((s) => ({ sets: s.sets.filter((x) => x.id !== id) }));
+}
+
+// study events -------------------------------------------------------------------
+export function recordAnswer(cardId: string, ok: boolean) {
+  update((s) => ({ progress: { ...s.progress, [cardId]: applyAnswer(s.progress[cardId], ok) } }));
+  touchStreak();
+  enqueue({ t: 'progress', ids: [cardId] });
+}
+
+/** Flashcards: "know" pushes a card up a box, "still learning" resets it. */
+export const markCard = recordAnswer;
+
+export function toggleStar(setId: string, cardId: string) {
+  update((s) => {
+    const cur = s.starred[setId] ?? [];
+    return { starred: { ...s.starred, [setId]: cur.includes(cardId) ? cur.filter((x) => x !== cardId) : [...cur, cardId] } };
+  });
+}
+
+export function saveTest(setId: string, score: number, total: number) {
+  const r: TestResult = { id: uid(), setId, score, total, at: Date.now() };
+  update((s) => ({
+    tests: [r, ...s.tests].slice(0, 200),
+    sets: s.sets.map((x) => (x.id === setId ? { ...x, lastTest: total ? Math.round((score / total) * 100) : 0 } : x)),
+  }));
+  touchStreak();
+  enqueue({ t: 'test', id: r.id });
+}
+
+export function saveMatch(setId: string, ms: number) {
+  const r: MatchScore = { id: uid(), setId, ms, at: Date.now(), name: state.profile.name };
+  update((s) => ({ matches: [r, ...s.matches].slice(0, 300) }));
+  touchStreak();
+  enqueue({ t: 'match', id: r.id });
+}
+
+export function saveBest(kind: 'blocks' | 'blast', setId: string, score: number) {
+  const key = kind === 'blocks' ? 'blocksBest' : 'blastBest';
+  update((s) => ({ [key]: { ...s[key], [setId]: Math.max(score, s[key][setId] ?? 0) } } as Partial<AppState>));
+  touchStreak();
+}
+
+// folders ------------------------------------------------------------------------
+export function addFolder(name: string) {
+  const f: Folder = { id: uid(), name };
+  update((s) => ({ folders: [...s.folders, f] }));
+  enqueue({ t: 'folder', id: f.id });
+}
+export function deleteFolder(id: string) {
+  update((s) => ({
+    folders: s.folders.filter((f) => f.id !== id),
+    sets: s.sets.map((x) => (x.folderId === id ? { ...x, folderId: null } : x)),
+  }));
+  enqueue({ t: 'deleteFolder', id });
+}
+export function moveToFolder(setId: string, folderId: string | null) {
+  const s = state.sets.find((x) => x.id === setId);
+  if (s) saveSet({ ...s, folderId, updatedAt: Date.now() });
+}
+
+// profile ------------------------------------------------------------------------
+export function setProfile(p: Partial<Profile>) {
+  update((s) => ({ profile: { ...s.profile, ...p } }));
+}
+export function setLang(lang: Lang) {
+  update(() => ({ lang }));
+}
+/** Wipe everything except language; used on sign-out and "reset data". */
+export function resetLocal() {
+  const lang = state.lang;
+  state = initial(lang);
+  persist();
+  subs.forEach((f) => f());
+}
