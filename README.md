@@ -29,20 +29,9 @@ npm run typecheck && npm run lint && npm test
 
 Match does not change your learning progress.
 
-## Accounts and cloud sync (optional)
+## Accounts and cloud sync
 
-1. Create a project at https://supabase.com
-2. SQL Editor: run `supabase/schema.sql` (tables + row level security)
-3. Authentication: enable Email, and Google if you want it (add your site URL to the redirect URLs)
-4. `cp .env.example .env` and fill in `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-5. `npm run build` (sync is enabled only when both variables exist)
-
-How sync works: local-first. Every change is written locally and queued; when signed in and online the queue is pushed to Supabase (sets, cards, card progress, tests, match scores, streak, folders). On sign-in the app pulls your data and merges it (newer set wins). Guest data created before signing in is adopted by the new account. Public sets and the global match leaderboard come from Supabase.
-
-Notes:
-- Card images are stored inline as small JPEG data URLs (max 480px). For heavy image use, move them to Supabase Storage.
-- The cloud branch type-checks and builds, but it was not run against a live Supabase project here. Test sign-up, sync and the leaderboard on your project before relying on it.
-- "Import" in the bottom bar is a local text importer. There is no AI generation (that needs an API key and a backend).
+Not connected yet. The database schema is ready (`supabase/migrations`, see `docs/DATABASE.md`); the app is wired to it in the next stage. Leave the Supabase keys empty until then.
 
 ## Structure
 
@@ -53,8 +42,8 @@ src/components/*     shared UI and the app shell
 src/lib/store.ts     state, persistence, actions, offline queue
 src/lib/cloud.ts     Supabase auth, pull, push queue, public search, leaderboard
 src/lib/study.ts     Leitner, answer checking, test generation, bulk parser
+supabase/migrations  database schema and security rules (docs/DATABASE.md)
 src/lib/router.ts    nav()/back() on top of the Next.js router
 src/lib/uz.ts        Uzbek translations
 public/sw.js         offline cache
-supabase/schema.sql  database schema and policies
 ```

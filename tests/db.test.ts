@@ -1,0 +1,286 @@
+/**
+ * Baza xavfsizligi testlari. Haqiqiy PostgreSQL (PGlite) ustida migratsiyalar qo'llanadi va
+ * so'rovlar mehmon / foydalanuvchi / admin nomidan yuboriladi.
+ */
+import { PGlite, type Transaction } from '@electric-sql/pglite';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { before, describe, test } from 'node:test';
+
+const db = new PGlite();
+const root = new URL('../', import.meta.url);
+
+type Q = Transaction;
+/** `user` nomidan so'rov (null = mehmon). Xato bo'lsa hammasi bekor qilinadi. */
+function as<T>(user: string | null, fn: (q: Q) => Promise<T>, aal = 'aal1'): Promise<T> {
+  return db.transaction(async (q) => {
+    await q.query(`select set_config('request.jwt.claims', $1, true)`, [user ? JSON.stringify({ sub: user, aal }) : '']);
+    await q.exec(`set local role ${user ? 'authenticated' : 'anon'}`);
+    return fn(q);
+  }) as Promise<T>;
+}
+const rows = async (user: string | null, sql: string, params: unknown[] = [], aal?: string) =>
+  as(user, async (q) => (await q.query<Record<string, any>>(sql, params)).rows, aal);
+const count = async (user: string | null, sql: string, params: unknown[] = []) => (await rows(user, sql, params)).length;
+const run = (user: string | null, sql: string, params: unknown[] = [], aal?: string) =>
+  as(user, async (q) => (await q.query(sql, params)).affectedRows ?? 0, aal);
+/** So'rov ruxsat xatosi bilan rad etilishi yoki hech narsani o'zgartirmasligi kerak */
+async function denied(p: Promise<number>) {
+  try {
+    assert.equal(await p, 0, 'amal bajarilib ketdi');
+  } catch (e) {
+    if (e instanceof assert.AssertionError) throw e;
+    assert.match(String((e as Error).message), /permission denied|row-level security/, 'ruxsatdan boshqa xato');
+  }
+}
+const root_ = async (sql: string, params: unknown[] = []) => (await db.query<Record<string, any>>(sql, params)).rows;
+
+let ali = '', vali = '', admin = '';
+const id = () => crypto.randomUUID();
+const user = async (email: string, meta: object = {}) =>
+  (await root_(`insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id`, [email, meta]))[0].id as string;
+
+async function makeSet(owner: string, over: Record<string, unknown> = {}) {
+  const set = {
+    id: id(),
+    title: 'To‘plam',
+    cards: [
+      { id: id(), term: 'apple', definition: 'olma' },
+      { id: id(), term: 'door', definition: 'eshik' },
+    ],
+    ...over,
+  };
+  await rows(owner, `select public.save_study_set($1::jsonb)`, [JSON.stringify(set)]);
+  return { id: set.id as string, cards: set.cards.map((c: any) => c.id as string) };
+}
+
+before(async () => {
+  await db.exec(readFileSync(new URL('tests/db/supabase-shim.sql', root), 'utf8'));
+  for (const f of readdirSync(new URL('supabase/migrations/', root)).sort()) {
+    await db.exec(readFileSync(new URL('supabase/migrations/' + f, root), 'utf8'));
+  }
+  ali = await user('ali@example.com', { full_name: 'Ali Valiyev', role: 'admin', requested_role: 'admin' });
+  vali = await user('vali@example.com', { username: 'Vali!', requested_role: 'teacher' });
+  admin = await user('boss@example.com');
+  await root_(`insert into public.user_roles (user_id, role) values ($1, 'admin')`, [admin]);
+});
+
+describe('hisob va rollar', () => {
+  test('yangi foydalanuvchi: profil va o‘quvchi roli; admin roli metadata bilan olinmaydi', async () => {
+    const roles = await root_(`select role, status from public.user_roles where user_id = $1 order by role`, [ali]);
+    assert.deepEqual(roles, [{ role: 'student', status: 'active' }]);
+    assert.equal((await root_(`select username from public.profiles where id = $1`, [ali]))[0].username, 'ali');
+  });
+  test('o‘qituvchi so‘rovi tasdiq kutadi va huquq bermaydi', async () => {
+    const t = await root_(`select status from public.user_roles where user_id = $1 and role = 'teacher'`, [vali]);
+    assert.equal(t[0].status, 'pending');
+    assert.equal((await rows(vali, `select public.has_permission('classes.manage') as ok`, [], 'aal2'))[0].ok, false);
+  });
+  test('foydalanuvchi nomi tozalanadi va takrorlanmaydi', async () => {
+    assert.equal((await root_(`select username from public.profiles where id = $1`, [vali]))[0].username, 'vali');
+    const second = await user('vali@other.com');
+    assert.match((await root_(`select username from public.profiles where id = $1`, [second]))[0].username, /^vali_[a-f0-9]{5}$/);
+  });
+  test('o‘ziga rol bera olmaydi, himoyalangan ustunlarni o‘zgartira olmaydi', async () => {
+    await denied(run(ali, `insert into public.user_roles (user_id, role) values ($1, 'admin')`, [ali]));
+    await denied(run(ali, `update public.user_roles set role = 'admin' where user_id = $1`, [ali]));
+    await assert.rejects(run(ali, `update public.profiles set suspended_at = now() where id = $1`, [ali]), /permission denied/);
+    assert.equal(await run(ali, `update public.profiles set bio = 'salom' where id = $1`, [ali]), 1);
+    await denied(run(ali, `update public.profiles set bio = 'x' where id = $1`, [vali]));
+  });
+  test('begona profil ko‘rinmaydi (ism va email maxfiy)', async () => {
+    assert.equal(await count(vali, `select * from public.profiles where id = $1`, [ali]), 0);
+    await assert.rejects(rows(null, `select * from public.profiles`).then((r) => (r.length ? r : Promise.reject(new Error('empty')))), /empty|denied/);
+  });
+  test('admin huquqi faqat ikki bosqichli tekshiruv bilan; admin rolini admin ham bera olmaydi', async () => {
+    assert.equal((await rows(admin, `select public.is_admin() as ok`))[0].ok, false);
+    assert.equal((await rows(admin, `select public.is_admin() as ok`, [], 'aal2'))[0].ok, true);
+    assert.equal(await run(admin, `update public.user_roles set status = 'active' where user_id = $1 and role = 'teacher'`, [vali], 'aal2'), 1);
+    await denied(run(admin, `insert into public.user_roles (user_id, role) values ($1, 'admin')`, [ali], 'aal2'));
+    assert.ok((await root_(`select * from public.audit_logs where action = 'role.update'`)).length >= 1);
+    assert.equal(await count(ali, `select * from public.audit_logs`), 0);
+  });
+});
+
+describe('shaxsiy to‘plam begonaga ko‘rinmaydi (qabul sharti)', () => {
+  test('boshqa foydalanuvchi va mehmon hech narsasini o‘qiy olmaydi va o‘zgartira olmaydi', async () => {
+    const s = await makeSet(ali);
+    for (const who of [vali, null]) {
+      assert.equal(await count(who, `select * from public.study_sets where id = $1`, [s.id]), 0);
+      assert.equal(await count(who, `select * from public.flashcards where set_id = $1`, [s.id]), 0);
+      assert.equal(await count(who, `select * from public.study_set_versions where set_id = $1`, [s.id]), 0);
+      assert.equal(await count(who, `select * from public.version_cards where card_id = any($1)`, [s.cards]), 0);
+    }
+    await denied(run(vali, `update public.study_sets set title = 'x' where id = $1`, [s.id]));
+    await denied(run(vali, `delete from public.study_sets where id = $1`, [s.id]));
+    await denied(run(vali, `update public.flashcards set term = 'x' where set_id = $1`, [s.id]));
+    await denied(run(vali, `insert into public.flashcards (set_id, term) values ($1, 'x')`, [s.id]));
+    await denied(run(vali, `insert into public.user_card_progress (user_id, card_id) values ($1, $2)`, [vali, s.cards[0]]));
+    await denied(run(vali, `insert into public.user_sets (user_id, set_id) values ($1, $2)`, [vali, s.id]));
+    await denied(run(vali, `insert into public.study_set_shares (set_id, user_id, can_edit) values ($1, $2, true)`, [s.id, vali]));
+    await assert.rejects(rows(vali, `select public.copy_set($1)`, [s.id]), /not allowed/);
+    await assert.rejects(rows(vali, `select public.snapshot_set($1)`, [s.id]), /not allowed/);
+    await assert.rejects(rows(vali, `select public.save_study_set($1::jsonb)`, [JSON.stringify({ id: s.id, title: 'x', cards: [] })]));
+    assert.equal((await root_(`select title from public.study_sets where id = $1`, [s.id]))[0].title, 'To‘plam');
+  });
+  test('ommaviy: mehmon ko‘radi; qoralama, arxiv va o‘chirilgan ko‘rinmaydi', async () => {
+    const s = await makeSet(ali, { visibility: 'public' });
+    assert.equal(await count(null, `select * from public.study_sets where id = $1`, [s.id]), 1);
+    assert.equal(await count(null, `select * from public.flashcards where set_id = $1`, [s.id]), 2);
+    const creator = await rows(null, `select * from public.creators where id = $1`, [ali]);
+    assert.deepEqual(Object.keys(creator[0]).sort(), ['avatar_path', 'id', 'username']);
+    for (const status of ['draft', 'archived', 'deleted']) {
+      await run(ali, `update public.study_sets set status = $2 where id = $1`, [s.id, status]);
+      assert.equal(await count(null, `select * from public.study_sets where id = $1`, [s.id]), 0, status);
+      assert.equal(await count(vali, `select * from public.flashcards where set_id = $1`, [s.id]), 0, status);
+    }
+    assert.ok((await root_(`select deleted_at from public.study_sets where id = $1`, [s.id]))[0].deleted_at);
+  });
+});
+
+describe('ulashish ruxsatlari', () => {
+  test('ko‘rish ruxsati tahrir bermaydi; tahrirlovchi egalik va ko‘rinishni o‘zgartira olmaydi', async () => {
+    const s = await makeSet(ali);
+    await run(ali, `insert into public.study_set_shares (set_id, user_id) values ($1, $2)`, [s.id, vali]);
+    assert.equal(await count(vali, `select * from public.flashcards where set_id = $1`, [s.id]), 2);
+    await denied(run(vali, `update public.flashcards set term = 'x' where set_id = $1`, [s.id]));
+    await assert.rejects(rows(vali, `select public.copy_set($1)`, [s.id]), /not allowed/);
+
+    await run(ali, `update public.study_set_shares set can_edit = true, can_copy = true where set_id = $1`, [s.id]);
+    assert.equal(await run(vali, `update public.flashcards set term = 'pear' where id = $1`, [s.cards[0]]), 1);
+    await assert.rejects(run(vali, `update public.study_sets set visibility = 'public' where id = $1`, [s.id]), /visibility/);
+    await assert.rejects(run(vali, `update public.study_sets set owner_id = $2 where id = $1`, [s.id, vali]), /ownership/);
+    await assert.rejects(run(vali, `update public.study_sets set status = 'deleted' where id = $1`, [s.id]), /owner/);
+    const copy = (await rows(vali, `select public.copy_set($1) as id`, [s.id]))[0].id;
+    assert.equal(await count(vali, `select * from public.flashcards where set_id = $1`, [copy]), 2);
+    assert.equal(await count(ali, `select * from public.study_sets where id = $1`, [copy]), 0);
+  });
+  test('holat va nusxa ruxsati boshqaruvchiga, matn tahrirlovchiga', async () => {
+    const s = await makeSet(ali);
+    await run(ali, `insert into public.study_set_shares (set_id, user_id, can_edit) values ($1, $2, true)`, [s.id, vali]);
+    assert.equal(await run(vali, `update public.study_sets set title = 'tahrir' where id = $1`, [s.id]), 1);
+    await assert.rejects(run(vali, `update public.study_sets set status = 'archived' where id = $1`, [s.id]), /status/);
+    await assert.rejects(run(vali, `update public.study_sets set allow_copy = false where id = $1`, [s.id]), /copying/);
+    await run(ali, `update public.study_set_shares set can_edit = false, can_manage = true where set_id = $1`, [s.id]);
+    await assert.rejects(run(vali, `update public.study_sets set title = 'boshqa' where id = $1`, [s.id]), /edit this set/);
+    assert.equal(await run(vali, `update public.study_sets set visibility = 'public' where id = $1`, [s.id]), 1);
+    assert.equal(await run(ali, `update public.study_sets set version = 99, created_at = now() - interval '1 year' where id = $1`, [s.id]), 1);
+    const row = (await root_(`select version, created_at > now() - interval '1 day' as recent from public.study_sets where id = $1`, [s.id]))[0];
+    assert.deepEqual(row, { version: 1, recent: true });
+  });
+  test('boshqaruvchi tahrir yoki boshqaruv huquqini tarqata olmaydi', async () => {
+    const s = await makeSet(ali);
+    const third = await user('third@example.com');
+    await run(ali, `insert into public.study_set_shares (set_id, user_id, can_manage) values ($1, $2, true)`, [s.id, vali]);
+    await denied(run(vali, `insert into public.study_set_shares (set_id, user_id, can_edit) values ($1, $2, true)`, [s.id, third]));
+    await denied(run(vali, `update public.study_set_shares set can_edit = true where set_id = $1 and user_id = $2`, [s.id, vali]));
+    assert.equal(await run(vali, `insert into public.study_set_shares (set_id, user_id) values ($1, $2)`, [s.id, third]), 1);
+  });
+  test('egalikni faqat egasi o‘tkazadi', async () => {
+    const s = await makeSet(ali);
+    await assert.rejects(rows(vali, `select public.transfer_set($1, 'vali')`, [s.id]), /not allowed/);
+    await rows(ali, `select public.transfer_set($1, 'vali')`, [s.id]);
+    assert.equal(await count(ali, `select * from public.study_sets where id = $1`, [s.id]), 0);
+    assert.equal(await count(vali, `select * from public.study_sets where id = $1`, [s.id]), 1);
+  });
+});
+
+describe('saqlash va versiyalar', () => {
+  test('har saqlashda versiya; olib tashlangan karta yumshoq o‘chadi; begona kartani egallab bo‘lmaydi', async () => {
+    const s = await makeSet(ali);
+    const v = await rows(ali, `select public.save_study_set($1::jsonb) as v`, [JSON.stringify({ id: s.id, title: 'Yangi', cards: [{ id: s.cards[0], term: 'apple', definition: 'olma' }] })]);
+    assert.equal(v[0].v, 2);
+    assert.equal((await root_(`select status from public.flashcards where id = $1`, [s.cards[1]]))[0].status, 'deleted');
+    const old = await rows(ali, `select c.term from public.version_cards c join public.study_set_versions v on v.id = c.version_id where v.set_id = $1 and v.version = 1 order by c.position`, [s.id]);
+    assert.deepEqual(old.map((r) => r.term), ['apple', 'door']);
+
+    const other = await makeSet(vali);
+    await assert.rejects(rows(ali, `select public.save_study_set($1::jsonb)`, [JSON.stringify({ id: s.id, title: 'x', cards: [{ id: other.cards[0], term: 'hijack', definition: 'x' }] })]));
+    assert.equal((await root_(`select term, set_id from public.flashcards where id = $1`, [other.cards[0]]))[0].set_id, other.id);
+    assert.equal((await root_(`select title from public.study_sets where id = $1`, [s.id]))[0].title, 'Yangi', 'xatoda hech narsa o‘zgarmaydi');
+  });
+});
+
+describe('natijalar', () => {
+  const submit = (who: string | null, args: unknown[]) => rows(who, `select public.submit_attempt($1,$2,$3,$4,$5,$6,$7,$8,$9) as v`, args);
+  test('takror yuborish bir marta yoziladi, imkonsiz natija rad, shubhalisi belgilanadi', async () => {
+    const s = await makeSet(ali);
+    const a = id();
+    assert.equal((await submit(ali, [a, s.id, 'test', 3, 4, 2, 0, 20000, null]))[0].v, 'ok');
+    await submit(ali, [a, s.id, 'test', 3, 4, 2, 0, 20000, null]);
+    assert.equal(await count(ali, `select * from public.study_attempts where id = $1`, [a]), 1);
+    await assert.rejects(submit(ali, [id(), s.id, 'test', 9, 4, 2, 0, 20000, null]), /invalid/);
+    assert.equal((await submit(ali, [id(), s.id, 'match', 6, 6, 6, 0, 900, 6]))[0].v, 'suspicious');
+  });
+  test('ko‘ra olmaydigan to‘plamga, mehmon nomidan yoki to‘g‘ridan-to‘g‘ri yozib bo‘lmaydi', async () => {
+    const s = await makeSet(ali);
+    await assert.rejects(submit(vali, [id(), s.id, 'test', 1, 1, 1, 0, 5000, null]), /not allowed/);
+    await assert.rejects(submit(null, [id(), s.id, 'test', 1, 1, 1, 0, 5000, null]), /denied/);
+    await denied(run(ali, `insert into public.study_attempts (id, user_id, set_id, mode, score, max_score, correct, wrong, duration_ms, completed_at) values ($1,$2,$3,'test',1,1,1,0,1,now())`, [id(), ali, s.id]));
+  });
+  test('bir daqiqada 30 tadan ko‘p natija qabul qilinmaydi', async () => {
+    const fast = await user('fast@example.com');
+    const s = await makeSet(fast);
+    for (let i = 0; i < 30; i++) await submit(fast, [id(), s.id, 'learn', 1, 1, 1, 0, 5000, null]);
+    await assert.rejects(submit(fast, [id(), s.id, 'learn', 1, 1, 1, 0, 5000, null]), /too many/);
+  });
+  test('progress va papkalar faqat o‘ziniki', async () => {
+    const s = await makeSet(ali, { visibility: 'public' });
+    assert.equal(await run(vali, `insert into public.user_card_progress (user_id, card_id, wrong_count) values ($1, $2, 3)`, [vali, s.cards[0]]), 1);
+    assert.equal(await count(ali, `select * from public.user_card_progress where user_id = $1`, [vali]), 0);
+    await denied(run(ali, `insert into public.user_card_progress (user_id, card_id) values ($1, $2)`, [vali, s.cards[1]]));
+    const folder = (await rows(ali, `insert into public.folders (user_id, name) values ($1, 'A') returning id`, [ali]))[0].id;
+    assert.equal(await count(vali, `select * from public.folders`), 0);
+    await denied(run(vali, `insert into public.user_sets (user_id, set_id, folder_id) values ($1, $2, $3)`, [vali, s.id, folder]));
+    await denied(run(vali, `insert into public.folder_shortcuts (folder_id, set_id) values ($1, $2)`, [folder, s.id]));
+  });
+});
+
+describe('nazorat va hisobni o‘chirish', () => {
+  test('to‘xtatilgan foydalanuvchi yoza olmaydi; to‘xtatishni faqat admin qiladi', async () => {
+    const bad = await user('spam@example.com');
+    await assert.rejects(rows(vali, `select public.admin_set_suspended($1, true)`, [bad]), /not allowed/);
+    await rows(admin, `select public.admin_set_suspended($1, true)`, [bad], 'aal2');
+    await assert.rejects(makeSet(bad));
+  });
+  test('shikoyat: o‘zi va admin ko‘radi', async () => {
+    const s = await makeSet(ali, { visibility: 'public' });
+    await run(vali, `insert into public.moderation_reports (reporter_id, set_id, type) values ($1, $2, 'spam')`, [vali, s.id]);
+    assert.equal(await count(ali, `select * from public.moderation_reports`), 0);
+    assert.equal((await rows(admin, `select * from public.moderation_reports`, [], 'aal2')).length, 1);
+  });
+  test('30 kundan keyin hisob o‘chadi: ommaviy to‘plam tanlovga qarab qoladi', async () => {
+    const keep = await user('keep@example.com');
+    const drop = await user('drop@example.com');
+    const kept = await makeSet(keep, { visibility: 'public' });
+    const keptPrivate = await makeSet(keep);
+    const dropped = await makeSet(drop, { visibility: 'public' });
+    await rows(keep, `select public.request_account_deletion(false)`);
+    await rows(drop, `select public.request_account_deletion(true)`);
+    await assert.rejects(makeSet(keep), 'o‘chirish kutilayotgan hisob yozmaydi');
+    await assert.rejects(rows(keep, `select public.purge_expired()`), /denied/);
+    await root_(`select public.purge_expired()`);
+    assert.equal((await root_(`select * from public.profiles where id in ($1, $2)`, [keep, drop])).length, 2, '30 kun o‘tmagan');
+    await root_(`update public.profiles set deletion_requested_at = now() - interval '31 days' where id in ($1, $2)`, [keep, drop]);
+    await root_(`select public.purge_expired()`);
+    assert.equal((await root_(`select * from auth.users where id in ($1, $2)`, [keep, drop])).length, 0);
+    assert.deepEqual((await root_(`select owner_id from public.study_sets where id = $1`, [kept.id])), [{ owner_id: null }]);
+    assert.equal((await root_(`select * from public.study_sets where id in ($1, $2)`, [keptPrivate.id, dropped.id])).length, 0);
+    assert.equal(await count(null, `select * from public.study_sets where id = $1`, [kept.id]), 1);
+  });
+});
+
+describe('fayl ombori', () => {
+  test('shaxsiy to‘plam rasmi begonaga ko‘rinmaydi va begona papkaga yozib bo‘lmaydi', async () => {
+    const s = await makeSet(ali);
+    const path = `${ali}/${s.id}/cover.jpg`;
+    assert.equal(await run(ali, `insert into storage.objects (bucket_id, name) values ('set-media', $1)`, [path]), 1);
+    assert.equal(await count(ali, `select * from storage.objects where name = $1`, [path]), 1);
+    assert.equal(await count(vali, `select * from storage.objects where name = $1`, [path]), 0);
+    assert.equal(await count(null, `select * from storage.objects where name = $1`, [path]), 0);
+    await denied(run(vali, `insert into storage.objects (bucket_id, name) values ('set-media', $1)`, [`${ali}/${s.id}/x.jpg`]));
+    await denied(run(vali, `insert into storage.objects (bucket_id, name) values ('set-media', $1)`, [`${vali}/${s.id}/x.jpg`]));
+    await run(ali, `update public.study_sets set visibility = 'public' where id = $1`, [s.id]);
+    assert.equal(await count(null, `select * from storage.objects where name = $1`, [path]), 1);
+  });
+});

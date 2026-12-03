@@ -11,9 +11,12 @@ Har bosqich oxirida: tip tekshiruvi, lint, build, testlar, hisobot va tasdiq.
   - tip tekshiruvi, 7 ta unit test, build: o'tdi. lint: 0 xato, 68 ogohlantirish (eski koddan; ekranlar qayta ishlanganda tozalanadi).
   - `npm audit`: 0 (avval 2 ta edi). Yo'qolgan narsa: bitta HTML fayl yig'ish (`build:single`).
   - Sinalmagan: Supabase sinxroni (loyiha yo'q), haqiqiy telefonda o'rnatish, ovozning eshitilishi, barmoq bilan surish.
-- [ ] **3. Supabase sxemasi, RLS, migratsiyalar.** Qabul: begona shaxsiy to'plam o'qilmasligi testda isbotlanadi
+- [x] **3. Supabase sxemasi, RLS, migratsiyalar** — bajarildi (2026-12-04), tasdiq kutilmoqda. Batafsil: `docs/DATABASE.md`
+  - Qabul sharti bajarildi: begona va mehmon shaxsiy to'plamni o'qiy ham, o'zgartira ham olmasligi testda isbotlangan.
+  - 21 baza testi; 7 ta qoida ataylab buzib ko'rilganda testlar hammasini tutdi.
+  - Sinalmagan: haqiqiy Supabase loyihasi (hali ochilmagan); testlar Supabase muhitining soddalashtirilgan nusxasida.
 - [ ] **4. Hisoblar va profil** (email tasdiqlash, Google, parol tiklash, sozlamalar)
-- [x] **5. To'plamlar, papkalar, Library, "Qiyin so'zlar"** — bajarildi (2026-12-04), tasdiq kutilmoqda
+- [x] **5. To'plamlar, papkalar, Library, "Qiyin so'zlar"** — tasdiqlangan
   - 20 unit test, 39 brauzer yo'li, build o'tdi; lint 0 xato, 72 ogohlantirish.
   - Sinalmagan: haqiqiy Excel dasturidan saqlangan .xlsx (faqat sinov fayli), haqiqiy telefonda fayl tanlash.
   - Hisoblar bilan birga keyinga qoldi (3–4-bosqich): ulashish va havola, ruxsatlar, "Menga ulashilgan",

@@ -1,0 +1,55 @@
+# Baza (Supabase / PostgreSQL)
+
+Migratsiyalar `supabase/migrations/` da, nomi tartibida qo'llanadi. Testlar: `npm test` (`tests/db.test.ts` haqiqiy
+PostgreSQL'ni kompyuterda ishga tushiradi; internet va Supabase hisobi kerak emas).
+
+**Holat:** sxema kompyuterda sinalgan, **Supabase'ga hali qo'yilmagan**. Dastur ham hali bu bazaga ulanmagan
+(`src/lib/cloud.ts` eski sxemada qolgan, 4-bosqichda almashtiriladi — ungacha `.env` kalitlarini to'ldirmang).
+
+## Jadvallar
+
+| Guruh | Jadvallar |
+|---|---|
+| Foydalanuvchi | `profiles`, `user_roles`, `role_permissions` |
+| To'plam | `study_sets`, `flashcards`, `study_set_versions`, `version_cards`, `study_set_shares` |
+| Shaxsiy tartib | `folders`, `user_sets` (asosiy papka, sevimli), `folder_shortcuts` |
+| O'rganish | `user_card_progress` (yulduzcha ham), `study_attempts` |
+| Nazorat | `moderation_reports`, `audit_logs` |
+| Fayllar | `avatars` (ochiq), `set-media` (yopiq; yo'l: `egasi/toplam/fayl`) |
+
+## Kim nima qila oladi
+
+| | Mehmon | Foydalanuvchi | Admin (2 bosqichli tekshiruv bilan) |
+|---|---|---|---|
+| Ommaviy to'plam | o'qiydi | o'qiydi, nusxa oladi (ruxsat bo'lsa) | boshqaradi |
+| Shaxsiy to'plam | — | faqat egasi va ruxsat berilganlar | ko'radi |
+| Boshqaning profili | faqat nom va rasm (ommaviy muallif) | shu | ko'radi |
+| Progress, papkalar | — | faqat o'ziniki | — |
+| Natija yozish | — | faqat `submit_attempt()` orqali | — |
+
+Ulashish: qator = ko'rish; alohida `can_study`, `can_copy`, `can_edit` (matn), `can_manage` (ko'rinish, holat,
+nusxa ruxsati, ulashish). Tahrir va boshqarish huquqini faqat egasi beradi.
+
+## Server funksiyalari
+`save_study_set` (to'plam + kartalar bitta amalda, versiya yaratadi), `copy_set`, `transfer_set`, `submit_attempt`,
+`apply_teacher`, `request_account_deletion` / `cancel_account_deletion`, `admin_set_suspended`, `purge_expired`.
+
+`submit_attempt`: bir xil id ikki marta yozilmaydi; imkonsiz qiymat rad etiladi; bir daqiqada 30 tadan ko'p
+qabul qilinmaydi; juda tez natija `suspicious` deb belgilanadi (chegaralar taxminiy: Match'da juftiga 0.6 s,
+Test'da to'g'ri javobiga 0.7 s).
+
+## Supabase'ga qo'yish (4-bosqich oldidan)
+1. supabase.com'da yangi `vocaapp` loyihasi (Yong'oq Hub loyihasi emas).
+2. SQL Editor'da uchta migratsiyani nomi tartibida ishga tushirish.
+3. Birinchi admin (avval ro'yxatdan o'tib, 2 bosqichli tekshiruvni yoqqach):
+   ```sql
+   insert into public.user_roles (user_id, role)
+   select id, 'admin' from auth.users where email = 'SIZNING_EMAILINGIZ';
+   ```
+4. Kunlik tozalash (Database → Cron): `select public.purge_expired();`
+
+Supabase tekshiruvchisi `public.creators` ko'rinishini "security definer view" deb ogohlantiradi — bu ataylab:
+u faqat ommaviy mualliflarning nomi va rasmini beradi.
+
+## Hali yo'q
+Sinflar va topshiriqlar, xabarlar, bildirishnomalar, reyting jadvallari, kirishlar tarixi — o'z bosqichlarida.
