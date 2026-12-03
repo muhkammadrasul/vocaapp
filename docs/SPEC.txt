@@ -1,0 +1,856 @@
+                  VOCAAPP
+
+                   Complete Product Specification & Claude Code Master Prompt
+   English-language implementation brief • Consolidated from the decisions and reference
+
+                                 screenshots supplied in this conversation
+
+Purpose: Build a fully working, responsive vocabulary-learning platform inspired by the interaction patterns and
+visual language visible in the supplied Quizlet reference screenshots, while retaining VocaApp's own identity,
+logo, code and assets.
+
+Important scope note: This document consolidates the recorded requirements. Features for which no gameplay screenshot
+or exact interaction detail has yet been supplied are marked OPEN / TO CONFIRM; do not invent them or present assumptions
+as user-approved decisions.
+
+                             Prepared for implementation with Claude Code
+
+Claude Code implementation brief  Page 1
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+0. Instructions to Claude Code
+
+  • Do not attempt a one-shot build. Work in small, reviewable stages and stop for user approval at each milestone.
+  • Start by inspecting the repository and reporting its current state. Do not overwrite existing work without explaining the impact and
+
+     obtaining approval.
+  • Before coding each stage, provide a concise plan, affected files, schema changes, risks and acceptance criteria.
+  • Implement real persistence, authentication, authorization and working interactions. Do not deliver static mockups or
+
+     in-memory-only demonstrations as a completed product.
+  • After each stage, run relevant tests, type checks, linting and build checks; report exact results and unresolved issues.
+  • Keep a living implementation checklist and a decision log. Distinguish confirmed requirements, implementation proposals and
+
+     unresolved questions.
+  • Use the supplied screenshot appendix as visual reference material. Inspect the images directly; do not rely only on their
+
+     captions.
+  • Do not copy Quizlet's trademark, logo, proprietary illustrations, paid features, or source code. Reproduce the user-approved
+
+     visual patterns closely using original VocaApp assets and original code.
+
+Required milestone sequence
+
+  • Milestone 1 — repository audit, architecture proposal, design tokens and route map.
+  • Milestone 2 — database schema, Supabase setup, migrations, RLS policies and secure role model.
+  • Milestone 3 — authentication, onboarding, profiles and account settings.
+  • Milestone 4 — Study Sets, flashcards, folders, Library, sharing and permissions.
+  • Milestone 5 — Flashcards and Learn modes.
+  • Milestone 6 — Test and Match modes.
+  • Milestone 7 — Blast, Blocks and Charms, only after the missing mechanics are confirmed.
+  • Milestone 8 — Classes, assignments, teacher dashboard and student dashboard.
+  • Milestone 9 — leaderboard, notifications, messaging and public discovery.
+  • Milestone 10 — offline-first storage, synchronization and conflict resolution.
+  • Milestone 11 — Admin panel, moderation, analytics, security and audit tooling.
+  • Milestone 12 — accessibility, performance, automated tests, deployment preparation and final audit.
+
+Claude Code implementation brief  Page 2
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+1. Product vision and non-negotiable principles
+
+  • Product name: VocaApp.
+  • Primary purpose: vocabulary learning through user-created and teacher-assigned Study Sets.
+  • Audience and roles: Student, Teacher and Admin.
+  • The experience should feel very close to the Quizlet interaction patterns shown in the supplied references, but must be an
+
+     original VocaApp product.
+  • No advertisements, no premium upsell banners, no paid upgrade prompts and no AI tab or AI feature.
+  • The four main navigation destinations are Home, Create, Library and Profile. Replace Quizlet's AI destination with Profile.
+  • Users can register themselves. New accounts may choose Student or apply to become Teacher; Teacher permissions remain
+
+     pending until Admin approval.
+  • Students can create their own Study Sets and use all study modes.
+  • Teachers can create/manage classes, assign learning work, monitor student progress and communicate with their students.
+  • Admin accounts must never be created through public self-registration.
+  • The platform must be fully functional, persistent and responsive—not merely a visual prototype.
+
+Brand and visual identity
+
+  • Use the VocaApp logo concept included in this document as the initial brand reference: layered indigo/periwinkle speech-card
+     mark, white V, small yellow accent rays and VocaApp wordmark.
+
+  • Keep VocaApp's own logo and identity; do not replace it with Quizlet branding.
+  • Color direction: close to the supplied Quizlet dark interface palette—deep navy/purple backgrounds, indigo/blue primary actions,
+
+     slate/periwinkle surfaces, white text and restrained green/orange status colors.
+  • Provide Light, Dark and System themes. Default theme: System.
+  • Typography should be rounded, clean and similar in visual character to the references. Use a licensed/open font with a close
+
+     visual match; do not extract or redistribute proprietary fonts.
+  • Icons should closely match the references in silhouette, stroke weight, scale, spacing, alignment and color. Prefer custom
+
+     VocaApp SVG icons or a consistent icon set with carefully tuned stroke and geometry. Do not use random mismatched icon
+     families.
+  • Use smooth, restrained transitions and card motion similar to the references; respect reduced-motion preferences.
+  • Use rounded cards, generous spacing, clear hierarchy, large readable flashcards and consistent component behavior.
+
+2. Navigation, responsive behavior and languages
+
+  • Mobile: fixed bottom navigation with Home, Create, Library and Profile.
+  • Desktop: hybrid/contextual navigation modeled on the supplied reference behavior; navigation may adapt by page, but keep the
+
+     four core destinations clear.
+  • Responsive layouts must be purpose-designed for mobile, tablet and desktop rather than simply shrinking a desktop layout.
+  • Interface languages: English (primary), Uzbek and Russian.
+  • Detect browser language on first visit where possible; users can override language in settings.
+  • Store language preference in the user's profile and apply it consistently across navigation, validation, notifications and emails.
+
+3. Roles, authentication and onboarding
+
+  • Student: default learning role; can create personal sets, study public/shared sets, join classes, complete assignments, view own
+     progress and communicate with teachers.
+
+  • Teacher: can create and manage classes, invite/manage students, assign Study Sets and modes, inspect student learning data
+     within their classes, message students and view reports. Teacher role is inactive until Admin approval.
+
+  • Admin: platform-wide user, role, content, class, security, analytics and configuration management.
+
+Claude Code implementation brief  Page 3
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+  • Registration methods: Google OAuth or email + password.
+  • Email registration requires email verification.
+  • Google verified email is sufficient for email verification.
+  • Password: minimum 8 characters and at least one number.
+  • Password recovery: email reset link and reset code; signed-in users can change password in account settings.
+  • Profile fields: full name, unique username, email, profile photo and preferred language.
+  • Teacher application/invitation flow: user may select Teacher, but account stays in pending approval state; no Teacher
+
+     permissions before approval.
+  • Admin creation: secure server-side provisioning or invitation from an existing Super Admin only.
+  • Admin and Teacher must have mandatory two-factor authentication; Student 2FA is optional.
+  • New-device login triggers an email warning and suspicious-login confirmation flow.
+  • Email change requires verification of the new email and a warning to the old email.
+  • Account deletion requires re-authentication using password or Google.
+  • Session controls: view active sessions, log out other devices, log out all devices and automatic expiration.
+
+4. Study Sets, flashcards and content model
+
+  • Study Set fields: title, description, cover image, learning language, translation language, level, category, visibility, creator,
+     created/updated timestamps, tags and personal folder association.
+
+  • Card fields: term/English word, definition/translation, optional example sentence and audio pronunciation.
+  • A Study Set belongs to the user who created it. Ownership can be transferred explicitly.
+  • Visibility: Public, Private and Class-only. Private sets are visible only to owner and invited users. Class-only sets are visible to
+
+     relevant class members and teacher.
+  • Owner can grant granular access: View, Study, Copy/Duplicate, Manage sharing permissions and Edit original set. Edit original
+
+     and manage sharing are owner-only unless specifically delegated.
+  • Public sets can be viewed and studied by logged-out visitors; login is required to save personal progress.
+  • Private and Class-only sets must not appear in public discovery/search.
+  • Copying/duplicating creates an independent Study Set. Copy permission controls duplication; it does not grant editing rights to
+
+     the original.
+  • Duplicate cards: warn the creator but allow saving.
+  • Cards have stable UUIDs. Editing a card retains its identity and prior progress by default; if the edit is substantial, ask whether to
+
+     preserve or reset progress.
+  • Set edits create a new version. Preserve historical assignment results against the version used for that assignment.
+  • Teacher chooses whether an assignment uses a live Study Set or a version snapshot.
+  • Soft-delete sets/cards first; deleted content is recoverable for 30 days before permanent deletion.
+  • Set status values: Draft, Published, Archived, Deleted. Card status values: Active, Archived, Deleted.
+  • Manual card order and shuffle are both supported.
+  • One Study Set can be assigned to multiple Classes.
+  • A Study Set has one primary folder location; shortcuts may appear in other folders.
+
+Create Set editor
+
+  • Manual term/definition entry with multiple cards visible in a vertical editor.
+  • Add, edit and delete cards; support bulk import and CSV/Excel import.
+  • Set title, description, cover image, language pair, level, category, tags and visibility.
+  • Automatic audio generation for supported English terms; cache generated audio.
+
+Claude Code implementation brief  Page 4
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+  • Optional example sentence per card.
+  • Auto-suggest may be offered as an assistive setting; do not make it mandatory.
+  • Duplicate an existing Study Set into a new independent set.
+  • Provide clear save/publish behavior and unsaved-change protection.
+  • The supplied Create Set references show a title field, Description action, Term/Definition cards, add-card button, language
+
+     selection, Set Options and visibility/editability settings. Use these as layout references.
+
+5. Study modes — confirmed behavior
+
+  • Flashcards: large card with true 3D flip, term/definition sides, audio control and favorite star. Front/back field mapping is a global
+     user preference across all Study Sets.
+
+  • Flashcards: audio is English only and is manually triggered by default. Playback speed options: 0.5x, 0.75x, 1x, 1.25x and 1.5x.
+  • Flashcards: swipe right = Know; swipe left = Don't know. Provide equivalent on-screen controls and keyboard shortcuts.
+  • Flashcards: Don't know cards are repeated at the end of the session, then the session finishes. Known Words count includes
+
+     only cards explicitly marked Know.
+  • Flashcards progress shows known words, total cards, current position, percentage and correct/incorrect counts. Star adds the
+
+     card to Favorites/Saved vocabulary.
+  • Flashcards supports sequential and shuffled order; optional example sentence display.
+  • Learn: mixed question direction (English→translation and translation→English). System mixes 70% multiple choice and 30%
+
+     typing.
+  • Learn: immediate feedback and a final summary. Wrong answers are asked again at the end. Hints include audio pronunciation
+
+     and reveal first letter.
+  • Learn mastery: three consecutive correct answers. Completion requires mastery of all words.
+  • Learn settings: shuffle, audio support, progress display and retry incorrect answers.
+  • Test: question types include Multiple Choice, True/False, Written Answer, Matching and Fill in the Blank. No audio-based
+
+     question was selected.
+  • Test question count: all cards or a custom number. Both question directions. Optional time limit. Feedback only at the end.
+  • Written answer comparison is case-insensitive and whitespace-insensitive with flexible normalization.
+  • Test results: score percentage, correct/incorrect counts, time spent and question review. Allow full retake or mistakes-only
+
+     retake.
+  • Test scoring: Easy=1, Medium=2, Hard=3 points. Difficulty is assigned automatically; Teacher may override it.
+  • Match: grid layout, adaptive pair count, both directions, tap first card then matching card. Timer visible.
+  • Match wrong selections remain in place and show an error. Finish when all pairs are matched or timer expires.
+  • Match results: completion time, correct matches, wrong attempts and personal best. Ranking by best time. Include shuffle,
+
+     sound, restart, progress and personal best.
+  • Blast: user sees questions and rapidly chooses an answer; answer direction is random; speed increases over time; three lives;
+
+     endless until lives run out; wrong answer costs one life.
+  • Blast results: correct answers, wrong answers, score, best score and time survived. Ranking by score. Sound effects, pause,
+
+     restart, personal best and background music were selected.
+
+Modes with partial mechanics — implement only after confirmation
+
+  • Blocks: Quizlet-style puzzle-block placement, not a matching game. Every three puzzle pieces placed, show a question. Game
+     ends when no space remains for a new piece. Score combines correct answers and completed rows/columns. Show progress,
+     correct/incorrect answers, time, score, remaining words and level. Include sound, restart, pause and personal best. Exact puzzle
+     layout, piece shapes, level/difficulty progression and detailed scoring weights remain OPEN / TO CONFIRM.
+
+  • Charms: quiz-like mode with mixed answer interaction and adaptive difficulty. Show progress, correct/incorrect answers and
+     time. End immediately after three mistakes and show results. Ranking uses number of correct answers and time. Include sound,
+     restart, pause and personal best. Exact screen flow and visual mechanics remain OPEN / TO CONFIRM.
+
+Claude Code implementation brief  Page 5
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+6. Library, folders, sharing and discovery
+
+  • Library sections: My created sets, Recent sets, Favorites, Shared with me, Folders and Downloaded sets.
+  • Library supports folders created manually and automatic organization; folders are personal to each user.
+  • Search fields: Study Set title, vocabulary terms, description, creator name and class name.
+  • Sort options: recently opened, recently created, alphabetical and most studied.
+  • Set actions: edit, duplicate, delete, move to folder, share, copy link, favorite and download.
+  • Folder creation and folder list should follow the supplied reference layout: folder icon, folder name, compact list rows and bottom
+
+     navigation.
+  • Sharing via link and via Class. Owner chooses recipient and permissions.
+  • Offline: downloaded sets can be opened and studied without internet.
+  • Public discovery sections: Popular, Recently created, Most studied, Recommended for me and Trending.
+  • Public search filters: language, difficulty, card count, creator, popularity and creation date. Default sort: most relevant.
+  • Categories: English, General English, Vocabulary, Grammar, IELTS, CEFR, Business English, Travel English, Academic
+
+     English, Phrasal Verbs, Idioms and Other languages.
+  • Levels: Beginner/A1, Elementary/A2, Intermediate/B1, Upper-Intermediate/B2, Advanced/C1, Proficiency/C2 and All levels/Not
+
+     specified.
+  • Public Set preview can be viewed and studied without adding it to Library. Creator may allow or disallow copying.
+  • Report types: inappropriate content, spam, copyright violation, incorrect/misleading content and harassment/abusive content.
+
+     Users report; Admin reviews.
+  • Show creator profile, views, study count, favorites, creation date, update date and creator's other public sets.
+  • Trending is based on recent activity; Popular is based on overall usage. Recommendations use interests and learning history.
+
+7. Classes, assignments and teacher workflows
+
+  • Only Teacher can create a Class. Students can join using invite link, class code, teacher invitation or join request.
+  • Teacher chooses class privacy and manages student list, search, remove, profiles, member count and transfer to another class.
+  • Teacher can create/edit classes, add/remove students, assign sets and study modes, view progress/leaderboard, manage
+
+     settings, announce and message.
+  • Assignment types: Study Set, Flashcards, Learn, Test, Match, Blast, Blocks and Charms. Deadline is optional.
+  • Teacher monitoring: words learned, test scores, study activity, time spent, last active, streaks, assignment completion and
+
+     individual answer history.
+  • Student sees assignments, class members, leaderboard and general class statistics.
+  • Separate Activity and Performance leaderboards.
+  • Teacher dashboard overview: total students, classes, active students, assignments, average class score, recent activity, pending
+
+     assignments and students needing attention.
+  • Teacher analytics: student progress, vocabulary learned, test results, study time, daily activity, streaks, class comparison and
+
+     weekly/monthly reports.
+  • Teacher can view student profile/progress/test history, assign set, remove from class, message and add private note.
+  • Assignment management: create, set deadline, track completion, view results, edit/delete, allow multiple attempts and set
+
+     minimum passing score.
+  • Reports: class performance, individual student, CSV/Excel export, PDF download and print.
+  • Notifications: assignment completion, new class member, student inactive, deadline approaching, high score, join request and
+
+     streak milestone.
+  • All classes appear in one overall Teacher dashboard, with drill-down into each class.
+
+Claude Code implementation brief  Page 6
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+8. Student dashboard and personal profile
+
+  • Student dashboard sections: Continue learning, Recent sets, My classes, Assignments, Daily progress, Learning statistics,
+     Leaderboard, Saved vocabulary and Recommended sets.
+
+  • Statistics: words learned, total study time, streak, accuracy, tests completed, sets completed, weekly activity and
+     correct/incorrect answers.
+
+  • Progress is shown overall and per Study Set.
+  • Assignments show pending, completed, overdue, upcoming deadlines and results.
+  • Recommendations combine new sets and words needing review.
+  • Goals: daily word goal, daily study-time goal, weekly learning goal and streak goal.
+  • Activity: daily calendar, weekly/monthly charts, study history and recently learned words.
+  • Student notifications: new assignment, deadline, graded assignment, teacher announcement, class leaderboard update, daily
+
+     reminder and streak reminder.
+  • Profile includes photo, full name, username, email, role, registration date, bio, created sets, achievements, classes and learning
+
+     statistics.
+  • Public profile is supported, but user controls profile visibility. Detailed learning statistics are visible only to the user and their
+
+     teacher.
+  • Profile customization: photo, name, username, bio, cover photo and accent color.
+  • Settings: theme, language, profile photo, username, password, email, privacy and bio.
+
+9. Leaderboards and scoring
+
+  • Activity metrics: study time, words learned, study sessions, daily activity, streak and completed assignments.
+  • Performance metrics: test score, accuracy, correct answers, mastered words, assignment results and Study Set completion.
+  • Period: all-time only (as selected). Scope: Class and Global.
+  • Class members can see each other on the class leaderboard. Global leaderboard participation is opt-in.
+  • A user enters the leaderboard after their first learning activity.
+  • Tie-break order: accuracy, then study time.
+  • Activity leaderboard uses a calculated overall activity score and also displays component metrics.
+  • Performance leaderboard formula is NOT YET APPROVED. Claude Code must propose a transparent formula and request user
+
+     approval before implementing it.
+  • All Study Mode scores contribute to the overall leaderboard.
+  • User sees current rank, all metrics and historical changes.
+  • Anti-cheat: prevent duplicate submissions, validate scores server-side, limit suspicious rapid attempts, record attempt history
+
+     and detect unusual patterns.
+  • Suspicious results are temporarily removed from ranking and sent for review.
+  • Offline results affect leaderboards only after server validation. No rewards/badges were selected.
+
+10. Offline-first behavior and synchronization
+
+  • Download Study Sets, cards, examples, translations and audio pronunciation.
+  • All seven Study Modes must work offline for downloaded content.
+  • User can create new Study Sets offline and sync later; user can edit existing sets offline and sync later.
+  • Store downloaded sets, progress, results and user preferences locally.
+  • TTS-generated audio is cached and stored; voice accent: American English only.
+  • All audio files belonging to a downloaded set are available offline.
+
+Claude Code implementation brief  Page 7
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+  • Use IndexedDB (or an equivalent robust browser storage layer) and a durable synchronization queue.
+  • When connection returns, sync automatically.
+  • If concurrent edits conflict, preserve both versions temporarily and ask the user to choose which version to keep.
+  • Interrupted session results are saved locally and uploaded when online.
+  • If sync fails, show a clear warning and a Retry Sync action. A persistent online/offline banner was not requested.
+  • User chooses the offline storage limit. Provide downloaded-set list, delete one/all, storage size and update-available indicators.
+
+11. Database schema and data relationships
+
+  • Use UUID primary keys for all main tables. Use automatic created_at and updated_at timestamps where relevant.
+  • Supabase Auth handles authentication; maintain a separate profiles table.
+  • Use separate user_roles and permission system.
+  • Core content: study_sets and flashcards (flashcards has set_id).
+  • Versioning: study_sets, study_set_versions and version_cards.
+  • Progress: user_card_progress keyed by user_id + card_id.
+  • Class membership: class_members with class_id, user_id, role and status.
+  • Assignments: assignments, assignment_attempts and assignment_results.
+  • Notifications and messaging: notifications, conversations, conversation_members and messages.
+  • Files: Supabase Storage; database stores storage path and metadata.
+  • Progress is tracked separately for every user and every card.
+  • Statistics are separately queryable by User, Study Set, Class and Assignment.
+  • Assignments retain the version/snapshot selected by the Teacher; preserve old results when the source set changes.
+  • When a student leaves/is removed from a Class, keep historical class results but mark them no longer an active member.
+  • Account deletion flow asks what to do with the user's Public Sets before deletion.
+
+Recommended additional relational tables (implementation design proposal, not
+an already approved exact table list)
+
+  • classes, class_announcements, class_invites and join_requests.
+  • study_set_shares, folders, folder_items or set-folder shortcut relation.
+  • study_sessions, study_mode_attempts, leaderboard_snapshots and score_review_queue.
+  • user_favorites, offline_downloads/sync metadata and notification_preferences.
+  • audit_logs, login_events, active_sessions and moderation_reports.
+  • messages should include sender, conversation, timestamps, edit/delete metadata and read state.
+
+12. Authorization, RLS and security
+
+  • Use Supabase Row Level Security (RLS) and server-side permission checks together; never rely on hidden UI controls as
+     security.
+
+  • Student sees only Public and explicitly shared Study Sets.
+  • Teacher sees only their own Classes and student data for students in classes they manage.
+  • Teacher cannot inspect a student's personal Study Sets unless shared or assigned as a class task.
+  • Private Study Set: owner and invited users only. Class-only: relevant class members and teacher only.
+  • Admin has platform-wide management rights, with auditable actions.
+  • Public profile fields may be visible, but personal statistics remain private to user and their teacher.
+  • Security controls: input validation, rate limiting, SQL injection and XSS protection, secure admin provisioning and least privilege.
+
+Claude Code implementation brief  Page 8
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+  • Mandatory 2FA for Admin and Teacher; optional for Student.
+  • Security logs: login/logout, failed login attempts, admin actions, role/permission changes, account security events,
+
+     password/email changes and suspicious activity.
+  • Privacy: profile controls, data export, account deletion, cookie preferences, Terms of Service, Privacy Policy and consent
+
+     management.
+  • Backup: daily automatic plus manual backup.
+  • Performance: fast page load, lazy loading, image optimization, query optimization, caching, mobile optimization, code splitting
+
+     and efficient audio loading.
+  • Accessibility: keyboard navigation, screen reader support, sufficient contrast, readable font sizes, visible focus states and
+
+     reduced motion.
+
+13. Notifications, messaging and retention policy
+
+  • Notification channels: in-app, email and browser push. Central Notification Center with read/unread states.
+  • Actions: mark all read, delete all and manage notification categories separately.
+  • Teacher messaging: private messages and class group messages. Student can privately message Teacher only.
+  • Only Teacher can post class announcements.
+  • Attachments: PDF/documents, images and audio; video attachments were not selected.
+  • Messaging features: edit, delete, mark read, timestamps and search.
+  • Email events: new assignment, approaching deadline, password reset, email verification, new teacher announcement and class
+
+     invitation.
+  • Message deletion semantics (delete for self vs delete for all) remain OPEN / TO CONFIRM.
+  • Proposed retention: deleted account enters a 30-day recovery window, then personal profile/data are permanently deleted;
+
+     legally/security-required audit records may be retained for a limited lawful period; backup copies expire through backup rotation.
+     This is a proposal delegated to the assistant and still requires explicit user approval before production.
+
+14. Technology stack and deployment
+
+  • Frontend: Next.js + React + TypeScript.
+  • Backend platform: Supabase.
+  • Database: PostgreSQL through Supabase.
+  • Authentication: Supabase Auth.
+  • File storage: Supabase Storage.
+  • Hosting: Vercel.
+  • Real-time features: enabled where appropriate (messages, notifications, class updates and live progress).
+  • API: Next.js API Routes and Server Actions.
+  • Architecture: modular monolith, designed to scale gradually.
+  • Version control: GitHub; start locally, then connect repository and automatic deployment.
+  • Deployment target: Vercel + Supabase. Domain will be selected later.
+  • Use environment variables and a checked-in .env.example; never commit secrets.
+  • Use database migrations, seed data for development, staging/production separation and rollback-safe deployment practices.
+  • Recommended implementation: Supabase RLS, server-side authorization and automated tests for critical permission
+
+     boundaries.
+
+15. Admin panel
+
+  • User management: view/search/create/edit/delete, suspend/reactivate, change role, view activity and initiate password reset.
+
+Claude Code implementation brief  Page 9
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+  • Role management: Admin, Teacher and Student; assign roles, manage permissions and optionally define custom roles.
+  • Content moderation: view/edit/delete sets, manage public sets, review reports, manage classes and remove inappropriate
+
+     classes.
+  • Analytics: registered/active users, teachers, students, sets, classes, daily active users, platform usage, registrations and growth
+
+     charts.
+  • Platform settings: name/branding, logo/favicon, default and available languages, default theme, registration settings, email,
+
+     notifications and maintenance mode.
+  • Security: activity logs, login history, failed logins, suspensions, role controls, admin action logs, session management and 2FA.
+  • Backups: automatic and manual.
+
+16. Open decisions and evidence gaps — do not silently
+invent
+
+  • Blast: the broad mechanics are user-approved, but no full gameplay screenshot has been supplied. Exact visual layout,
+     question placement, answer interaction, timing curve and score formula need visual/user confirmation.
+
+  • Blocks: puzzle-block mechanic is confirmed at a high level. Exact board, block shapes, rotation/placement rules, level/difficulty
+     curve and detailed score weighting remain unconfirmed.
+
+  • Charms: 3-error end condition and ranking by correct answers/time are confirmed, but gameplay screenshots and exact
+     mechanics remain missing.
+
+  • Learn: the question screen is supplied; post-answer feedback, typing question and completion screen still need screenshots or
+     user confirmation.
+
+  • Test: configuration screen is supplied; active test question, feedback/review and final result screen still need screenshots or user
+     confirmation.
+
+  • Match: no gameplay or results screenshot supplied yet.
+  • Create Set: editor and Set Options screenshots supplied; post-save result screen has not yet been captured.
+  • Teacher, Student and Admin dashboards: functional requirements are documented, but no visual reference screenshots
+
+     supplied yet.
+  • Profile: settings screenshots are supplied, but the complete public/private profile page is not yet shown.
+  • Performance leaderboard formula: must be proposed and approved before implementation.
+  • Offline storage limit: user wants to choose; exact default and controls need a product decision.
+  • Message deletion: delete-for-self vs delete-for-everyone is unresolved.
+  • Account deletion retention: 30-day recovery proposal needs approval.
+  • Audio provider: American English TTS and caching are required, but provider/service selection and cost limits are not
+
+     specified.
+
+Rule for unresolved items
+
+ Build confirmed foundations first. For any open item, present a short recommendation with trade-offs and ask the
+ user to approve it. Do not fabricate a screenshot-supported behavior. If a reference is absent, label the design as
+ a proposed VocaApp-native interpretation.
+
+17. Visual fidelity and screenshot implementation rules
+
+  • Treat the supplied screenshots as primary references for layout, spacing, dark palette, hierarchy, card proportions, button
+     geometry, icon placement, progress indicators and navigation.
+
+  • Aim for very high visual similarity in interaction patterns and visual composition, while using VocaApp identity and original assets.
+  • Icon fidelity matters: match silhouette, stroke width, corner treatment, fill/outline state, optical size, alignment, padding and color
+
+     as closely as possible. Create custom SVGs where a generic icon is visibly inaccurate.
+  • Do not use a mixture of unrelated icon styles. Establish a single icon specification and audit every page.
+
+Claude Code implementation brief  Page 10
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+  • Do not stretch screenshots as background UI. Rebuild components responsively with real HTML/CSS/SVG and functional
+     controls.
+
+  • Use consistent design tokens for background, surface, primary, secondary, positive, warning, error, text, muted text, borders,
+     radii, shadows, spacing and typography.
+
+  • Flashcard visual: large centered rounded rectangle, restrained border/surface contrast, centered term/definition, speaker and
+     favorite controls, top progress and clear swipe guidance.
+
+  • Use green for Know and orange for Don't know/learning feedback only where the user-approved behavior requires it.
+  • Use motion for card flip, swipe, match selection and mode transitions; keep it performant and accessible.
+  • All clickable controls must work. No decorative button should imply a feature that is not implemented.
+
+18. Definition of done / acceptance criteria
+
+  • A user can register, verify email or sign in with Google, select Student or apply for Teacher, and securely manage sessions.
+  • Teacher approval is enforced server-side; public users cannot create Admin accounts.
+  • A Student can create, edit, duplicate, organize, share and study their own Study Sets.
+  • A Teacher can create classes, invite/manage students, assign modes and inspect class-scoped progress.
+  • All confirmed Study Modes function and persist progress/results.
+  • Library, folders, favorites, recent sets, sharing and public discovery work with correct access rules.
+  • RLS tests prove private/class-only data cannot leak to unauthorized users.
+  • Offline downloaded content works; sync queue and conflict resolution preserve data.
+  • Leaderboards validate scores server-side and handle suspicious attempts.
+  • Settings, notifications, messaging, reports and Admin functions are permission-checked.
+  • Mobile, tablet and desktop layouts are usable and accessible.
+  • Automated tests cover authentication, permissions, Study Set CRUD, assignments, mode scoring, offline sync and account
+
+     deletion.
+  • Production build, type checks and linting pass; secrets are not committed; deployment configuration is documented.
+  • Visual QA compares implemented pages against each relevant screenshot in the appendix.
+
+Claude Code implementation brief  Page 11
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+Appendix A — Supplied visual reference screenshots
+
+ The following images were supplied in this conversation and are embedded as visual evidence. Some images are repeated
+ captures of the same screen; they are retained here so the reference package includes the complete submitted set. The
+ Claude Code agent should inspect each image and use only the details actually visible in it.
+ Total screenshot files embedded: 38. VocaApp logo reference is included separately.
+
+Reference images 1–2
+
+                                       REF-01 • download(4).webp
+                                  Flashcards / progress / completion
+
+Claude Code implementation brief                                      Page 12
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+                                                                                   REF-02 • download.webp
+                                                                           Flashcards / progress / completion
+
+Claude Code implementation brief                                                                               Page 13
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+Reference images 3–4
+
+                                                                        REF-03 • image(20261203-183756).webp
+                                                                                   Create Set / Set Options
+
+Claude Code implementation brief                                                                              Page 14
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+                                                                        REF-04 • image(20261203-183739).webp
+                                                                                   Create Set / Set Options
+
+Claude Code implementation brief                                                                              Page 15
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+Reference images 5–6
+
+                                                                        REF-05 • image(20261203-181535).webp
+                                                                              Study Set / Learn / mode menu
+
+Claude Code implementation brief                                                                              Page 16
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+                                                                        REF-06 • image(20261203-183321).webp
+                                                                              Settings / preferences / account
+
+Claude Code implementation brief                                                                                Page 17
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+Reference images 7–8
+
+                                                       REF-07 • Screenshot_2026-12-03-02-31-44-954_com.quizlet.quiz
+                                                                                         letandroid.webp
+
+                                                                         Home / Library / folders / create menu
+
+Claude Code implementation brief                                                                                     Page 18
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+                                                       REF-08 • Screenshot_2026-12-03-02-31-58-802_com.quizlet.quiz
+                                                                                         letandroid.webp
+
+                                                                         Home / Library / folders / create menu
+
+Claude Code implementation brief                                                                                     Page 19
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+Reference images 9–10
+
+                                                                        REF-09 • image(20261203-183509).webp
+                                                                         Home / Library / folders / create menu
+
+Claude Code implementation brief                                                                                 Page 20
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+                                                                                 REF-10 • download(3).webp
+                                                                           Flashcards / progress / completion
+
+Claude Code implementation brief                                                                               Page 21
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+Reference images 11–12
+
+                                                       REF-11 • Screenshot_2026-12-03-02-32-01-589_com.quizlet.quiz
+                                                                                         letandroid.webp
+
+                                                                           Flashcards / progress / completion
+
+Claude Code implementation brief                                                                                     Page 22
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+                                                                        REF-12 • image(20261203-183205).webp
+                                                                           Quizlet visual reference screenshot
+
+Claude Code implementation brief                                                                                Page 23
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+Reference images 13–14
+
+                                                                                   REF-13 • image(4).webp
+                                                                           Quizlet visual reference screenshot
+
+Claude Code implementation brief                                                                                Page 24
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+                                                                        REF-14 • image(20261203-183646).webp
+                                                               Authentication — sign-up / Google account chooser
+
+Claude Code implementation brief                                                                                  Page 25
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+Reference images 15–16
+
+                                                                        REF-15 • image(20261203-183313).webp
+                                                                              Settings / preferences / account
+
+Claude Code implementation brief                                                                                Page 26
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+                                                                        REF-16 • image(20261203-183633).webp
+                                                               Authentication — sign-up / Google account chooser
+
+Claude Code implementation brief                                                                                  Page 27
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+Reference images 17–18
+
+                                                                        REF-17 • image(20261203-183215).webp
+                                                                         Home / Library / folders / create menu
+
+Claude Code implementation brief                                                                                 Page 28
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+                                                                                   REF-18 • image(8).webp
+                                                                           Quizlet visual reference screenshot
+
+Claude Code implementation brief                                                                                Page 29
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+Reference images 19–20
+
+                                                                                   REF-19 • image(6).webp
+                                                                           Quizlet visual reference screenshot
+
+Claude Code implementation brief                                                                                Page 30
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+                                                                        REF-20 • image(20261203-181632).webp
+                                                                           Flashcards / progress / completion
+
+Claude Code implementation brief                                                                               Page 31
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+Reference images 21–22
+
+                                                                        REF-21 • image(20261203-183330).webp
+                                                                              Settings / preferences / account
+
+Claude Code implementation brief                                                                                Page 32
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+                                                                        REF-22 • image(20261203-183144).webp
+                                                                              Study Set / Learn / mode menu
+
+Claude Code implementation brief                                                                              Page 33
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+Reference images 23–24
+
+                                                       REF-23 • Screenshot_2026-12-03-02-32-12-229_com.quizlet.quiz
+                                                                                         letandroid.webp
+
+                                                                           Flashcards / progress / completion
+
+Claude Code implementation brief                                                                                     Page 34
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+                                                                                 REF-24 • download(1).webp
+                                                                           Flashcards / progress / completion
+
+Claude Code implementation brief                                                                               Page 35
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+Reference images 25–26
+
+                                                                        REF-25 • image(20261203-183248).webp
+                                                                                   Create Set / Set Options
+
+Claude Code implementation brief                                                                              Page 36
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+                                                                        REF-26 • image(20261203-183450).webp
+                                                                         Home / Library / folders / create menu
+
+Claude Code implementation brief                                                                                 Page 37
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+Reference images 27–28
+
+                                                                        REF-27 • image(20261203-183115).webp
+                                                                              Study Set / Learn / mode menu
+
+Claude Code implementation brief                                                                              Page 38
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+                                                                        REF-28 • image(20261203-183806).webp
+                                                                                   Create Set / Set Options
+
+Claude Code implementation brief                                                                              Page 39
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+Reference images 29–30
+
+                                                                                   REF-29 • image(5).webp
+                                                                           Quizlet visual reference screenshot
+
+Claude Code implementation brief                                                                                Page 40
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+                                                                    REF-30 • Screenshot 2026-12-03 231320.webp
+                                                                           Flashcards / progress / completion
+
+Claude Code implementation brief                                                                                Page 41
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+Reference images 31–32
+
+                                                                        REF-31 • image(20261203-183134).webp
+                                                                              Study Set / Learn / mode menu
+
+Claude Code implementation brief                                                                              Page 42
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+                                                                                   REF-32 • image(9).webp
+                                                                           Flashcards / progress / completion
+
+Claude Code implementation brief                                                                               Page 43
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+Reference images 33–34
+
+                                                                        REF-33 • image(20261203-183155).webp
+                                                                              Study Set / Learn / mode menu
+
+Claude Code implementation brief                                                                              Page 44
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+                                                                                   REF-34 • image(10).webp
+                                                                           Flashcards / progress / completion
+
+Claude Code implementation brief                                                                               Page 45
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+Reference images 35–36
+
+                                                                                 REF-35 • download(2).webp
+                                                                           Flashcards / progress / completion
+
+Claude Code implementation brief                                                                               Page 46
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+                                                                        REF-36 • image(20261203-183255).webp
+                                                                                   Create Set / Set Options
+
+Claude Code implementation brief                                                                              Page 47
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+Reference images 37–38
+
+                                                                        REF-37 • image(20261203-183228).webp
+                                                                         Home / Library / folders / create menu
+
+Claude Code implementation brief                                                                                 Page 48
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+                                                                                   REF-38 • image(7).webp
+                                                                           Quizlet visual reference screenshot
+
+Claude Code implementation brief                                                                                Page 49
+VOCAAPP • PRODUCT SPECIFICATION & MASTER PROMPT
+
+Appendix B — VocaApp brand reference
+
+ Use this as the initial VocaApp logo direction. Preserve the layered card/speech-mark concept and the VocaApp wordmark.
+ Generate responsive variants (app icon, favicon, light/dark backgrounds and monochrome) from the VocaApp design system,
+ subject to user approval.
+
+Claude Code implementation brief  Page 50
+
