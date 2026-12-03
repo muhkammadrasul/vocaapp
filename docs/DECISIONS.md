@@ -44,11 +44,20 @@ O'zim tanlaganlarim:
 - Excel'dan birinchi varaqning A, B, C ustunlari olinadi (so'z, tarjima, misol); tashqi kutubxonasiz.
 - "So'z tubdan o'zgardi" — matnning taxminan yarmidan ko'pi almashganda so'raladi.
 
+## Foydalanuvchi tasdiqlagan (2026-12-04, baza)
+21. Ommaviy to'plam muallifi sifatida faqat foydalanuvchi nomi ko'rinadi.
+22. Ommaviy to'plam darrov ko'rinadi; shikoyatlarni admin ko'rib chiqadi.
+23. Hisob o'chirilsa 30 kun ichida qaytarish mumkin, keyin shaxsiy ma'lumot o'chadi (PDF taklifi tasdiqlandi).
+24. Supabase loyihasi keyinroq, 4-bosqich oldidan ochiladi.
+
+O'zim tanlaganlarim (baza): foydalanuvchi nomi 3–30 ta kichik lotin harfi, raqam yoki "_"; admin va o'qituvchi
+huquqlari faqat 2 bosqichli tekshiruv bilan ishlaydi; admin rolini faqat SQL orqali berish mumkin.
+
 ## Ishlash tartibi
 Hozirgi ekranlar qayta bezatilmaydi. Har bosqichdan oldin reja, noaniq narsalar bo'yicha tanlab yuboriladigan savollar
 (takliflar bilan), oxirida hisobot va tasdiq.
 
 ## Ochiq (keyingi bosqichlarda so'raladi)
 Performance reytingi formulasi; Blocks va Charms batafsil qoidalari; offline hajm chegarasi;
-xabarni o'chirish tartibi; hisob o'chirilgandan keyin 30 kunlik tiklash; audio xizmati va xarajati.
+xabarni o'chirish tartibi; audio xizmati va xarajati.
 Rus tili uchun shrift: Outfit'da kirill harflari yo'q (9-bosqichdan oldin hal qilinadi).
