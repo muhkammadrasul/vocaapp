@@ -53,6 +53,10 @@ O'zim tanlaganlarim:
 O'zim tanlaganlarim (baza): foydalanuvchi nomi 3–30 ta kichik lotin harfi, raqam yoki "_"; admin va o'qituvchi
 huquqlari faqat 2 bosqichli tekshiruv bilan ishlaydi; admin rolini faqat SQL orqali berish mumkin.
 
+4-bosqich (2026-12-04): mehmon rejimi qoladi va ma'lumoti hisobga o'tadi; Google kirish email ishlagandan keyin;
+avval asoslar (2 bosqichli tekshiruv, seanslar, hisobni o'chirish keyin); to'plam, papka va natijalar hozir
+sinxronlanadi (ziddiyat tanlash oynasi va to'liq offline keyin).
+
 ## Ishlash tartibi
 Hozirgi ekranlar qayta bezatilmaydi. Har bosqichdan oldin reja, noaniq narsalar bo'yicha tanlab yuboriladigan savollar
 (takliflar bilan), oxirida hisobot va tasdiq.

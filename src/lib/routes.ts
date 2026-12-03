@@ -11,6 +11,7 @@ const PATHS: Record<string, string> = {
   search: '/search',
   profile: '/profile',
   auth: '/auth/sign-in',
+  reset: '/auth/reset',
 };
 const CREATE = '/create';
 /** To'plam sahifasida ?id=, qolganlarida ?set= (docs/ARCHITECTURE.md) */

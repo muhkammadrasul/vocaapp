@@ -17,6 +17,9 @@ Har bosqich oxirida: tip tekshiruvi, lint, build, testlar, hisobot va tasdiq.
   - 2026-12-04: uchala migratsiya haqiqiy `vocaapp` Supabase loyihasiga qo‘yildi (15 jadval, 30 qoida, 2 ombor, 8 ombor qoidasi).
   - Sinalmagan: haqiqiy loyihada ruxsatlarning amalda ishlashi (4-bosqichda sinaladi).
 - [ ] **4. Hisoblar va profil** (email tasdiqlash, Google, parol tiklash, sozlamalar)
+  - 2026-12-04: asosiy qism yozildi: ro'yxatdan o'tish, kirish, parol tiklash, profil, mehmon ma'lumotini ko'chirish,
+    to'plam/papka/natija sinxronlash. Kompyuterda sinaldi; haqiqiy Supabase bilan hali sinalmagan.
+  - Qolgan: haqiqiy loyihada sinov, Google, 2 bosqichli tekshiruv, seanslar, hisobni o'chirish. Rasm va muqovalar hali yuborilmaydi.
 - [x] **5. To'plamlar, papkalar, Library, "Qiyin so'zlar"** — tasdiqlangan
   - 20 unit test, 39 brauzer yo'li, build o'tdi; lint 0 xato, 72 ogohlantirish.
   - Sinalmagan: haqiqiy Excel dasturidan saqlangan .xlsx (faqat sinov fayli), haqiqiy telefonda fayl tanlash.

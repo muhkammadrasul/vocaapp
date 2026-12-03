@@ -31,7 +31,7 @@ Match does not change your learning progress.
 
 ## Accounts and cloud sync
 
-Not connected yet. The database schema is ready (`supabase/migrations`, see `docs/DATABASE.md`); the app is wired to it in the next stage. Leave the Supabase keys empty until then.
+Apply `supabase/migrations` (see `docs/DATABASE.md`), copy `.env.example` to `.env.local`, fill in the project URL and the publishable key, then rebuild.
 
 ## Structure
 
@@ -40,7 +40,8 @@ src/app/*            routes (static shells; data lives in the browser)
 src/screens/*        screens
 src/components/*     shared UI and the app shell
 src/lib/store.ts     state, persistence, actions, offline queue
-src/lib/cloud.ts     Supabase auth, pull, push queue, public search, leaderboard
+src/lib/cloud.ts     Supabase auth and sync, public search
+src/lib/sync.ts      Pure sync rules (tested)
 src/lib/study.ts     Leitner, answer checking, test generation, bulk parser
 supabase/migrations  database schema and security rules (docs/DATABASE.md)
 src/lib/router.ts    nav()/back() on top of the Next.js router

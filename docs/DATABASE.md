@@ -3,8 +3,11 @@
 Migratsiyalar `supabase/migrations/` da, nomi tartibida qo'llanadi. Testlar: `npm test` (`tests/db.test.ts` haqiqiy
 PostgreSQL'ni kompyuterda ishga tushiradi; internet va Supabase hisobi kerak emas).
 
-**Holat:** sxema kompyuterda sinalgan va 2026-12-04 da `vocaapp` Supabase loyihasiga qo'yilgan (Seul regioni). Dastur ham hali bu bazaga ulanmagan
-(`src/lib/cloud.ts` eski sxemada qolgan, 4-bosqichda almashtiriladi — ungacha `.env` kalitlarini to'ldirmang).
+**Holat:** sxema kompyuterda sinalgan va 2026-12-04 da `vocaapp` Supabase loyihasiga qo'yilgan (Seul regioni). Dastur yangi sxemaga moslangan
+(`src/lib/cloud.ts`, `src/lib/sync.ts`), lekin haqiqiy loyiha bilan hali sinalmagan.
+
+Auth sozlamalari: Site URL `http://localhost:3100`, Redirect URL `http://localhost:3100/**`, parol kamida 8 belgi,
+email tasdiqlash yoqilgan; kod orqali tiklash uchun "Reset password" xat shabloniga `{{ .Token }}` qo'shiladi.
 
 ## Jadvallar
 

@@ -101,7 +101,7 @@ export default function Test({ id }: { id: string }) {
     const total = items.reduce((s, x) => s + x.points, 0);
     const right = items.filter((x) => x.ok).length;
     const spent = Date.now() - startedAt.current;
-    saveTest(id, score, total);
+    saveTest(id, score, total, { right, wrong: items.length - right, ms: spent });
     setResult({
       score,
       total,

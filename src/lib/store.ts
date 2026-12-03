@@ -45,6 +45,8 @@ function initial(lang?: Lang): AppState {
     streak: { last: '', count: 0 },
     queue: [],
     lastSync: 0,
+    synced: { sets: {}, folders: {}, cards: {}, marks: {}, shortcuts: {}, attempts: [] },
+    syncError: '',
     favorites: [],
     studies: {},
     shortcuts: {},
@@ -113,6 +115,7 @@ export function update(fn: (s: AppState) => Partial<AppState>) {
   persist();
   subs.forEach((f) => f());
 }
+export const subscribeStore = (f: () => void) => subscribe(f);
 const subscribe = (f: () => void) => {
   subs.add(f);
   return () => subs.delete(f);
@@ -124,31 +127,9 @@ export function useStore<T>(sel: (s: AppState) => T): T {
 // cloud sync hook (set by cloud.ts) -------------------------------------------
 export const hooks: { flush: () => void } = { flush: () => {} };
 
-export function enqueue(op: Op) {
-  update((s) => {
-    let q = s.queue;
-    if (op.t === 'progress') {
-      const ex = q.find((o) => o.t === 'progress') as Extract<Op, { t: 'progress' }> | undefined;
-      if (ex) {
-        const ids = Array.from(new Set([...ex.ids, ...op.ids]));
-        q = q.map((o) => (o === ex ? { ...ex, ids } : o));
-        return { queue: q };
-      }
-    } else if (op.t === 'streak') {
-      if (q.some((o) => o.t === 'streak')) return {};
-    } else if ('id' in op) {
-      q = q.filter((o) => !(o.t === op.t && 'id' in o && o.id === op.id));
-      if (op.t === 'deleteSet') q = q.filter((o) => !(o.t === 'upsertSet' && o.id === op.id));
-    }
-    return { queue: [...q, op] };
-  });
+/** O'zgarish bo'ldi: sinxronlash rejalashtiriladi (nima yuborilishi holat izlaridan aniqlanadi) */
+export function enqueue(_op: Op) {
   hooks.flush();
-}
-export function shiftQueue() {
-  update((s) => ({ queue: s.queue.slice(1) }));
-}
-export function bumpFirst() {
-  update((s) => ({ queue: s.queue.map((o, i) => (i === 0 ? { ...o, tries: (o.tries ?? 0) + 1 } : o)) }));
 }
 
 // helpers ------------------------------------------------------------------------
@@ -346,8 +327,8 @@ export function toggleStar(fromSet: string, cardId: string) {
   });
 }
 
-export function saveTest(setId: string, score: number, total: number) {
-  const r: TestResult = { id: uid(), setId, score, total, at: Date.now() };
+export function saveTest(setId: string, score: number, total: number, extra: { right?: number; wrong?: number; ms?: number } = {}) {
+  const r: TestResult = { id: uid(), setId, score, total, at: Date.now(), ...extra };
   update((s) => ({
     tests: [r, ...s.tests].slice(0, 200),
     sets: s.sets.map((x) => (x.id === setId ? { ...x, lastTest: total ? Math.round((score / total) * 100) : 0 } : x)),

@@ -1,76 +1,106 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { COLORS, currentStreak, getState, resetLocal, setLang, setProfile, useStore } from '../lib/store';
 import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
-import { cloudEnabled, flush, signIn, signInGoogle, signOut, signUp } from '../lib/cloud';
+import { Account, authMessage, avatarUrl, cloudEnabled, loadAccount, passwordOk, pendingSets, saveAccount, setPassword, signOut, sync, uploadAvatar } from '../lib/cloud';
+import { fileToDataUrl } from '../lib/study';
 import { cardStatus } from '../lib/study';
-import { Avatar, confirmDialog, Icon, PageHeader, promptDialog, toast } from '../components/ui';
+import { Avatar, confirmDialog, Icon, PageHeader, promptDialog, SwitchRow, toast } from '../components/ui';
 
-function AuthForm() {
+/** Kirgan foydalanuvchi: profil ma'lumotlari, maxfiylik, parol */
+function AccountSettings() {
   const t = useT();
-  const [mode, setMode] = useState<'in' | 'up'>('in');
-  const [email, setEmail] = useState('');
+  const [acc, setAcc] = useState<Account | null>(null);
+  const [error, setError] = useState('');
   const [pw, setPw] = useState('');
-  const [name, setName] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState('');
+  const file = useRef<HTMLInputElement>(null);
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setMsg('');
+  useEffect(() => {
+    let live = true;
+    loadAccount().then((a) => live && setAcc(a), (e) => live && setError(t(authMessage(e))));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  if (error) return <p className="rounded-3xl bg-s1 p-5 text-bad">{error}</p>;
+  if (!acc) return <p className="rounded-3xl bg-s1 p-5 text-mute">…</p>;
+
+  const patch = (p: Partial<Account>) => setAcc((a) => (a ? { ...a, ...p } : a));
+  const attempt = async (fn: () => Promise<unknown>, ok: string) => {
     try {
-      if (mode === 'in') {
-        await signIn(email.trim(), pw);
-        toast(t('Signed in'));
-        toHome();
-      } else {
-        const r = await signUp(email.trim(), pw, name.trim() || email.split('@')[0]);
-        if (r.needsConfirm) setMsg(t('Check your email to confirm your account, then sign in.'));
-        else {
-          toast(t('Account created'));
-          toHome();
-        }
-      }
-    } catch (err: any) {
-      setMsg(String(err?.message ?? err));
-    } finally {
-      setBusy(false);
+      await fn();
+      toast(t(ok));
+    } catch (e) {
+      toast(t(authMessage(e)));
     }
   };
+  const label = 'mb-1 block text-[14px] text-mute';
+  const photo = avatarUrl(acc.avatar_path);
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-3xl bg-s2 p-5">
-      <div className="flex rounded-full bg-s1 p-1" role="tablist">
-        {(['in', 'up'] as const).map((m) => (
-          <button type="button" key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`flex-1 rounded-full py-2.5 text-[16px] font-semibold ${mode === m ? 'bg-brand' : 'text-mute'}`}>
-            {m === 'in' ? t('Sign in') : t('Sign up')}
-          </button>
-        ))}
-      </div>
-      {mode === 'up' && <input className="inp" placeholder={t('Display name')} aria-label={t('Display name')} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />}
-      <input className="inp" type="email" required placeholder="Email" aria-label="Email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-      <input className="inp" type="password" required minLength={6} placeholder={t('Password')} aria-label={t('Password')} value={pw} onChange={(e) => setPw(e.target.value)} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} />
-      {msg && (
-        <p role="alert" className="text-[15px] text-[#ffb3b3]">
-          {msg}
-        </p>
-      )}
-      <button className="btn" disabled={busy}>
-        {busy ? '…' : mode === 'in' ? t('Sign in') : t('Create account')}
-      </button>
-      <button
-        type="button"
-        className="btn-sec"
-        onClick={() => signInGoogle().catch((e) => setMsg(String(e?.message ?? e)))}
+    <>
+      <form
+        className="space-y-3 rounded-3xl bg-s1 p-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!/^[a-z0-9_]{3,30}$/.test(acc.username)) return toast(t('Username: 3–30 small latin letters, numbers or _'));
+          void attempt(() => saveAccount({ full_name: acc.full_name.trim(), username: acc.username, bio: acc.bio.trim(), profile_visibility: acc.profile_visibility, leaderboard_opt_in: acc.leaderboard_opt_in, language: getState().lang }), 'Saved');
+        }}
       >
-        {t('Continue with Google')}
-      </button>
-    </form>
+        <h2 className="text-[20px] font-bold">{t('Account settings')}</h2>
+        <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => {
+          const f = e.target.files?.[0];
+          if (f) await attempt(async () => patch({ avatar_path: await uploadAvatar(await fileToDataUrl(f, 256)) }), 'Saved');
+          e.target.value = '';
+        }} />
+        <div className="flex items-center gap-3">
+          {photo && <img src={photo + '?' + acc.avatar_path} alt="" className="h-14 w-14 rounded-full object-cover" />}
+          <button type="button" className="btn-sm-sec" onClick={() => file.current?.click()}>
+            {t('Change photo')}
+          </button>
+        </div>
+        <label className="block">
+          <span className={label}>{t('Full name')}</span>
+          <input className="inp !bg-bg !py-3" value={acc.full_name} maxLength={120} onChange={(e) => patch({ full_name: e.target.value })} />
+        </label>
+        <label className="block">
+          <span className={label}>{t('Username')}</span>
+          <input className="inp !bg-bg !py-3" value={acc.username} maxLength={30} autoCapitalize="off" onChange={(e) => patch({ username: e.target.value.toLowerCase() })} />
+        </label>
+        <label className="block">
+          <span className={label}>{t('Bio')}</span>
+          <textarea className="inp !bg-bg resize-none" rows={2} maxLength={500} value={acc.bio} onChange={(e) => patch({ bio: e.target.value })} />
+        </label>
+        <SwitchRow label={t('Public profile')} on={acc.profile_visibility === 'public'} onChange={(v) => patch({ profile_visibility: v ? 'public' : 'private' })} cls="py-1" />
+        <SwitchRow label={t('Join the global leaderboard')} on={acc.leaderboard_opt_in} onChange={(v) => patch({ leaderboard_opt_in: v })} cls="py-1" />
+        <button className="btn !py-3">{t('Save')}</button>
+      </form>
+
+      <form
+        className="space-y-3 rounded-3xl bg-s1 p-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!passwordOk(pw)) return toast(t('The password needs at least 8 characters and a number'));
+          void attempt(async () => {
+            await setPassword(pw);
+            setPw('');
+          }, 'Password changed');
+        }}
+      >
+        <label className="block">
+          <span className={label}>{t('New password')}</span>
+          <input className="inp !bg-bg !py-3" type="password" value={pw} autoComplete="new-password" onChange={(e) => setPw(e.target.value)} />
+        </label>
+        <button className="btn-sec !py-3" disabled={!pw}>
+          {t('Change password')}
+        </button>
+      </form>
+    </>
   );
 }
 
-export default function Profile({ showAuth }: { showAuth?: boolean }) {
+export default function Profile() {
   const t = useT();
   const me = useStore((s) => s.profile);
   const lang = useStore((s) => s.lang);
@@ -78,9 +108,9 @@ export default function Profile({ showAuth }: { showAuth?: boolean }) {
   const sets = useStore((s) => s.sets);
   const progress = useStore((s) => s.progress);
   const tests = useStore((s) => s.tests);
-  const queue = useStore((s) => s.queue.length);
+  const queue = useStore(pendingSets);
+  const syncError = useStore((s) => s.syncError);
   const lastSync = useStore((s) => s.lastSync);
-  const [auth, setAuth] = useState(!!showAuth);
   const [installEv, setInstallEv] = useState<any>((window as any).__bip ?? null);
 
   useEffect(() => {
@@ -128,7 +158,7 @@ export default function Profile({ showAuth }: { showAuth?: boolean }) {
             <div className="truncate text-[22px] font-bold">{me.name}</div>
             <div className="truncate text-[15px] text-mute">{me.guest ? t('Guest, data stays on this device') : me.email}</div>
           </div>
-          <button
+          {me.guest && <button
             className="ib bg-s3"
             aria-label={t('Edit name')}
             onClick={async () => {
@@ -137,7 +167,7 @@ export default function Profile({ showAuth }: { showAuth?: boolean }) {
             }}
           >
             <Icon n="edit" s={20} />
-          </button>
+          </button>}
         </div>
 
         <div className="flex gap-2" role="radiogroup" aria-label={t('Avatar color')}>
@@ -155,19 +185,17 @@ export default function Profile({ showAuth }: { showAuth?: boolean }) {
 
         {me.guest &&
           (cloudEnabled ? (
-            auth ? (
-              <AuthForm />
-            ) : (
-              <button className="btn" onClick={() => setAuth(true)}>
-                {t('Sign in to sync across devices')}
-              </button>
-            )
+            <button className="btn" onClick={() => nav('auth')}>
+              {t('Sign in to sync across devices')}
+            </button>
           ) : (
             <div className="rounded-3xl bg-s1 p-5 text-[16px] leading-relaxed text-mute">
               <b className="mb-1 block text-[18px] text-white">{t('Cloud sync is off')}</b>
               {t('Accounts and sync need a Supabase project. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to your .env and rebuild. Until then everything is saved in this browser.')}
             </div>
           ))}
+
+        {!me.guest && cloudEnabled && <AccountSettings />}
 
         {!me.guest && cloudEnabled && (
           <div className="rounded-3xl bg-s1 p-5">
@@ -179,8 +207,13 @@ export default function Profile({ showAuth }: { showAuth?: boolean }) {
               <span className="text-mute">{t('Last sync')}</span>
               <b>{lastSync ? new Date(lastSync).toLocaleTimeString() : '—'}</b>
             </div>
-            <button className="btn-sec !py-3" onClick={() => { void flush(); toast(t('Syncing…')); }}>
-              {t('Sync now')}
+            {syncError && (
+              <p className="mb-3 text-[15px] text-bad" role="alert">
+                {t('Sync failed')}: {t(syncError)}
+              </p>
+            )}
+            <button className="btn-sec !py-3" onClick={() => { void sync(); toast(t('Syncing…')); }}>
+              {syncError ? t('Retry sync') : t('Sync now')}
             </button>
           </div>
         )}
@@ -217,7 +250,10 @@ export default function Profile({ showAuth }: { showAuth?: boolean }) {
             <button
               className="btn-sec"
               onClick={async () => {
-                await signOut();
+                if (!(await signOut())) {
+                  if (!(await confirmDialog(t('Some changes are not synced and will be lost. Sign out anyway?'), t('Sign out'), true))) return;
+                  await signOut(true);
+                }
                 toast(t('Signed out'));
                 toHome();
               }}
@@ -225,7 +261,7 @@ export default function Profile({ showAuth }: { showAuth?: boolean }) {
               {t('Sign out')}
             </button>
           )}
-          <button
+          {me.guest && <button
             className="btn-sec !text-bad"
             onClick={async () => {
               if (await confirmDialog(t('Erase all data on this device? Cloud data is not affected.'), t('Erase'), true)) {
@@ -236,7 +272,7 @@ export default function Profile({ showAuth }: { showAuth?: boolean }) {
             }}
           >
             {t('Erase local data')}
-          </button>
+          </button>}
         </div>
         <p className="pb-4 text-center text-[13px] text-mute">StudyCards 1.0</p>
       </div>

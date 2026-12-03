@@ -1,7 +1,7 @@
 'use client';
 
-import Profile from '@/screens/Profile';
+import Auth from '@/screens/Auth';
 
 export default function Page() {
-  return <Profile showAuth />;
+  return <Auth start="signin" />;
 }
