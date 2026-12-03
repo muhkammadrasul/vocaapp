@@ -3,7 +3,7 @@
 Migratsiyalar `supabase/migrations/` da, nomi tartibida qo'llanadi. Testlar: `npm test` (`tests/db.test.ts` haqiqiy
 PostgreSQL'ni kompyuterda ishga tushiradi; internet va Supabase hisobi kerak emas).
 
-**Holat:** sxema kompyuterda sinalgan, **Supabase'ga hali qo'yilmagan**. Dastur ham hali bu bazaga ulanmagan
+**Holat:** sxema kompyuterda sinalgan va 2026-12-04 da `vocaapp` Supabase loyihasiga qo'yilgan (Seul regioni). Dastur ham hali bu bazaga ulanmagan
 (`src/lib/cloud.ts` eski sxemada qolgan, 4-bosqichda almashtiriladi — ungacha `.env` kalitlarini to'ldirmang).
 
 ## Jadvallar
@@ -40,7 +40,7 @@ Test'da to'g'ri javobiga 0.7 s).
 
 ## Supabase'ga qo'yish (4-bosqich oldidan)
 1. supabase.com'da yangi `vocaapp` loyihasi (Yong'oq Hub loyihasi emas).
-2. SQL Editor'da uchta migratsiyani nomi tartibida ishga tushirish.
+2. SQL Editor'da uchta migratsiyani nomi tartibida ishga tushirish (bajarilgan). "Potential issue detected" oynasida **Run query** bosilishi shart, aks holda fayl bajarilmaydi.
 3. Birinchi admin (avval ro'yxatdan o'tib, 2 bosqichli tekshiruvni yoqqach):
    ```sql
    insert into public.user_roles (user_id, role)
