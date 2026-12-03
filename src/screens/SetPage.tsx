@@ -188,8 +188,6 @@ export default function SetPage({ id }: { id: string }) {
                 ['learn', 'Learn', () => nav('learn', id)],
                 ['test', 'Test', () => nav('test', id)],
                 ['match', 'Match', () => nav('match', id)],
-                ['blast', 'Blast', () => nav('blast', id)],
-                ['blocks', 'Blocks', () => nav('blocks', id)],
               ] as const
             ).map(([icon, label, go]) => (
               <button key={icon} onClick={go} className="flex w-full items-center gap-5 rounded-[22px] bg-s1 px-6 py-5 text-left text-[22px] font-semibold active:opacity-80">

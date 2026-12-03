@@ -1,6 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ['./index.html', './src/**/*.{ts,tsx}'],
+  content: ['./src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
@@ -18,7 +18,7 @@ export default {
         bad: '#ff5d5d',
         mute: '#a8b1d4',
       },
-      fontFamily: { sans: ['Outfit', 'system-ui', 'sans-serif'] },
+      fontFamily: { sans: ['var(--font-outfit)', 'system-ui', 'sans-serif'] },
     },
   },
   plugins: [],

@@ -13,11 +13,15 @@ Spetsifikatsiya: `docs/SPEC.txt` (PDF matni). Asl PDF skrinshotlarida shaxsiy ma
 8. Learn: 3 marta ketma-ket to'g'ri + keyin kunlar bo'yicha takrorlash.
 9. Qo'shimcha: "Qiyin so'zlar" avtomatik to'plami.
 
-## Taklif (tasdiqlanmagan)
-- Ko'chirish davrida eski Blast va Blocks yashiriladi (yangi o'yinlar tayyor bo'lguncha).
-- Test: PDF matni bo'yicha javob faqat oxirida ko'rsatiladi (skrinshotdagi "Instant feedback" tugmasi qo'shilmaydi).
-- Matnli import Create ichiga ko'chadi, 4-menyu Profile bo'ladi.
+10. Ko'chirish davridan Blast va Blocks yashirilgan (yangi o'yinlar tayyor bo'lguncha).
+11. Test javobi faqat oxirida ko'rsatiladi (PDF matni), "Instant feedback" tugmasi qo'shilmaydi.
+12. Matnli import Create ichida, 4-menyu Profile.
+
+## Ishlash tartibi
+Hozirgi ekranlar qayta bezatilmaydi. Har bosqichdan oldin reja, noaniq narsalar bo'yicha tanlab yuboriladigan savollar
+(takliflar bilan), oxirida hisobot va tasdiq.
 
 ## Ochiq (keyingi bosqichlarda so'raladi)
 Performance reytingi formulasi; Blocks va Charms batafsil qoidalari; offline hajm chegarasi;
 xabarni o'chirish tartibi; hisob o'chirilgandan keyin 30 kunlik tiklash; audio xizmati va xarajati.
+Rus tili uchun shrift: Outfit'da kirill harflari yo'q (9-bosqichdan oldin hal qilinadi).

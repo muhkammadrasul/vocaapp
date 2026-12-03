@@ -1,4 +1,4 @@
-# Arxitektura taklifi (tasdiqlash kutilmoqda)
+# Arxitektura (tasdiqlangan)
 
 ## Texnologiya
 Next.js (App Router) + React + TypeScript + Tailwind, Supabase (Auth, Postgres, Storage, RLS), Vercel.

@@ -1,9 +1,30 @@
-// Minimal offline cache: network-first for pages, cache-first for static assets.
-const CACHE = 'studycards-v1';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+// Internetsiz ishlash: ilova sahifalari va ularning fayllari oldindan saqlanadi.
+// Sahifalar bo'sh qobiq (ma'lumot qurilmada), shuning uchun /set?id=... uchun ham bitta saqlangan /set yetadi.
+const CACHE = 'studycards-v2';
+const ROUTES = [
+  '/', '/create', '/edit', '/set', '/library', '/search', '/profile', '/auth/sign-in',
+  '/study/flashcards', '/study/learn', '/study/test', '/study/match',
+];
+const FILES = ['/manifest.webmanifest', '/icon.svg'];
+
+async function precache() {
+  const cache = await caches.open(CACHE);
+  await cache.addAll(FILES);
+  const assets = new Set();
+  await Promise.all(
+    ROUTES.map(async (path) => {
+      const res = await fetch(path, { cache: 'reload' });
+      if (!res.ok) throw new Error('precache ' + path);
+      const html = await res.clone().text();
+      await cache.put(path, res);
+      for (const m of html.matchAll(/\/_next\/static\/[^"'\\\s)<>]+/g)) assets.add(m[0]);
+    })
+  );
+  await Promise.all([...assets].map((url) => cache.add(url)));
+}
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -16,34 +37,39 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  const sameOrigin = url.origin === self.location.origin;
-  const isFont = url.host.endsWith('fonts.googleapis.com') || url.host.endsWith('fonts.gstatic.com');
-  if (!sameOrigin && !isFont) return; // never cache Supabase/API calls
+  if (url.origin !== self.location.origin) return; // Supabase va tashqi so'rovlar saqlanmaydi
 
+  // Sahifa: avval internet, bo'lmasa saqlangan nusxa
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./index.html', copy));
+          if (res.ok && ROUTES.includes(url.pathname)) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(url.pathname, copy));
+          }
           return res;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(async () => (await caches.match(url.pathname)) || (await caches.match('/')) || Response.error())
     );
     return;
   }
 
-  e.respondWith(
-    caches.match(req).then(
-      (hit) =>
-        hit ||
-        fetch(req).then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
-          }
-          return res;
-        })
-    )
-  );
+  // O'zgarmas fayllar: avval saqlangani
+  if (url.pathname.startsWith('/_next/static/') || FILES.includes(url.pathname)) {
+    e.respondWith(
+      caches.match(req).then(
+        (hit) =>
+          hit ||
+          fetch(req).then((res) => {
+            if (res.ok) {
+              const copy = res.clone();
+              caches.open(CACHE).then((c) => c.put(req, copy));
+            }
+            return res;
+          })
+      )
+    );
+  }
+  // Qolgani (Next.js'ning ichki so'rovlari) internetdan: uzilsa, Next sahifani to'liq qayta yuklaydi
 });
