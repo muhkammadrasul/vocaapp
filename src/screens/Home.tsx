@@ -3,11 +3,13 @@ import { currentStreak, dayKey, useStore } from '../lib/store';
 import { nav } from '../lib/router';
 import { useT } from '../lib/i18n';
 import { isDue } from '../lib/study';
-import { Avatar, CardsGlyph, Empty, Icon } from '../components/ui';
+import { isActive } from '../lib/library';
+import { Avatar, Empty, Icon, SetThumb } from '../components/ui';
 
 export default function Home() {
   const t = useT();
-  const sets = useStore((s) => s.sets);
+  const all = useStore((s) => s.sets);
+  const sets = useMemo(() => all.filter(isActive), [all]);
   const me = useStore((s) => s.profile);
   const streak = useStore((s) => s.streak);
   const progress = useStore((s) => s.progress);
@@ -114,9 +116,7 @@ export default function Home() {
       <div className="grid gap-1.5 md:grid-cols-2">
         {rec.map((s) => (
           <button key={s.id} onClick={() => nav('set', s.id)} className="flex items-center gap-[18px] px-5 py-3 text-left active:opacity-70">
-            <span className="grid h-[84px] w-[84px] shrink-0 place-items-center rounded-[20px] bg-s2">
-              <CardsGlyph />
-            </span>
+            <SetThumb cover={s.cover} cls="h-[84px] w-[84px] rounded-[20px]" />
             <span className="min-w-0">
               <b className="block text-[20px] font-semibold leading-tight">{s.title}</b>
               <span className="mt-1.5 block text-[16px] text-mute">

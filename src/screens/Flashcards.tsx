@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { markCard, say, setPrefs, toggleStar, useStore } from '../lib/store';
+import { markCard, say, setPrefs, toggleStar, useStore, recordStudy } from '../lib/store';
 import { back, nav, toHome, toSet } from '../lib/router';
 import { useT } from '../lib/i18n';
-import { useSet, EMPTY } from '../lib/hooks';
+import { useStarred, useStudySet } from '../lib/hooks';
 import { canSpeak, shuffle } from '../lib/study';
 import type { Card } from '../types';
 import { Bar, Empty, Icon, PageHeader, Ring, Sheet, SwitchRow, toast } from '../components/ui';
@@ -11,8 +11,9 @@ const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5];
 
 export default function Flashcards({ id, extra }: { id: string; extra?: { ids?: string[] } }) {
   const t = useT();
-  const set = useSet(id);
-  const stars = useStore((s) => s.starred[id] ?? EMPTY);
+  const set = useStudySet(id);
+  useEffect(() => recordStudy(id), [id]);
+  const stars = useStarred(id);
   const prefs = useStore((s) => s.prefs);
   const [round, setRound] = useState(0);
   const [panel, setPanel] = useState(false);

@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
-import type { AppState, Folder, Lang, MatchScore, Op, Prefs, Profile, StudySet, TestResult, Streak } from '../types';
+import type { AppState, Card, Folder, Lang, MatchScore, Op, Prefs, Profile, StudySet, TestResult, Streak } from '../types';
 import { seedSets } from './seed';
 import { learnAnswer } from './learn';
+import { isExpired, isVirtual } from './library';
 import { applyAnswer, speak, uid } from './study';
 
 const KEY = 'studycards-v1';
@@ -44,6 +45,11 @@ function initial(lang?: Lang): AppState {
     streak: { last: '', count: 0 },
     queue: [],
     lastSync: 0,
+    favorites: [],
+    studies: {},
+    shortcuts: {},
+    trash: [],
+    drafts: {},
   };
 }
 
@@ -61,7 +67,27 @@ function load(): AppState {
   return initial();
 }
 
+/** Butunlay o'chirish: to'plam bilan birga natijalari ham ketadi */
+function purge(s: AppState, ids: string[]): Partial<AppState> {
+  if (!ids.length) return {};
+  const gone = s.trash.filter((x) => ids.includes(x.set.id));
+  const progress = { ...s.progress };
+  gone.forEach((x) => [...x.set.cards, ...(x.set.removed ?? [])].forEach((c) => delete progress[c.id]));
+  const studies = { ...s.studies };
+  ids.forEach((id) => delete studies[id]);
+  return {
+    trash: s.trash.filter((x) => !ids.includes(x.set.id)),
+    progress,
+    studies,
+    tests: s.tests.filter((t) => !ids.includes(t.setId)),
+    matches: s.matches.filter((m) => !ids.includes(m.setId)),
+    favorites: s.favorites.filter((id) => !ids.includes(id)),
+    shortcuts: Object.fromEntries(Object.entries(s.shortcuts).map(([f, list]) => [f, list.filter((id) => !ids.includes(id))])),
+  };
+}
+
 let state: AppState = load();
+state = { ...state, ...purge(state, state.trash.filter((x) => isExpired(x.deletedAt)).map((x) => x.set.id)) };
 const subs = new Set<() => void>();
 let saveT: ReturnType<typeof setTimeout> | undefined;
 
@@ -174,18 +200,77 @@ export function newSetDraft(): StudySet {
   };
 }
 
+/** Yumshoq o'chirish: to'plam 30 kun "O'chirilganlar"da turadi */
 export function deleteSet(id: string) {
   update((s) => {
-    const rest = { ...s.starred };
-    delete rest[id];
+    const set = s.sets.find((x) => x.id === id);
+    if (!set) return {};
+    const starred = { ...s.starred };
+    delete starred[id];
     return {
       sets: s.sets.filter((x) => x.id !== id),
-      tests: s.tests.filter((t) => t.setId !== id),
-      matches: s.matches.filter((m) => m.setId !== id),
-      starred: rest,
+      starred,
+      trash: [{ set, deletedAt: Date.now(), starred: s.starred[id] }, ...s.trash],
     };
   });
   enqueue({ t: 'deleteSet', id });
+}
+
+export function restoreSet(id: string) {
+  const item = state.trash.find((x) => x.set.id === id);
+  if (!item) return;
+  update((s) => ({
+    trash: s.trash.filter((x) => x.set.id !== id),
+    sets: [item.set, ...s.sets],
+    starred: item.starred ? { ...s.starred, [id]: item.starred } : s.starred,
+  }));
+  enqueue({ t: 'upsertSet', id });
+}
+
+export function purgeSet(id: string) {
+  update((s) => purge(s, [id]));
+}
+
+export function toggleFavorite(id: string) {
+  update((s) => ({ favorites: s.favorites.includes(id) ? s.favorites.filter((x) => x !== id) : [id, ...s.favorites] }));
+}
+
+export function recordStudy(id: string) {
+  if (isVirtual(id)) return;
+  update((s) => ({ studies: { ...s.studies, [id]: (s.studies[id] ?? 0) + 1 } }));
+}
+
+export function setStatus(id: string, status: StudySet['status']) {
+  const set = state.sets.find((x) => x.id === id);
+  if (set) saveSet({ ...set, status, updatedAt: Date.now() });
+}
+
+export function addShortcut(folderId: string, setId: string) {
+  update((s) => ({ shortcuts: { ...s.shortcuts, [folderId]: [...new Set([...(s.shortcuts[folderId] ?? []), setId])] } }));
+}
+export function removeShortcut(folderId: string, setId: string) {
+  update((s) => ({ shortcuts: { ...s.shortcuts, [folderId]: (s.shortcuts[folderId] ?? []).filter((x) => x !== setId) } }));
+}
+
+export function saveDraft(key: string, set: StudySet) {
+  update((s) => ({ drafts: { ...s.drafts, [key]: set } }));
+}
+export function clearDraft(key: string) {
+  update((s) => {
+    if (!s.drafts[key]) return {};
+    const drafts = { ...s.drafts };
+    delete drafts[key];
+    return { drafts };
+  });
+}
+
+/** So'zi tubdan o'zgargan kartalar uchun eski natijani tozalash */
+export function resetProgress(cards: Card[]) {
+  update((s) => {
+    const progress = { ...s.progress };
+    cards.forEach((c) => delete progress[c.id]);
+    return { progress };
+  });
 }
 
 export function duplicateSet(id: string): string | null {
@@ -200,6 +285,8 @@ export function duplicateSet(id: string): string | null {
     title: s.title + ' (copy)',
     isPublic: false,
     external: false,
+    status: undefined,
+    removed: undefined,
     createdAt: now,
     updatedAt: now,
     lastOpened: now,
@@ -249,7 +336,10 @@ export const say = (text: string, lang: string) => speak(text, lang, state.prefs
 /** Flashcards: "know" pushes a card up a box, "still learning" resets it. */
 export const markCard = recordAnswer;
 
-export function toggleStar(setId: string, cardId: string) {
+export function toggleStar(fromSet: string, cardId: string) {
+  // yig'ma to'plamlarda (qiyin, yulduzchali) belgi kartaning asl to'plamiga yoziladi
+  const setId = isVirtual(fromSet) ? state.sets.find((s) => s.cards.some((c) => c.id === cardId))?.id : fromSet;
+  if (!setId) return;
   update((s) => {
     const cur = s.starred[setId] ?? [];
     return { starred: { ...s.starred, [setId]: cur.includes(cardId) ? cur.filter((x) => x !== cardId) : [...cur, cardId] } };
@@ -263,14 +353,14 @@ export function saveTest(setId: string, score: number, total: number) {
     sets: s.sets.map((x) => (x.id === setId ? { ...x, lastTest: total ? Math.round((score / total) * 100) : 0 } : x)),
   }));
   touchStreak();
-  enqueue({ t: 'test', id: r.id });
+  if (!isVirtual(setId)) enqueue({ t: 'test', id: r.id });
 }
 
 export function saveMatch(setId: string, ms: number, pairs: number) {
   const r: MatchScore = { id: uid(), setId, ms, at: Date.now(), name: state.profile.name, pairs };
   update((s) => ({ matches: [r, ...s.matches].slice(0, 300) }));
   touchStreak();
-  enqueue({ t: 'match', id: r.id });
+  if (!isVirtual(setId)) enqueue({ t: 'match', id: r.id });
 }
 
 export function saveBest(kind: 'blocks' | 'blast', setId: string, score: number) {
@@ -287,6 +377,7 @@ export function addFolder(name: string) {
 }
 export function deleteFolder(id: string) {
   update((s) => ({
+    shortcuts: Object.fromEntries(Object.entries(s.shortcuts).filter(([f]) => f !== id)),
     folders: s.folders.filter((f) => f.id !== id),
     sets: s.sets.map((x) => (x.folderId === id ? { ...x, folderId: null } : x)),
   }));

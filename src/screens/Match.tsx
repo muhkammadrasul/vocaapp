@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { getState, saveMatch, setPrefs, useStore } from '../lib/store';
+import { getState, saveMatch, setPrefs, useStore, recordStudy } from '../lib/store';
 import { sfx } from '../lib/sound';
 import { back, nav, toSet } from '../lib/router';
 import { useT } from '../lib/i18n';
-import { useSet } from '../lib/hooks';
+import { useStudySet } from '../lib/hooks';
 import { fmtTime, matchLimit, matchPairs, shuffle } from '../lib/study';
 import { Empty, Icon, ModeIcon, PageHeader } from '../components/ui';
 import Leaderboard from '../components/Leaderboard';
@@ -18,7 +18,8 @@ interface Tile {
 
 export default function Match({ id }: { id: string }) {
   const t = useT();
-  const set = useSet(id);
+  const set = useStudySet(id);
+  useEffect(() => recordStudy(id), [id]);
   const sound = useStore((s) => s.prefs.sound);
   const [phase, setPhase] = useState<'intro' | 'play' | 'done' | 'timeout'>('intro');
   const [pairs, setPairs] = useState(6);

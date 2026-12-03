@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { recordAnswer, saveTest } from '../lib/store';
+import { recordAnswer, saveTest, recordStudy } from '../lib/store';
 import { back, toSet } from '../lib/router';
 import { useT } from '../lib/i18n';
-import { useSet } from '../lib/hooks';
+import { useStudySet } from '../lib/hooks';
 import { answerOf, blankSentence, buildTest, BuiltTest, isAnswerCorrect, maskWord, norm, POINTS, promptOf, TestConfig, TQ } from '../lib/study';
 import { Empty, PageHeader, Ring, SwitchRow, toast } from '../components/ui';
 
@@ -25,7 +25,8 @@ const pill = (on: boolean) => `rounded-full px-5 py-3 text-[17px] font-semibold 
 
 export default function Test({ id }: { id: string }) {
   const t = useT();
-  const set = useSet(id);
+  const set = useStudySet(id);
+  useEffect(() => recordStudy(id), [id]);
   const [phase, setPhase] = useState<'setup' | 'test' | 'done'>('setup');
   const [cfg, setCfg] = useState<TestConfig>({ count: 10, mc: true, tf: true, wr: true, fb: true, match: true, dir: 'both', minutes: 0 });
   const [built, setBuilt] = useState<BuiltTest | null>(null);

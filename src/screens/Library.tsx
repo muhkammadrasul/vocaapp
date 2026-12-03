@@ -1,72 +1,219 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { addFolder, deleteFolder, saveExternal, useStore } from '../lib/store';
+import { addFolder, deleteFolder, purgeSet, removeShortcut, restoreSet, saveExternal, setStatus, useStore } from '../lib/store';
 import { nav } from '../lib/router';
 import { useT } from '../lib/i18n';
 import { searchPublic } from '../lib/cloud';
+import { autoGroups, isArchived, isDraft, matchesQuery, SortBy, sortSets, trashDaysLeft, virtualCards } from '../lib/library';
 import type { StudySet } from '../types';
-import { CardsGlyph, confirmDialog, Empty, Icon, PageHeader, promptDialog, toast } from '../components/ui';
+import { confirmDialog, Empty, Icon, IconName, PageHeader, promptDialog, SetThumb, toast } from '../components/ui';
 
-function SetRow({ s, mine }: { s: StudySet; mine: boolean }) {
+/** "1 card" / "5 cards" */
+const many = (t: ReturnType<typeof useT>, n: number, one: string, other: string) => (n === 1 ? t(one) : t(other, { n }));
+
+function SetRow({ s, mine, shortcut }: { s: StudySet; mine: boolean; shortcut?: boolean }) {
   const t = useT();
   return (
-    <button onClick={() => nav('set', s.id)} className="flex w-full items-center gap-4 px-5 py-3 text-left active:opacity-70">
-      <span className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-2xl bg-s2">
-        <CardsGlyph />
-      </span>
+    <button onClick={() => (isDraft(s) ? nav('edit', s.id) : nav('set', s.id))} className="flex w-full items-center gap-4 px-5 py-3 text-left active:opacity-70">
+      <SetThumb cover={s.cover} />
       <span className="min-w-0 flex-1">
-        <b className="block truncate text-[19px] font-semibold">{s.title}</b>
+        <b className="block truncate text-[19px] font-semibold">{s.title || t('Untitled draft')}</b>
         <span className="mt-1 flex items-center gap-1.5 text-[15px] text-mute">
-          <Icon n={s.isPublic ? 'globe' : 'lock'} s={14} />
-          {t('{n} cards', { n: s.cards.length })} · {mine ? t('by you') : t('by {name}', { name: s.ownerName })}
+          {isDraft(s) ? <span className="rounded-full bg-s3 px-2 py-0.5 text-[12px] font-bold text-gold">{t('Draft')}</span> : <Icon n={s.isPublic ? 'globe' : 'lock'} s={14} />}
+          {many(t, s.cards.length, '1 card', '{n} cards')} · {mine ? t('by you') : t('by {name}', { name: s.ownerName })}
+          {shortcut && <span className="text-brand2">· {t('shortcut')}</span>}
         </span>
       </span>
     </button>
   );
 }
 
+/** Yig'ma to'plam qatori: qiyin yoki yulduzchali so'zlar */
+function WordsRow({ id, title, icon, count }: { id: string; title: string; icon: IconName; count: number }) {
+  const t = useT();
+  return (
+    <button onClick={() => nav('set', id)} className="flex w-full items-center gap-4 px-5 py-3 text-left active:opacity-70">
+      <span className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-2xl bg-s2 text-gold">
+        <Icon n={icon} s={30} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <b className="block truncate text-[19px] font-semibold">{title}</b>
+        <span className="mt-1 block text-[15px] text-mute">{many(t, count, '1 card', '{n} cards')}</span>
+      </span>
+    </button>
+  );
+}
+
+type Tab = 'sets' | 'recent' | 'favorites' | 'folders' | 'saved';
+type View = Tab | 'archived' | 'trash';
+
 export default function Library() {
   const t = useT();
   const me = useStore((s) => s.profile);
   const sets = useStore((s) => s.sets);
   const folders = useStore((s) => s.folders);
-  const [tab, setTab] = useState<'sets' | 'folders' | 'saved'>('sets');
+  const favorites = useStore((s) => s.favorites);
+  const studies = useStore((s) => s.studies);
+  const shortcuts = useStore((s) => s.shortcuts);
+  const progress = useStore((s) => s.progress);
+  const starred = useStore((s) => s.starred);
+  const trash = useStore((s) => s.trash);
+  const [view, setView] = useState<View>('sets');
   const [open, setOpen] = useState<string | null>(null);
+  const [q, setQ] = useState('');
+  const [sort, setSort] = useState<SortBy>('opened');
 
-  const mine = useMemo(() => sets.filter((s) => !s.external && s.ownerId === me.id).sort((a, b) => b.updatedAt - a.updatedAt), [sets, me.id]);
-  const saved = useMemo(() => sets.filter((s) => s.external), [sets]);
+  const isMine = (s: StudySet) => !s.external && s.ownerId === me.id;
+  const shown = (list: StudySet[]) => list.filter((s) => matchesQuery(s, q));
+  const sorted = (list: StudySet[]) => sortSets(shown(list), sort, studies);
 
-  const tabs: ['sets' | 'folders' | 'saved', string][] = [
+  const visible = useMemo(() => sets.filter((s) => !isArchived(s)), [sets]);
+  const mine = visible.filter(isMine);
+  const saved = visible.filter((s) => s.external);
+  const recent = sortSets(shown(visible.filter((s) => s.lastOpened > 0 && !isDraft(s))), 'opened', studies).slice(0, 20);
+  const favs = visible.filter((s) => favorites.includes(s.id));
+  const archived = sets.filter(isArchived);
+  const difficult = useMemo(() => virtualCards('difficult', sets, progress, starred).length, [sets, progress, starred]);
+  const starredCount = useMemo(() => virtualCards('starred', sets, progress, starred).length, [sets, progress, starred]);
+  const groups = useMemo(() => autoGroups(sets), [sets]);
+
+  const tabs: [Tab, string][] = [
     ['sets', t('My sets')],
+    ['recent', t('Recent')],
+    ['favorites', t('Favorites')],
     ['folders', t('Folders')],
     ['saved', t('Saved')],
   ];
+  const listView = view === 'sets' || view === 'recent' || view === 'favorites' || view === 'saved';
+
+  const list = (items: StudySet[]) => <div className="md:grid md:grid-cols-2">{items.map((s) => <SetRow key={s.id} s={s} mine={isMine(s)} />)}</div>;
+  const noMatch = <Empty title={t('No sets found')} sub={t('Try another word.')} />;
+
+  const folderRow = (key: string, name: string, items: StudySet[], opts: { shortcutIds?: string[]; onDelete?: () => void; empty?: string }) => {
+    const isOpen = open === key;
+    return (
+      <li key={key} className="overflow-hidden rounded-3xl bg-s1">
+        <div className="flex items-center">
+          <button className="flex flex-1 items-center gap-4 p-4 text-left" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : key)}>
+            <Icon n="folder" s={28} cls="text-brand2" />
+            <span className="flex-1">
+              <b className="block text-[19px]">{name}</b>
+              <span className="text-[14px] text-mute">{many(t, items.length, '1 set', '{n} sets')}</span>
+            </span>
+            <Icon n={isOpen ? 'up' : 'down'} />
+          </button>
+          {opts.onDelete && (
+            <button className="ib mr-2 text-bad" aria-label={t('Delete folder')} onClick={opts.onDelete}>
+              <Icon n="trash" s={20} />
+            </button>
+          )}
+        </div>
+        {isOpen && (
+          <div className="border-t border-line pb-2">
+            {items.length === 0 && <p className="p-4 text-[15px] text-mute">{opts.empty}</p>}
+            {items.map((s) => {
+              const short = opts.shortcutIds?.includes(s.id);
+              return (
+                <div key={s.id} className="flex items-center">
+                  <div className="min-w-0 flex-1">
+                    <SetRow s={s} mine={isMine(s)} shortcut={short} />
+                  </div>
+                  {short && (
+                    <button className="ib mr-2 text-mute" aria-label={t('Remove shortcut')} onClick={() => removeShortcut(key, s.id)}>
+                      <Icon n="x" s={18} />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </li>
+    );
+  };
 
   return (
     <section className="pb-32">
       <PageHeader
         title={t('Your library')}
+        onBack={view === 'archived' || view === 'trash' ? () => setView('sets') : undefined}
         right={
           <button className="ib" aria-label={t('Search')} onClick={() => nav('search')}>
             <Icon n="search" s={24} />
           </button>
         }
       />
-      <div className="mx-5 mb-4 flex rounded-full bg-s1 p-1" role="tablist">
-        {tabs.map(([k, label]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`flex-1 rounded-full py-2.5 text-[16px] font-semibold ${tab === k ? 'bg-brand' : 'text-mute'}`}>
-            {label}
-          </button>
-        ))}
-      </div>
 
-      {tab === 'sets' &&
-        (mine.length ? (
-          <div className="md:grid md:grid-cols-2">{mine.map((s) => <SetRow key={s.id} s={s} mine />)}</div>
-        ) : (
-          <Empty title={t('No sets yet')} sub={t('Create your first set to start studying.')} action={<button className="btn-sm" onClick={() => nav('edit')}>{t('Create a set')}</button>} />
-        ))}
+      {view !== 'archived' && view !== 'trash' && (
+        <div className="no-scrollbar mb-4 flex gap-2 overflow-x-auto px-5" role="tablist">
+          {tabs.map(([k, label]) => (
+            <button
+              key={k}
+              role="tab"
+              aria-selected={view === k}
+              onClick={(e) => {
+                setView(k);
+                e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+              }}
+              className={`shrink-0 rounded-full px-5 py-2.5 text-[16px] font-semibold ${view === k ? 'bg-brand' : 'bg-s1 text-mute'}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
 
-      {tab === 'folders' && (
+      {listView && (
+        <div className="mb-1 flex flex-col items-end gap-2 px-5">
+          <input className="inp !py-2.5 !text-[16px]" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Search your sets')} aria-label={t('Search your sets')} />
+          {view !== 'recent' && (
+            <select className="inp !w-auto !rounded-full !py-1.5 !text-[14px]" value={sort} onChange={(e) => setSort(e.target.value as SortBy)} aria-label={t('Sort')}>
+              <option value="opened">{t('Recently opened')}</option>
+              <option value="created">{t('Recently created')}</option>
+              <option value="alpha">{t('A to Z')}</option>
+              <option value="studied">{t('Most studied')}</option>
+            </select>
+          )}
+        </div>
+      )}
+
+      {view === 'sets' && (
+        <>
+          {difficult > 0 && !q && <WordsRow id="difficult" title={t('Difficult words')} icon="flame" count={difficult} />}
+          {mine.length === 0 ? (
+            <Empty title={t('No sets yet')} sub={t('Create your first set to start studying.')} action={<button className="btn-sm" onClick={() => nav('edit')}>{t('Create a set')}</button>} />
+          ) : sorted(mine).length ? (
+            list(sorted(mine))
+          ) : (
+            noMatch
+          )}
+          <div className="mt-4 flex flex-col gap-2.5 px-5">
+            {archived.length > 0 && (
+              <button className="btn-sec !py-3 !text-[16px]" onClick={() => setView('archived')}>
+                {t('Archived ({n})', { n: archived.length })}
+              </button>
+            )}
+            {trash.length > 0 && (
+              <button className="btn-sec !py-3 !text-[16px]" onClick={() => setView('trash')}>
+                {t('Recently deleted ({n})', { n: trash.length })}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+
+      {view === 'recent' && (recent.length ? list(recent) : q ? noMatch : <Empty title={t('Nothing opened yet')} />)}
+
+      {view === 'favorites' && (
+        <>
+          {starredCount > 0 && !q && <WordsRow id="starred" title={t('Starred words')} icon="starF" count={starredCount} />}
+          {favs.length ? (
+            sorted(favs).length ? list(sorted(favs)) : noMatch
+          ) : (
+            starredCount === 0 && <Empty icon={<Icon n="star" s={44} />} title={t('No favorites yet')} sub={t('Tap the star on a set or a word to keep it here.')} />
+          )}
+        </>
+      )}
+
+      {view === 'folders' && (
         <div className="px-5">
           <button
             className="btn-sec mb-4 !py-3"
@@ -80,47 +227,92 @@ export default function Library() {
           {folders.length === 0 && <p className="py-8 text-center text-mute">{t('Folders help you group sets by subject.')}</p>}
           <ul className="space-y-3">
             {folders.map((f) => {
-              const inside = sets.filter((s) => s.folderId === f.id);
-              const isOpen = open === f.id;
-              return (
-                <li key={f.id} className="overflow-hidden rounded-3xl bg-s1">
-                  <div className="flex items-center">
-                    <button className="flex flex-1 items-center gap-4 p-4 text-left" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : f.id)}>
-                      <Icon n="folder" s={28} cls="text-brand2" />
-                      <span className="flex-1">
-                        <b className="block text-[19px]">{f.name}</b>
-                        <span className="text-[14px] text-mute">{t('{n} sets', { n: inside.length })}</span>
-                      </span>
-                      <Icon n={isOpen ? 'up' : 'down'} />
-                    </button>
-                    <button
-                      className="ib mr-2 text-bad"
-                      aria-label={t('Delete folder')}
-                      onClick={async () => {
-                        if (await confirmDialog(t('Delete folder "{name}"? Sets inside are kept.', { name: f.name }), t('Delete'), true)) deleteFolder(f.id);
-                      }}
-                    >
-                      <Icon n="trash" s={20} />
-                    </button>
-                  </div>
-                  {isOpen && (
-                    <div className="border-t border-line pb-2">
-                      {inside.length ? inside.map((s) => <SetRow key={s.id} s={s} mine={s.ownerId === me.id} />) : <p className="p-4 text-[15px] text-mute">{t('Empty. Use "Move to folder" in a set menu.')}</p>}
-                    </div>
-                  )}
-                </li>
-              );
+              const shortcutIds = (shortcuts[f.id] ?? []).filter((id) => visible.some((s) => s.id === id && s.folderId !== f.id));
+              const inside = visible.filter((s) => s.folderId === f.id || shortcutIds.includes(s.id));
+              return folderRow(f.id, f.name, inside, {
+                shortcutIds,
+                empty: t('Empty. Use "Move to folder" in a set menu.'),
+                onDelete: async () => {
+                  if (await confirmDialog(t('Delete folder "{name}"? Sets inside are kept.', { name: f.name }), t('Delete'), true)) deleteFolder(f.id);
+                },
+              });
             })}
           </ul>
+          {groups.length > 0 && (
+            <>
+              <h2 className="pb-3 pt-6 text-[20px] font-bold">{t('Automatic')}</h2>
+              <ul className="space-y-3">{groups.map((g) => folderRow(g.key, g.label, visible.filter((s) => g.ids.includes(s.id)), {}))}</ul>
+            </>
+          )}
         </div>
       )}
 
-      {tab === 'saved' &&
+      {view === 'saved' &&
         (saved.length ? (
-          <div className="md:grid md:grid-cols-2">{saved.map((s) => <SetRow key={s.id} s={s} mine={false} />)}</div>
+          sorted(saved).length ? list(sorted(saved)) : noMatch
         ) : (
           <Empty icon={<Icon n="bookmark" s={44} />} title={t('Nothing saved yet')} sub={t('Find public sets made by others and save them here.')} action={<button className="btn-sm" onClick={() => nav('search')}>{t('Find public sets')}</button>} />
         ))}
+
+      {view === 'archived' && (
+        <div>
+          <h2 className="h2">{t('Archived')}</h2>
+          {archived.length === 0 && <p className="px-5 text-mute">{t('Nothing here yet')}</p>}
+          {archived.map((s) => (
+            <div key={s.id} className="flex items-center">
+              <div className="min-w-0 flex-1">
+                <SetRow s={s} mine={isMine(s)} />
+              </div>
+              <button
+                className="btn-sm-sec mr-4"
+                onClick={() => {
+                  setStatus(s.id, undefined);
+                  toast(t('Restored'));
+                }}
+              >
+                {t('Unarchive')}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {view === 'trash' && (
+        <div>
+          <h2 className="h2">{t('Recently deleted')}</h2>
+          <p className="px-5 pb-2 text-[15px] text-mute">{t('Deleted sets are kept for 30 days.')}</p>
+          {trash.length === 0 && <p className="px-5 text-mute">{t('Nothing here yet')}</p>}
+          <ul className="space-y-3 px-5">
+            {trash.map(({ set, deletedAt }) => (
+              <li key={set.id} className="rounded-3xl bg-s1 p-4">
+                <b className="block truncate text-[18px]">{set.title || t('Untitled draft')}</b>
+                <span className="text-[14px] text-mute">
+                  {t('{n} cards', { n: set.cards.length })} · {t('{n} days left', { n: trashDaysLeft(deletedAt) })}
+                </span>
+                <div className="mt-3 flex gap-2.5">
+                  <button
+                    className="btn-sm"
+                    onClick={() => {
+                      restoreSet(set.id);
+                      toast(t('Restored'));
+                    }}
+                  >
+                    {t('Restore')}
+                  </button>
+                  <button
+                    className="btn-sm-sec !text-bad"
+                    onClick={async () => {
+                      if (await confirmDialog(t('Delete "{title}" forever? This cannot be undone.', { title: set.title }), t('Delete'), true)) purgeSet(set.id);
+                    }}
+                  >
+                    {t('Delete forever')}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }
@@ -167,9 +359,7 @@ export function Search() {
             return (
               <li key={s.id}>
                 <button onClick={() => open(s)} className="flex w-full items-center gap-4 px-5 py-3 text-left active:opacity-70">
-                  <span className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-2xl bg-s2">
-                    <CardsGlyph />
-                  </span>
+                  <SetThumb cover={s.cover} />
                   <span className="min-w-0 flex-1">
                     <b className="block truncate text-[19px] font-semibold">{s.title}</b>
                     <span className="block truncate text-[15px] text-mute">

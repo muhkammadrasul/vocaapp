@@ -31,6 +31,19 @@ Spetsifikatsiya: `docs/SPEC.txt` (PDF matni). Asl PDF skrinshotlarida shaxsiy ma
 - Learn'da savol yo'nalishi tasodifiy; takrorlash kuni kelgan so'z davra boshida bir marta so'raladi.
 - Talaffuz tugmasi faqat inglizcha to'plamlarda (PDF: audio faqat ingliz tilida).
 
+## Foydalanuvchi tasdiqlagan (2026-12-04, to'plamlar va Library)
+17. Qiyin so'z: 2+ marta xato qilingan va o'zlashtirilmagan.
+18. Yangi maydonlar to'plam muharririda yig'iladigan "To'plam sozlamalari" bo'limida.
+19. Library bo'limlari surilib turadigan tugmalar qatorida.
+20. Avtomatik papkalar daraja va kategoriya bo'yicha.
+
+O'zim tanlaganlarim:
+- Saqlanmagan o'zgarishlar avtomatik eslab qolinadi va keyingi kirishda tiklanadi (chiqishda savol berilmaydi).
+- "Arxiv" va "O'chirilganlar" Library'da "Mening to'plamlarim" pastida.
+- "Sevimlilar" bo'limida sevimli to'plamlar va yulduzchali so'zlar.
+- Excel'dan birinchi varaqning A, B, C ustunlari olinadi (so'z, tarjima, misol); tashqi kutubxonasiz.
+- "So'z tubdan o'zgardi" — matnning taxminan yarmidan ko'pi almashganda so'raladi.
+
 ## Ishlash tartibi
 Hozirgi ekranlar qayta bezatilmaydi. Har bosqichdan oldin reja, noaniq narsalar bo'yicha tanlab yuboriladigan savollar
 (takliflar bilan), oxirida hisobot va tasdiq.

@@ -13,9 +13,15 @@ Har bosqich oxirida: tip tekshiruvi, lint, build, testlar, hisobot va tasdiq.
   - Sinalmagan: Supabase sinxroni (loyiha yo'q), haqiqiy telefonda o'rnatish, ovozning eshitilishi, barmoq bilan surish.
 - [ ] **3. Supabase sxemasi, RLS, migratsiyalar.** Qabul: begona shaxsiy to'plam o'qilmasligi testda isbotlanadi
 - [ ] **4. Hisoblar va profil** (email tasdiqlash, Google, parol tiklash, sozlamalar)
-- [ ] **5. To'plamlar, papkalar, Library, ulashish, "Qiyin so'zlar" to'plami**
-- [x] **6. Flashcards va Learn** (3 marta qoidasi + kunlik takrorlash) — bajarildi (2026-12-04), tasdiq kutilmoqda
-- [x] **7. Test va Match** — bajarildi (2026-12-04), tasdiq kutilmoqda
+- [x] **5. To'plamlar, papkalar, Library, "Qiyin so'zlar"** — bajarildi (2026-12-04), tasdiq kutilmoqda
+  - 20 unit test, 39 brauzer yo'li, build o'tdi; lint 0 xato, 72 ogohlantirish.
+  - Sinalmagan: haqiqiy Excel dasturidan saqlangan .xlsx (faqat sinov fayli), haqiqiy telefonda fayl tanlash.
+  - Hisoblar bilan birga keyinga qoldi (3–4-bosqich): ulashish va havola, ruxsatlar, "Menga ulashilgan",
+    "Yuklab olingan", ommaviy bo'limlar va filtrlar, shikoyat, egalikni o'tkazish, to'plam versiyalari.
+    Sinflar bilan birga: "faqat sinf" ko'rinishi.
+  - Yangi maydonlar bulutga sinxronlanmaydi (3-bosqich sxemasiga qo'shiladi).
+- [x] **6. Flashcards va Learn** (3 marta qoidasi + kunlik takrorlash) — tasdiqlangan
+- [x] **7. Test va Match** — tasdiqlangan
   - 14 unit test, 27 ta brauzer yo'li (internetsiz holat bilan), build o'tdi; lint 0 xato, 69 ogohlantirish.
   - Sinalmagan: haqiqiy telefon, barmoq bilan surish, ovozlarning eshitilishi.
   - Keyinga qoldi: o'qituvchi savol qiyinligini o'zgartirishi (sinflar bilan birga); misol gap va Learn
