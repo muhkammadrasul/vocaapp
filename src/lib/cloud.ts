@@ -305,13 +305,14 @@ export async function searchPublic(q: string): Promise<StudySet[]> {
 export interface LeaderRow {
   name: string;
   ms: number;
+  pairs?: number;
 }
 export async function leaderboard(setId: string): Promise<{ rows: LeaderRow[]; global: boolean }> {
   const local = getState()
     .matches.filter((m) => m.setId === setId)
     .sort((a, b) => a.ms - b.ms)
     .slice(0, 10)
-    .map((m) => ({ name: m.name, ms: m.ms }));
+    .map((m) => ({ name: m.name, ms: m.ms, pairs: m.pairs ?? 6 }));
   if (!cloudEnabled || getState().profile.guest) return { rows: local, global: false };
   try {
     const c = await sb();

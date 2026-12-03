@@ -17,11 +17,11 @@ npm run typecheck && npm run lint && npm test
 
 - **Home**: "Jump back in" carousel, recents, daily streak with time left, "cards due for review" banner
 - **Sets**: 3D flip preview, progress rings (Not studied / Still learning / Know), starred terms, test history, match leaderboard
-- **Create / Edit**: title, description, term/definition rows, reorder, delete, image per card, bulk import (paste `term - definition` lines), public/private, folders, speech language
-- **Flashcards**: 3D flip, drag-to-swipe (left = still learning, right = know), counters, progress bar, star, text-to-speech, undo, autoplay, shuffle, keep reviewing missed terms. Keyboard: arrows and space
-- **Learn**: adaptive rounds with Leitner spaced repetition (boxes 0-5: 10 min, 1, 3, 7, 21 days). Low boxes use multiple choice, higher boxes ask you to type. Wrong answers come back later in the round
-- **Test**: choose size and question types (multiple choice, true/false, written, matching). Written answers accept alternatives separated by `/` and ignore case, accents and apostrophes. Per-question review, score history
-- **Match**: timed 6-pair game, shake on wrong pair, best-time leaderboard
+- **Create / Edit**: title, description, term/definition rows with an optional example sentence, reorder, delete, image per card, bulk import (paste `term - definition` lines; a third tab-separated column is the example), public/private, folders, speech language
+- **Flashcards**: 3D flip, drag-to-swipe, counters and percentage, star, undo, autoplay; missed cards repeat once at the end; front side, shuffle, example sentence and audio speed (0.5x–1.5x) are global preferences. Audio for English sets only. Keyboard: arrows and space
+- **Learn**: rounds of 10 words, both directions, 70% multiple choice / 30% typing; a word is mastered after 3 correct answers in a row and comes back for review after 3, 7, 21 days. Hints: audio and first letter
+- **Test**: any number of questions; multiple choice, true/false, written, fill in the blank, matching; direction and time limit; 1/2/3 points by type; review, retake all or mistakes only
+- **Match**: 4, 6 or 9 pairs depending on screen height, 15 s per pair, wrong tries counted, sound effects, best-time leaderboard
 - Blast and Blocks are hidden until replaced by original VocaApp games
 - **Library**: my sets, folders, saved public sets; **Search** for public sets
 - **Profile**: name, avatar colour, stats, language (O'zbekcha / English), backup export, install as app (PWA)

@@ -1,9 +1,11 @@
 # Reja: birinchi versiya (o'quvchi qismi)
 
+Foydalanuvchi tanloviga ko'ra 6–7-bosqichlar 3–5-bosqichlardan oldin qilindi.
+
 Har bosqich oxirida: tip tekshiruvi, lint, build, testlar, hisobot va tasdiq.
 
 - [x] **1. Audit va arxitektura** (shu hujjatlar) — tasdiqlangan
-- [x] **2. Next.js'ga ko'chirish**, yangi funksiyasiz — bajarildi, tasdiq kutilmoqda
+- [x] **2. Next.js'ga ko'chirish**, yangi funksiyasiz — tasdiqlangan
   - 10 ekran eski dastur bilan piksel bo'yicha solishtirildi: farq 0.005% dan kam (Profile bundan mustasno: o'zgaruvchi nomlari uzunroq).
   - 22 ta yo'l headless Edge'da sinaldi, shu jumladan server o'chirilgan holatda.
   - tip tekshiruvi, 7 ta unit test, build: o'tdi. lint: 0 xato, 68 ogohlantirish (eski koddan; ekranlar qayta ishlanganda tozalanadi).
@@ -12,8 +14,12 @@ Har bosqich oxirida: tip tekshiruvi, lint, build, testlar, hisobot va tasdiq.
 - [ ] **3. Supabase sxemasi, RLS, migratsiyalar.** Qabul: begona shaxsiy to'plam o'qilmasligi testda isbotlanadi
 - [ ] **4. Hisoblar va profil** (email tasdiqlash, Google, parol tiklash, sozlamalar)
 - [ ] **5. To'plamlar, papkalar, Library, ulashish, "Qiyin so'zlar" to'plami**
-- [ ] **6. Flashcards va Learn** (3 marta qoidasi + kunlik takrorlash)
-- [ ] **7. Test va Match**
+- [x] **6. Flashcards va Learn** (3 marta qoidasi + kunlik takrorlash) — bajarildi (2026-12-04), tasdiq kutilmoqda
+- [x] **7. Test va Match** — bajarildi (2026-12-04), tasdiq kutilmoqda
+  - 14 unit test, 27 ta brauzer yo'li (internetsiz holat bilan), build o'tdi; lint 0 xato, 69 ogohlantirish.
+  - Sinalmagan: haqiqiy telefon, barmoq bilan surish, ovozlarning eshitilishi.
+  - Keyinga qoldi: o'qituvchi savol qiyinligini o'zgartirishi (sinflar bilan birga); misol gap va Learn
+    ko'rsatkichi bulutga sinxronlanmaydi (3-bosqich sxemasiga qo'shiladi); to'xtatilgan Test saqlanmaydi (8-bosqich).
 - [ ] **8. Offline (IndexedDB) va sinxronlash**
 - [ ] **9. Rus tili, VocaApp logotipi, yakuniy tekshiruv, joylash**
 

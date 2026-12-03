@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { markCard, toggleStar, useStore } from '../lib/store';
+import { markCard, say, setPrefs, toggleStar, useStore } from '../lib/store';
 import { back, nav, toHome, toSet } from '../lib/router';
 import { useT } from '../lib/i18n';
 import { useSet, EMPTY } from '../lib/hooks';
-import { shuffle, speak } from '../lib/study';
-import { Bar, Empty, Icon, PageHeader, Ring, toast } from '../components/ui';
+import { canSpeak, shuffle } from '../lib/study';
+import type { Card } from '../types';
+import { Bar, Empty, Icon, PageHeader, Ring, Sheet, SwitchRow, toast } from '../components/ui';
+
+const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5];
 
 export default function Flashcards({ id, extra }: { id: string; extra?: { ids?: string[] } }) {
   const t = useT();
   const set = useSet(id);
   const stars = useStore((s) => s.starred[id] ?? EMPTY);
-  const [cfg, setCfg] = useState({ shuffle: true, defFirst: false, autoSpeak: false });
+  const prefs = useStore((s) => s.prefs);
   const [round, setRound] = useState(0);
   const [panel, setPanel] = useState(false);
 
@@ -18,17 +21,18 @@ export default function Flashcards({ id, extra }: { id: string; extra?: { ids?: 
     if (!set) return [];
     let cs = set.cards;
     if (extra?.ids) cs = cs.filter((c) => extra.ids!.includes(c.id));
-    return cfg.shuffle ? shuffle(cs) : cs;
-  }, [set?.id, extra, cfg.shuffle, round]);
+    return prefs.shuffle ? shuffle(cs) : cs;
+  }, [set?.id, extra, prefs.shuffle, round]);
 
+  /** "Bilmayman" deyilganlar sessiya oxirida bir marta qayta ko'rsatiladi */
+  const [repeat, setRepeat] = useState<Card[]>([]);
+  /** har bir kartaga oxirgi qo'yilgan baho */
+  const [marks, setMarks] = useState<Record<string, boolean>>({});
   const [i, setI] = useState(0);
-  const [ok, setOk] = useState(0);
-  const [no, setNo] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [noAnim, setNoAnim] = useState(false);
   const [play, setPlay] = useState(false);
-  const hist = useRef<{ id: string; res: boolean | null }[]>([]);
-  const missed = useRef<string[]>([]);
+  const hist = useRef<{ id: string; prev: boolean | undefined }[]>([]);
   const busy = useRef(false);
   const cur = useRef<HTMLDivElement>(null);
   const tagNo = useRef<HTMLDivElement>(null);
@@ -37,18 +41,22 @@ export default function Flashcards({ id, extra }: { id: string; extra?: { ids?: 
 
   const reset = () => {
     setI(0);
-    setOk(0);
-    setNo(0);
+    setMarks({});
+    setRepeat([]);
     setFlipped(false);
     setPlay(false);
     hist.current = [];
-    missed.current = [];
     busy.current = false;
   };
   useEffect(reset, [deck]);
 
-  const card = deck[i];
-  const done = deck.length > 0 && i >= deck.length;
+  const total = deck.length + repeat.length;
+  const card = i < deck.length ? deck[i] : repeat[i - deck.length];
+  const done = deck.length > 0 && i >= total;
+  const repeating = i >= deck.length && !done;
+  const ok = deck.filter((c) => marks[c.id] === true).length;
+  const no = deck.filter((c) => marks[c.id] === false).length;
+  const knownPct = deck.length ? Math.round((ok / deck.length) * 100) : 0;
 
   // keep latest closures for keyboard + autoplay
   const advRef = useRef<(res: boolean | null, dir: number) => void>(() => {});
@@ -70,15 +78,14 @@ export default function Flashcards({ id, extra }: { id: string; extra?: { ids?: 
   function advance(res: boolean | null, dir: number) {
     if (busy.current || !card) return;
     busy.current = true;
+    const nextMarks = res === null ? marks : { ...marks, [card.id]: res };
+    hist.current.push({ id: card.id, prev: marks[card.id] });
     if (res !== null) {
       markCard(card.id, res);
-      hist.current.push({ id: card.id, res });
-      if (res) setOk((o) => o + 1);
-      else {
-        setNo((n) => n + 1);
-        missed.current.push(card.id);
-      }
-    } else hist.current.push({ id: card.id, res: null });
+      setMarks(nextMarks);
+    }
+    // birinchi o'tish tugadi: bilinmaganlarni oxiriga qo'shamiz
+    const again = i === deck.length - 1 && !repeat.length ? deck.filter((c) => nextMarks[c.id] === false) : [];
     const el = cur.current;
     if (el) {
       el.style.transition = 'transform .26s ease, opacity .26s ease';
@@ -89,6 +96,7 @@ export default function Flashcards({ id, extra }: { id: string; extra?: { ids?: 
       busy.current = false;
       setNoAnim(true);
       setFlipped(false);
+      if (again.length) setRepeat(again);
       setI((x) => x + 1);
     }, 260);
   }
@@ -97,12 +105,13 @@ export default function Flashcards({ id, extra }: { id: string; extra?: { ids?: 
   function undo() {
     if (busy.current || !hist.current.length) return toast(t('Nothing to undo'));
     const h = hist.current.pop()!;
-    if (h.res === true) setOk((o) => o - 1);
-    else if (h.res === false) {
-      setNo((n) => n - 1);
-      const k = missed.current.lastIndexOf(h.id);
-      if (k > -1) missed.current.splice(k, 1);
-    }
+    setMarks((m) => {
+      const next = { ...m };
+      if (h.prev === undefined) delete next[h.id];
+      else next[h.id] = h.prev;
+      return next;
+    });
+    if (i - 1 < deck.length) setRepeat([]);
     setNoAnim(true);
     setFlipped(false);
     setI((x) => x - 1);
@@ -125,8 +134,8 @@ export default function Flashcards({ id, extra }: { id: string; extra?: { ids?: 
   }, [play, done]);
 
   useEffect(() => {
-    if (cfg.autoSpeak && card && set) speak(card.term, set.termLang);
-  }, [i, cfg.autoSpeak, card?.id]);
+    if (prefs.autoSpeak && card && set) say(card.term, set.termLang);
+  }, [i, prefs.autoSpeak, card?.id]);
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
@@ -153,17 +162,16 @@ export default function Flashcards({ id, extra }: { id: string; extra?: { ids?: 
     );
 
   if (done) {
-    const tot = ok + no;
-    const p = tot ? Math.round((ok / tot) * 100) : 0;
-    const miss = Array.from(new Set(missed.current));
+    const miss = deck.filter((c) => marks[c.id] === false).map((c) => c.id);
+    const marked = ok + no;
     return (
       <section className="px-5 pb-10 pt-8 text-center">
         <div className="mx-auto my-3 w-fit">
-          <Ring p={p} size={170} sw={14} color="#2ed39b">
-            <span className="text-[42px] font-extrabold">{tot ? p + '%' : '✓'}</span>
+          <Ring p={knownPct} size={170} sw={14} color="#2ed39b">
+            <span className="text-[42px] font-extrabold">{marked ? knownPct + '%' : '✓'}</span>
           </Ring>
         </div>
-        <h1 className="mb-1.5 mt-4 text-[30px] font-extrabold">{p >= 80 ? t('Great work!') : p >= 50 ? t('Nice, keep going!') : t('Keep practicing')}</h1>
+        <h1 className="mb-1.5 mt-4 text-[30px] font-extrabold">{knownPct >= 80 ? t('Great work!') : knownPct >= 50 ? t('Nice, keep going!') : t('Keep practicing')}</h1>
         <p className="mb-6 text-[18px] text-mute">{t('You went through {n} cards', { n: deck.length })}</p>
         <div className="mb-7 flex gap-3">
           <div className="flex-1 rounded-2xl bg-s2 p-4 text-[34px] font-extrabold text-[#ff9c55]">
@@ -181,7 +189,10 @@ export default function Flashcards({ id, extra }: { id: string; extra?: { ids?: 
               {t('Keep reviewing {n} terms', { n: miss.length })}
             </button>
           )}
-          <button className={miss.length ? 'btn-sec' : 'btn'} onClick={() => setRound((r) => r + 1)}>
+          <button className={miss.length ? 'btn-sec' : 'btn'} onClick={() => nav('learn', id, undefined, true)}>
+            {t('Practice in Learn')}
+          </button>
+          <button className="btn-sec" onClick={() => setRound((r) => r + 1)}>
             {t('Restart Flashcards')}
           </button>
           <button className="btn-sec" onClick={() => toSet(id)}>
@@ -192,8 +203,11 @@ export default function Flashcards({ id, extra }: { id: string; extra?: { ids?: 
     );
   }
 
-  const front = cfg.defFirst ? card.def : card.term;
-  const backTxt = cfg.defFirst ? card.term : card.def;
+  if (!card) return null;
+
+  const front = prefs.defFirst ? card.def : card.term;
+  const backTxt = prefs.defFirst ? card.term : card.def;
+  const audio = canSpeak(set.termLang);
   const starred = stars.includes(card.id);
 
   const onUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -222,18 +236,22 @@ export default function Flashcards({ id, extra }: { id: string; extra?: { ids?: 
           <Icon n="x" s={28} />
         </button>
         <div className="text-[22px] font-semibold" aria-live="polite">
-          {i + 1} / {deck.length}
+          {repeating ? i - deck.length + 1 : i + 1} / {repeating ? repeat.length : deck.length}
         </div>
         <button className="ib" aria-label={t('Settings')} onClick={() => setPanel(true)}>
           <Icon n="gear" s={26} />
         </button>
       </header>
       <div className="my-1 mb-3.5">
-        <Bar p={(i / deck.length) * 100} />
+        <Bar p={((repeating ? i - deck.length : i) / (repeating ? repeat.length : deck.length)) * 100} />
       </div>
       <div className="flex justify-between pb-4">
         <div className="grid h-12 min-w-[84px] place-items-center rounded-r-full border-[2.5px] border-l-0 border-[#c75b14] bg-[#c75b1422] text-[24px] font-bold text-[#ff9c55]" aria-label={t('Still learning')}>
           {no}
+        </div>
+        <div className="self-center text-center text-[13px] leading-tight text-mute">
+          {repeating && <b className="block text-warn">{t('Reviewing missed words')}</b>}
+          {t('Known {a} of {b} · {p}%', { a: ok, b: deck.length, p: knownPct })}
         </div>
         <div className="grid h-12 min-w-[84px] place-items-center rounded-l-full border-[2.5px] border-r-0 border-[#0f9a6c] bg-[#0f9a6c22] text-[24px] font-bold text-okl" aria-label={t('Know')}>
           {ok}
@@ -278,6 +296,7 @@ export default function Flashcards({ id, extra }: { id: string; extra?: { ids?: 
                 <div>
                   {card.image && <img src={card.image} alt="" className="mx-auto mb-4 max-h-[150px] rounded-2xl" draggable={false} />}
                   <span className={`block leading-snug ${k ? 'text-[32px] font-normal' : 'text-[34px] font-light'}`}>{txt}</span>
+                  {k === 1 && prefs.showExample && card.example && <p className="mt-4 text-[18px] italic text-mute">{card.example}</p>}
                 </div>
               </div>
             ))}
@@ -288,9 +307,11 @@ export default function Flashcards({ id, extra }: { id: string; extra?: { ids?: 
           <div ref={tagOk} className="pointer-events-none absolute right-14 top-9 z-[4] rotate-12 rounded-2xl border-[3px] border-okl px-4 py-1.5 text-[22px] font-extrabold tracking-wide text-okl opacity-0">
             {t('KNOW')}
           </div>
-          <button className="absolute left-4 top-5 z-[3] grid h-11 w-11 place-items-center rounded-full text-[#e0e4ff]" aria-label={t('Listen')} onClick={() => speak(card.term, set.termLang)}>
-            <Icon n="spk" s={26} />
-          </button>
+          {audio && (
+            <button className="absolute left-4 top-5 z-[3] grid h-11 w-11 place-items-center rounded-full text-[#e0e4ff]" aria-label={t('Listen')} onClick={() => say(card.term, set.termLang)}>
+              <Icon n="spk" s={26} />
+            </button>
+          )}
           <button className={`absolute right-4 top-5 z-[3] grid h-11 w-11 place-items-center rounded-full ${starred ? 'text-gold' : 'text-[#e0e4ff]'}`} aria-label={t('Star')} aria-pressed={starred} onClick={() => toggleStar(id, card.id)}>
             <Icon n={starred ? 'starF' : 'star'} s={28} />
           </button>
@@ -316,28 +337,26 @@ export default function Flashcards({ id, extra }: { id: string; extra?: { ids?: 
       </footer>
 
       {panel && (
-        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/55" onClick={() => setPanel(false)}>
-          <div className="w-full max-w-[560px] rounded-t-[28px] bg-s1 p-5 pb-8" style={{ animation: 'sheetIn .22s ease' }} onClick={(e) => e.stopPropagation()}>
-            <h3 className="mb-3 text-[22px] font-bold">{t('Options')}</h3>
-            {(
-              [
-                ['shuffle', t('Shuffle')],
-                ['defFirst', t('Start with definition')],
-                ['autoSpeak', t('Speak terms automatically')],
-              ] as const
-            ).map(([k, label]) => (
-              <button key={k} role="switch" aria-checked={cfg[k]} onClick={() => setCfg((c) => ({ ...c, [k]: !c[k] }))} className="flex w-full items-center justify-between py-3.5 text-left text-[19px]">
-                {label}
-                <span className={`relative h-8 w-14 rounded-full transition ${cfg[k] ? 'bg-ok' : 'bg-s3'}`}>
-                  <i className={`absolute top-1 h-6 w-6 rounded-full bg-white transition-all ${cfg[k] ? 'left-7' : 'left-1'}`} />
-                </span>
-              </button>
-            ))}
-            <button className="btn mt-3" onClick={() => setPanel(false)}>
-              {t('Done')}
-            </button>
-          </div>
-        </div>
+        <Sheet title={t('Options')} onClose={() => setPanel(false)}>
+          <SwitchRow label={t('Shuffle')} on={prefs.shuffle} onChange={(v) => setPrefs({ shuffle: v })} />
+          <SwitchRow label={t('Start with definition')} on={prefs.defFirst} onChange={(v) => setPrefs({ defFirst: v })} />
+          <SwitchRow label={t('Show example sentence')} on={prefs.showExample} onChange={(v) => setPrefs({ showExample: v })} />
+          {audio && (
+            <>
+              <SwitchRow label={t('Speak terms automatically')} on={prefs.autoSpeak} onChange={(v) => setPrefs({ autoSpeak: v })} />
+              <div className="py-3">
+                <div className="mb-2 text-[19px]">{t('Audio speed')}</div>
+                <div className="flex gap-2" role="radiogroup" aria-label={t('Audio speed')}>
+                  {SPEEDS.map((v) => (
+                    <button key={v} role="radio" aria-checked={prefs.speed === v} onClick={() => setPrefs({ speed: v })} className={`flex-1 rounded-full py-2.5 text-[15px] font-semibold ${prefs.speed === v ? 'bg-brand' : 'bg-s2'}`}>
+                      {v}x
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+        </Sheet>
       )}
     </section>
   );

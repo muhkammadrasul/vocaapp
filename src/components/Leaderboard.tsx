@@ -35,6 +35,7 @@ export default function Leaderboard({ setId, refreshKey = 0 }: { setId: string; 
           <li key={i} className="flex items-center gap-3 text-[17px]">
             <span className={`grid h-7 w-7 place-items-center rounded-full text-[14px] font-bold ${i === 0 ? 'bg-gold text-black' : 'bg-s3'}`}>{i + 1}</span>
             <span className="flex-1 truncate">{r.name}</span>
+            {r.pairs && <span className="text-[13px] text-mute">{t('{n} pairs', { n: r.pairs })}</span>}
             <b className="tabular-nums">{fmtTime(r.ms)}</b>
           </li>
         ))}

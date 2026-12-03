@@ -47,12 +47,13 @@ export const BOX_MS = [0, 10 * 60_000, DAY, 3 * DAY, 7 * DAY, 21 * DAY];
 export const MAX_BOX = BOX_MS.length - 1;
 
 export function applyAnswer(p: Progress | undefined, ok: boolean, now = Date.now()): Progress {
-  const cur = p ?? { box: 0, next: 0, right: 0, wrong: 0 };
+  const cur: Progress = p ?? { box: 0, next: 0, right: 0, wrong: 0 };
   if (ok) {
     const box = Math.min(MAX_BOX, cur.box + 1);
-    return { box, next: now + BOX_MS[box], right: cur.right + 1, wrong: cur.wrong };
+    return { ...cur, box, next: now + BOX_MS[box], right: cur.right + 1 };
   }
-  return { box: Math.max(0, cur.box - 2), next: now, right: cur.right, wrong: cur.wrong + 1 };
+  // xato har qanday rejimda Learn'dagi ketma-ketlikni uzadi
+  return { ...cur, box: Math.max(0, cur.box - 2), next: now, wrong: cur.wrong + 1, ...(cur.streak === undefined ? {} : { streak: 0 }) };
 }
 
 export type Status = 'new' | 'learning' | 'know';
@@ -76,18 +77,57 @@ export function setCounts(set: StudySet, progress: Record<string, Progress>) {
 }
 
 // ---------- questions ----------
-export function mcOptions(set: StudySet, card: Card, n = 4): Card[] {
-  const others = shuffle(set.cards.filter((c) => c.id !== card.id && c.def !== card.def)).slice(0, n - 1);
+/** td: so'z -> tarjima, dt: tarjima -> so'z */
+export type Dir = 'td' | 'dt';
+export const promptOf = (c: Card, dir: Dir) => (dir === 'td' ? c.term : c.def);
+export const answerOf = (c: Card, dir: Dir) => (dir === 'td' ? c.def : c.term);
+
+/** To'g'ri karta va undan javobi farq qiladigan (takrorlanmas) chalg'ituvchilar */
+export function mcOptions(set: StudySet, card: Card, n = 4, dir: Dir = 'td'): Card[] {
+  const seen = new Set([norm(answerOf(card, dir))]);
+  const others: Card[] = [];
+  for (const c of shuffle(set.cards)) {
+    const key = norm(answerOf(c, dir));
+    if (others.length >= n - 1 || c.id === card.id || seen.has(key)) continue;
+    seen.add(key);
+    others.push(c);
+  }
   return shuffle([card, ...others]);
 }
 
-export type TQKind = 'mc' | 'tf' | 'wr';
+// ---------- fill in the blank ----------
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Misol gapda so'z o'rniga bo'sh joy; so'z gapda bo'lmasa null */
+export function blankSentence(example: string | undefined, term: string): string | null {
+  if (!example || !term.trim()) return null;
+  const re = new RegExp(`(^|[^\\p{L}\\p{N}])${esc(term.trim())}(?![\\p{L}\\p{N}])`, 'giu');
+  if (!re.test(example)) return null;
+  return example.replace(re, '$1_____');
+}
+
+/** "window" -> "w _ _ _ _ w": har so'zning bosh va oxirgi harfi qoladi */
+export function maskWord(term: string): string {
+  return term
+    .trim()
+    .split(/\s+/)
+    .map((w) => [...w].map((ch, i, all) => (i === 0 || (i === all.length - 1 && all.length > 2) || !/[\p{L}\p{N}]/u.test(ch) ? ch : '_')).join(' '))
+    .join('   ');
+}
+
+// ---------- test ----------
+export type TQKind = 'mc' | 'tf' | 'wr' | 'fb';
+/** Qiyinlik savol turiga qarab: oson 1, o'rta 2, qiyin 3 ball */
+export const POINTS: Record<TQKind | 'match', number> = { mc: 1, tf: 1, match: 2, wr: 3, fb: 3 };
+const MATCH_GROUP = 5;
+
 export interface TQ {
   id: string;
   kind: TQKind;
   cardId: string;
+  dir: Dir;
   options?: string[]; // card ids (mc)
-  shownDefId?: string; // tf
+  shownId?: string; // tf: ko'rsatilgan javob qaysi kartaniki
   truth?: boolean; // tf
 }
 export interface TestConfig {
@@ -95,39 +135,57 @@ export interface TestConfig {
   mc: boolean;
   tf: boolean;
   wr: boolean;
+  fb: boolean;
   match: boolean;
+  dir: Dir | 'both';
+  /** daqiqa; 0 = cheklovsiz */
+  minutes: number;
 }
 export interface BuiltTest {
   qs: TQ[];
   matchIds: string[];
-  matchDefOrder: string[];
+  matchOrder: string[];
+  matchDir: Dir;
 }
 
-export function buildTest(set: StudySet, cfg: TestConfig): BuiltTest {
+const pickDir = (d: Dir | 'both'): Dir => (d === 'both' ? (Math.random() < 0.5 ? 'td' : 'dt') : d);
+
+/** `onlyIds` berilsa, savollar faqat shu kartalardan (xatolarni qayta ishlash) */
+export function buildTest(set: StudySet, cfg: TestConfig, onlyIds?: string[]): BuiltTest {
+  const source = onlyIds ? set.cards.filter((c) => onlyIds.includes(c.id)) : set.cards;
+  const pool = shuffle(source).slice(0, Math.max(1, Math.min(cfg.count, source.length)));
   const kinds: TQKind[] = [];
   if (cfg.mc && set.cards.length >= 2) kinds.push('mc');
   if (cfg.tf && set.cards.length >= 2) kinds.push('tf');
   if (cfg.wr) kinds.push('wr');
-  if (!kinds.length) kinds.push('wr');
-  const pool = shuffle(set.cards).slice(0, Math.min(cfg.count, set.cards.length));
-  const qs: TQ[] = pool.map((c, i) => {
+  if (cfg.fb) kinds.push('fb');
+
+  // moslash savollari umumiy sondan ajratiladi (kamida 2 ta juft bo'lsa)
+  let matchN = 0;
+  if (cfg.match && pool.length >= 2) {
+    matchN = kinds.length ? Math.min(MATCH_GROUP, Math.max(2, Math.round(pool.length / (kinds.length + 1)))) : pool.length;
+  }
+  if (!kinds.length && matchN < pool.length) kinds.push('wr');
+  const matchIds = pool.slice(pool.length - matchN).map((c) => c.id);
+
+  const qs: TQ[] = pool.slice(0, pool.length - matchN).map((c, i) => {
     const kind = kinds[i % kinds.length];
-    if (kind === 'mc') return { id: uid(), kind, cardId: c.id, options: mcOptions(set, c).map((x) => x.id) };
+    const dir: Dir = kind === 'fb' ? 'dt' : pickDir(cfg.dir);
+    const base = { id: uid(), kind, cardId: c.id, dir };
+    if (kind === 'mc') return { ...base, options: mcOptions(set, c, 4, dir).map((x) => x.id) };
     if (kind === 'tf') {
-      const truth = Math.random() < 0.5;
-      const other = shuffle(set.cards.filter((x) => x.id !== c.id && x.def !== c.def))[0];
-      return { id: uid(), kind, cardId: c.id, truth: truth || !other, shownDefId: truth || !other ? c.id : other.id };
+      const other = shuffle(set.cards.filter((x) => x.id !== c.id && norm(answerOf(x, dir)) !== norm(answerOf(c, dir))))[0];
+      const truth = Math.random() < 0.5 || !other;
+      return { ...base, truth, shownId: truth ? c.id : other.id };
     }
-    return { id: uid(), kind, cardId: c.id };
+    return base;
   });
-  let matchIds: string[] = [];
-  if (cfg.match && set.cards.length >= 3) matchIds = shuffle(set.cards).slice(0, Math.min(5, set.cards.length)).map((c) => c.id);
-  return { qs, matchIds, matchDefOrder: shuffle(matchIds) };
+  return { qs, matchIds, matchOrder: shuffle(matchIds), matchDir: pickDir(cfg.dir) };
 }
 
 // ---------- bulk import ----------
-export function parseBulk(text: string): { term: string; def: string }[] {
-  const out: { term: string; def: string }[] = [];
+export function parseBulk(text: string): { term: string; def: string; example?: string }[] {
+  const out: { term: string; def: string; example?: string }[] = [];
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
     if (!line) continue;
@@ -142,16 +200,26 @@ export function parseBulk(text: string): { term: string; def: string }[] {
         }
       }
     }
-    if (parts && parts[0].trim() && parts[1]?.trim()) out.push({ term: parts[0].trim(), def: parts[1].trim() });
+    if (parts && parts[0].trim() && parts[1]?.trim()) {
+      const example = line.includes('\t') ? parts[2]?.trim() : undefined;
+      out.push({ term: parts[0].trim(), def: parts[1].trim(), ...(example ? { example } : {}) });
+    }
   }
   return out;
 }
 
 // ---------- speech ----------
-export function speak(text: string, lang: string) {
+/** Talaffuz faqat inglizcha to'plamlar uchun (PDF) */
+export const canSpeak = (lang: string) => (lang || 'en-US').toLowerCase().startsWith('en');
+
+export function speak(text: string, lang: string, rate = 1) {
+  if (!canSpeak(lang)) return;
   try {
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = lang || 'en-US';
+    u.lang = 'en-US';
+    u.rate = rate;
+    const voice = speechSynthesis.getVoices().find((v) => v.lang.replace('_', '-') === 'en-US');
+    if (voice) u.voice = voice;
     speechSynthesis.cancel();
     speechSynthesis.speak(u);
   } catch {
@@ -170,6 +238,10 @@ export const LANGS: [string, string][] = [
   ['ar-SA', 'العربية'],
   ['zh-CN', '中文'],
 ];
+
+/** Match: juftlar soni ekran balandligiga qarab, vaqt chegarasi har juftga 15 soniya */
+export const matchPairs = (cards: number, height: number) => Math.min(cards, height < 700 ? 4 : height >= 950 ? 9 : 6);
+export const matchLimit = (pairs: number) => pairs * 15_000;
 
 export function fmtTime(ms: number) {
   return (ms / 1000).toFixed(1) + 's';

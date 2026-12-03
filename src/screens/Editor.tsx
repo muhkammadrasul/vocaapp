@@ -57,7 +57,7 @@ export default function Editor({ id, extra }: { id?: string; extra?: { bulk?: bo
     if (!parsed.length) return toast(t('Nothing to import. Use "term - definition" on each line.'));
     setDraft((d) => {
       const cards = d.cards.filter((c) => c.term.trim() || c.def.trim());
-      return { ...d, cards: [...cards, ...parsed.map((p) => ({ id: uid(), term: p.term, def: p.def }))] };
+      return { ...d, cards: [...cards, ...parsed.map((p) => ({ id: uid(), ...p }))] };
     });
     toast(t('{n} cards added', { n: parsed.length }));
     setBulk('');
@@ -77,7 +77,7 @@ export default function Editor({ id, extra }: { id?: string; extra?: { bulk?: bo
 
   const save = () => {
     const title = draft.title.trim();
-    const cards = draft.cards.filter((c) => c.term.trim() && c.def.trim()).map((c) => ({ ...c, term: c.term.trim(), def: c.def.trim() }));
+    const cards = draft.cards.filter((c) => c.term.trim() && c.def.trim()).map((c) => ({ ...c, term: c.term.trim(), def: c.def.trim(), example: c.example?.trim() || undefined }));
     if (!title) return toast(t('Add a title'));
     if (cards.length < 2) return toast(t('Add at least 2 complete cards'));
     const set: StudySet = { ...draft, title, description: draft.description.trim(), cards, updatedAt: Date.now(), ownerId: existing ? draft.ownerId : me.id, ownerName: existing ? draft.ownerName : me.name };
@@ -194,6 +194,7 @@ export default function Editor({ id, extra }: { id?: string; extra?: { bulk?: bo
               <div className="space-y-2">
                 <input className="inp !bg-bg !py-3" placeholder={t('Term')} aria-label={t('Term')} value={c.term} onChange={(e) => setCard(c.id, { term: e.target.value })} />
                 <input className="inp !bg-bg !py-3" placeholder={t('Definition')} aria-label={t('Definition')} value={c.def} onChange={(e) => setCard(c.id, { def: e.target.value })} />
+                <input className="inp !bg-bg !py-2.5 !text-[16px]" placeholder={t('Example sentence (optional)')} aria-label={t('Example sentence (optional)')} value={c.example ?? ''} onChange={(e) => setCard(c.id, { example: e.target.value })} />
               </div>
               {c.image && (
                 <div className="relative mt-3 w-fit">
