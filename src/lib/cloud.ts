@@ -1,8 +1,15 @@
-/* Optional Supabase sync. Enabled only when NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are set.
-   Local-first: the app works fully offline, every change is queued and pushed when signed in + online. */
-import type { MatchScore, Op, StudySet } from '../types';
-import { bumpFirst, COLORS, enqueue, getState, GUEST, hooks, resetLocal, shiftQueue, update } from './store';
+/**
+ * Hisob va sinxronlash (Supabase). NEXT_PUBLIC_SUPABASE_URL va NEXT_PUBLIC_SUPABASE_ANON_KEY bo'lsa yoqiladi.
+ * Mahalliy ma'lumot asosiy: dastur internetsiz ishlaydi, ulanish bo'lganda o'zgarishlar yuboriladi.
+ */
+import type { AppState, StudySet } from '../types';
+import { COLORS, getState, hooks, resetLocal, subscribeStore, update } from './store';
 import { communitySets } from './seed';
+import {
+  adopt, emptyMarks, fromRemote, hash, isUuid, mergeFolders, mergeProgress, mergeSets, mergeUserSets, payload, planSets,
+  progressRows, RemoteSet, rowMark, setMark, userSetMark, userSetRows,
+} from './sync';
+import { uid } from './study';
 
 export const cloudEnabled: boolean = !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -17,289 +24,313 @@ async function sb(): Promise<any> {
   }
   return client;
 }
+const must = (r: any) => {
+  if (r.error) throw r.error;
+  return r.data;
+};
 
-const iso = (ms: number) => new Date(ms).toISOString();
-
-// ---------- auth ----------
-let sessionBusy = false;
-async function onSession(sess: any) {
-  const u = sess?.user;
-  if (!u || sessionBusy) return;
-  const cur = getState().profile;
-  if (cur.id === u.id) return;
-  sessionBusy = true;
-  try {
-    const name: string = u.user_metadata?.name || u.user_metadata?.full_name || (u.email ? String(u.email).split('@')[0] : 'User');
-    const color = COLORS[Math.abs([...String(u.id)].reduce((a, ch) => a + ch.charCodeAt(0), 0)) % COLORS.length];
-    const oldId = cur.id;
-    // adopt data created as a guest on this device
-    update((s) => ({
-      profile: { id: u.id, name, email: u.email ?? '', color, guest: false },
-      sets: s.sets.map((x) => (x.ownerId === oldId ? { ...x, ownerId: u.id, ownerName: name } : x)),
-    }));
-    const c = await sb();
-    await c.from('profiles').upsert({ id: u.id, display_name: name, color });
-    getState().sets.filter((x) => x.ownerId === u.id).forEach((x) => enqueue({ t: 'upsertSet', id: x.id }));
-    await pull();
-    await flush();
-  } finally {
-    sessionBusy = false;
-  }
+// ---------- hisob ----------
+export interface Account {
+  username: string;
+  full_name: string;
+  bio: string;
+  avatar_path: string | null;
+  language: string;
+  profile_visibility: 'private' | 'public';
+  leaderboard_opt_in: boolean;
 }
 
-export async function signUp(email: string, password: string, name: string) {
+/** Parol: kamida 8 belgi va bitta raqam */
+export const passwordOk = (p: string) => p.length >= 8 && /\d/.test(p);
+
+/** Server xabarlarini tushunarli matnga aylantiradi (tarjima kaliti) */
+export function authMessage(e: unknown): string {
+  const m = String((e as { message?: string })?.message ?? e).toLowerCase();
+  if (m.includes('invalid login')) return 'Wrong email or password';
+  if (m.includes('not confirmed')) return 'Confirm your email first. Check your inbox.';
+  if (m.includes('already registered')) return 'This email is already registered';
+  if (m.includes('rate limit') || m.includes('security purposes')) return 'Too many tries. Wait a minute and try again.';
+  if (m.includes('password')) return 'The password needs at least 8 characters and a number';
+  if (m.includes('duplicate') || m.includes('23505')) return 'This username is taken';
+  if (m.includes('token') || m.includes('otp')) return 'The code is wrong or has expired';
+  if (m.includes('fetch') || m.includes('network')) return 'No internet connection';
+  return 'Something went wrong. Try again.';
+}
+
+const here = (path: string) => location.origin + path;
+
+export async function signUp(input: { email: string; password: string; username: string; fullName: string; teacher: boolean }) {
   const c = await sb();
-  const { data, error } = await c.auth.signUp({ email, password, options: { data: { name } } });
-  if (error) throw error;
+  const data = must(
+    await c.auth.signUp({
+      email: input.email,
+      password: input.password,
+      options: {
+        emailRedirectTo: here('/auth/sign-in'),
+        data: { username: input.username, full_name: input.fullName, language: getState().lang, ...(input.teacher ? { requested_role: 'teacher' } : {}) },
+      },
+    })
+  );
   if (data.session) await onSession(data.session);
   return { needsConfirm: !data.session };
 }
 export async function signIn(email: string, password: string) {
   const c = await sb();
-  const { data, error } = await c.auth.signInWithPassword({ email, password });
-  if (error) throw error;
-  await onSession(data.session);
+  await onSession(must(await c.auth.signInWithPassword({ email, password })).session);
 }
-export async function signInGoogle() {
+export async function sendReset(email: string) {
   const c = await sb();
-  const { error } = await c.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
-  if (error) throw error;
+  must(await c.auth.resetPasswordForEmail(email, { redirectTo: here('/auth/reset') }));
 }
-export async function signOut() {
+/** Xatdagi kod orqali tiklash */
+export async function verifyResetCode(email: string, code: string) {
+  const c = await sb();
+  must(await c.auth.verifyOtp({ email, token: code.trim(), type: 'recovery' }));
+}
+export async function setPassword(password: string) {
+  const c = await sb();
+  must(await c.auth.updateUser({ password }));
+}
+export async function hasSession() {
+  if (!cloudEnabled) return false;
+  const c = await sb();
+  return !!must(await c.auth.getSession()).session;
+}
+
+/** Chiqishdan oldin hammasi yuborilganmi */
+export async function signOut(force = false): Promise<boolean> {
+  await sync();
+  if (!force && getState().syncError) return false;
   try {
     const c = await sb();
-    await c.auth.signOut();
+    await c.auth.signOut({ scope: 'local' });
   } catch {
-    /* offline sign-out still clears the device */
+    /* internetsiz ham qurilmadan chiqiladi */
   }
   resetLocal();
+  return true;
 }
+
+export async function loadAccount(): Promise<Account> {
+  const c = await sb();
+  return must(
+    await c.from('profiles').select('username,full_name,bio,avatar_path,language,profile_visibility,leaderboard_opt_in').eq('id', getState().profile.id).single()
+  );
+}
+export async function saveAccount(patch: Partial<Account>) {
+  const c = await sb();
+  must(await c.from('profiles').update(patch).eq('id', getState().profile.id));
+  const p = getState().profile;
+  update(() => ({ profile: { ...p, name: patch.full_name || patch.username || p.name } }));
+}
+export async function uploadAvatar(dataUrl: string): Promise<string> {
+  const c = await sb();
+  const blob = await (await fetch(dataUrl)).blob();
+  const path = `${getState().profile.id}/avatar.jpg`;
+  must(await c.storage.from('avatars').upload(path, blob, { upsert: true, contentType: 'image/jpeg' }));
+  await saveAccount({ avatar_path: path });
+  return path;
+}
+export const avatarUrl = (path: string | null) =>
+  path && cloudEnabled ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/avatars/${path}` : null;
+
+let sessionBusy: Promise<void> | null = null;
+function onSession(sess: any): Promise<void> {
+  const u = sess?.user;
+  if (!u) return Promise.resolve();
+  if (getState().profile.id === u.id) return Promise.resolve();
+  sessionBusy ??= (async () => {
+    try {
+      const name: string = u.user_metadata?.full_name || u.user_metadata?.username || String(u.email ?? 'User').split('@')[0];
+      const color = COLORS[Math.abs([...String(u.id)].reduce((a, ch) => a + ch.charCodeAt(0), 0)) % COLORS.length];
+      const s = getState();
+      // boshqa hisobning ma'lumoti qolgan bo'lsa, aralashtirmaymiz
+      if (!s.profile.guest && s.profile.id !== u.id) resetLocal();
+      const guest = getState();
+      update(() => ({ ...adopt(guest, u.id, name, uid), profile: { id: u.id, name, email: u.email ?? '', color, guest: false } }));
+      await sync();
+    } finally {
+      sessionBusy = null;
+    }
+  })();
+  return sessionBusy;
+}
+
+// ---------- sinxronlash ----------
+let running: Promise<void> | null = null;
+let again = false;
+
+export function sync(): Promise<void> {
+  if (!cloudEnabled || getState().profile.guest) return Promise.resolve();
+  if (running) {
+    again = true;
+    return running;
+  }
+  running = (async () => {
+    try {
+      do {
+        again = false;
+        await runSync();
+      } while (again);
+      update(() => ({ syncError: '', lastSync: Date.now() }));
+    } catch (e) {
+      console.warn('sync failed', e);
+      update(() => ({ syncError: authMessage(e) }));
+    } finally {
+      running = null;
+    }
+  })();
+  return running;
+}
+
+const mark = (fn: (m: AppState['synced']) => Partial<AppState['synced']>) => update((s) => ({ synced: { ...s.synced, ...fn(s.synced) } }));
+
+async function runSync() {
+  const c = await sb();
+  const me = getState().profile.id;
+  const { data: sess } = await c.auth.getSession();
+  if (sess.session?.user.id !== me) throw new Error('session expired');
+
+  // 1. papkalar: olish, keyin yuborish
+  const folders = must(await c.from('folders').select('id,name'));
+  update((s) => mergeFolders(s, folders));
+  for (const f of getState().folders.filter((x) => isUuid(x.id))) {
+    if (getState().synced.folders[f.id] === hash(f.name)) continue;
+    must(await c.from('folders').upsert({ id: f.id, user_id: me, name: f.name.slice(0, 100) || '-' }));
+    mark((m) => ({ folders: { ...m.folders, [f.id]: hash(f.name) } }));
+  }
+  for (const id of Object.keys(getState().synced.folders)) {
+    if (getState().folders.some((f) => f.id === id)) continue;
+    must(await c.from('folders').delete().eq('id', id));
+    mark((m) => ({ folders: Object.fromEntries(Object.entries(m.folders).filter(([k]) => k !== id)) }));
+  }
+
+  // 2. to'plamlar
+  const remote: RemoteSet[] = must(await c.from('study_sets').select('*, flashcards(*)').eq('owner_id', me));
+  update((s) => mergeSets(s, remote, uid));
+  const plan = planSets(getState());
+  for (const { set, deleted, mark: m } of plan.save) {
+    const p = payload(set, deleted);
+    // yangi to'plam o'chirilgan holatda yaratilmaydi: avval saqlanadi, keyin o'chiriladi
+    must(await c.rpc('save_study_set', { p: { ...p, status: deleted ? 'published' : p.status } }));
+    if (deleted) must(await c.from('study_sets').update({ status: 'deleted' }).eq('id', set.id));
+    mark((x) => ({ sets: { ...x.sets, [set.id]: m } }));
+  }
+  for (const id of plan.purge) {
+    must(await c.from('study_sets').update({ status: 'deleted' }).eq('id', id));
+    must(await c.from('study_sets').delete().eq('id', id));
+    mark((x) => ({ sets: Object.fromEntries(Object.entries(x.sets).filter(([k]) => k !== id)) }));
+  }
+
+  // 3. kartalar bo'yicha natija (faqat bazada bor kartalar)
+  const synced = getState().sets.filter((x) => getState().synced.sets[x.id]);
+  const cardIds = new Set(synced.flatMap((x) => x.cards.map((k) => k.id)));
+  const progress = must(await c.from('user_card_progress').select('card_id,box,next_review,right_count,wrong_count,streak,starred'));
+  update((s) => mergeProgress(s, progress.filter((r: { card_id: string }) => cardIds.has(r.card_id))));
+  const rows = progressRows(getState(), cardIds).filter((r) => getState().synced.cards[r.card_id] !== rowMark(r));
+  for (let i = 0; i < rows.length; i += 500) {
+    const part = rows.slice(i, i + 500);
+    must(await c.from('user_card_progress').upsert(part.map((r) => ({ ...r, user_id: me })), { onConflict: 'user_id,card_id' }));
+    mark((m) => ({ cards: { ...m.cards, ...Object.fromEntries(part.map((r) => [r.card_id, rowMark(r)])) } }));
+  }
+
+  // 4. shaxsiy belgilar va yorliqlar
+  const setIds = new Set(synced.map((x) => x.id));
+  const userSets = must(await c.from('user_sets').select('set_id,folder_id,favorite,study_count,last_opened_at'));
+  update((s) => mergeUserSets(s, userSets.filter((r: { set_id: string }) => setIds.has(r.set_id))));
+  const marks = userSetRows(getState(), setIds).filter((r) => getState().synced.marks[r.set_id] !== userSetMark(r));
+  if (marks.length) {
+    must(await c.from('user_sets').upsert(marks.map((r) => ({ ...r, user_id: me })), { onConflict: 'user_id,set_id' }));
+    mark((m) => ({ marks: { ...m.marks, ...Object.fromEntries(marks.map((r) => [r.set_id, userSetMark(r)])) } }));
+  }
+  for (const f of getState().folders.filter((x) => getState().synced.folders[x.id])) {
+    const list = (getState().shortcuts[f.id] ?? []).filter((id) => setIds.has(id));
+    if ((getState().synced.shortcuts[f.id] ?? hash([])) === hash(list)) {
+      if (!list.length) {
+        const there = must(await c.from('folder_shortcuts').select('set_id').eq('folder_id', f.id));
+        const add = there.map((r: { set_id: string }) => r.set_id).filter((id: string) => setIds.has(id));
+        if (add.length) {
+          update((s) => ({ shortcuts: { ...s.shortcuts, [f.id]: add } }));
+          mark((m) => ({ shortcuts: { ...m.shortcuts, [f.id]: hash(add) } }));
+        }
+      }
+      continue;
+    }
+    must(await c.from('folder_shortcuts').delete().eq('folder_id', f.id));
+    if (list.length) must(await c.from('folder_shortcuts').insert(list.map((set_id) => ({ folder_id: f.id, set_id }))));
+    mark((m) => ({ shortcuts: { ...m.shortcuts, [f.id]: hash(list) } }));
+  }
+
+  // 5. test va Match natijalari (server tekshiradi; takror yuborish xavfsiz)
+  const st = getState();
+  const done = new Set(st.synced.attempts);
+  const pending = [
+    ...st.tests.map((t) => ({ id: t.id, set: t.setId, mode: 'test', score: t.score, max: t.total, right: t.right ?? 0, wrong: t.wrong ?? 0, ms: t.ms ?? 0, pairs: null as number | null, at: t.at })),
+    ...st.matches.map((m) => ({ id: m.id, set: m.setId, mode: 'match', score: m.pairs ?? 6, max: m.pairs ?? 6, right: m.pairs ?? 6, wrong: 0, ms: Math.round(m.ms), pairs: m.pairs ?? 6, at: m.at })),
+  ].filter((a) => !done.has(a.id) && isUuid(a.id) && setIds.has(a.set));
+  for (const a of pending.slice(0, 25)) {
+    const r = await c.rpc('submit_attempt', {
+      p_id: a.id, p_set: a.set, p_mode: a.mode, p_score: a.score, p_max_score: a.max, p_correct: a.right, p_wrong: a.wrong,
+      p_duration_ms: a.ms, p_pairs: a.pairs, p_completed_at: new Date(a.at).toISOString(),
+    });
+    // juda eski yoki noto'g'ri natija qayta yuborilmaydi
+    if (r.error && r.error.code !== '22023') {
+      if (r.error.code === '54000') break;
+      throw r.error;
+    }
+    mark((m) => ({ attempts: [...m.attempts, a.id].slice(-600) }));
+  }
+}
+
+/** Bazada hali yo'q o'zgarishlar bormi */
+export const pendingSets = (s: AppState) => {
+  const p = planSets(s);
+  return p.save.length + p.purge.length;
+};
 
 export async function initCloud() {
   if (!cloudEnabled) return;
-  hooks.flush = () => void flush();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // har qanday o'zgarishdan 3 soniya keyin yuboriladi
+  let last = getState();
+  const later = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => void sync(), 3000);
+  };
+  subscribeStore(() => {
+    const s = getState();
+    const changed = s.sets !== last.sets || s.trash !== last.trash || s.folders !== last.folders || s.progress !== last.progress ||
+      s.starred !== last.starred || s.favorites !== last.favorites || s.shortcuts !== last.shortcuts || s.tests !== last.tests || s.matches !== last.matches;
+    last = s;
+    if (changed && !running && !s.profile.guest) later();
+  });
+  hooks.flush = () => later();
   try {
     const c = await sb();
-    const { data } = await c.auth.getSession();
-    if (data.session) await onSession(data.session);
     c.auth.onAuthStateChange((ev: string, sess: any) => {
-      if (ev === 'SIGNED_IN' && sess && getState().profile.guest) void onSession(sess);
+      // Supabase hodisasi ichida to'g'ridan-to'g'ri so'rov yuborib bo'lmaydi
+      if (sess && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) setTimeout(() => void onSession(sess).then(() => sync()), 0);
     });
-    window.addEventListener('online', () => void flush());
-    void flush();
+    window.addEventListener('online', () => void sync());
   } catch (e) {
     console.warn('cloud init failed', e);
   }
 }
 
-// ---------- pull ----------
-const ms = (v: string | null | undefined) => (v ? new Date(v).getTime() : 0);
-
-export async function pull() {
-  const c = await sb();
-  const me = getState().profile;
-  if (me.guest) return;
-  const [sets, folders, prog, tests, matches, streak] = await Promise.all([
-    c.from('sets').select('*, cards(*), profiles(display_name)').eq('owner_id', me.id),
-    c.from('folders').select('*').eq('user_id', me.id),
-    c.from('card_progress').select('*').eq('user_id', me.id),
-    c.from('test_results').select('*').eq('user_id', me.id).order('taken_at', { ascending: false }).limit(100),
-    c.from('match_scores').select('*').eq('user_id', me.id).order('created_at', { ascending: false }).limit(100),
-    c.from('streaks').select('*').eq('user_id', me.id).maybeSingle(),
-  ]);
-  if (sets.error) throw sets.error;
-
-  const cloudSets: StudySet[] = (sets.data ?? []).map((r: any) => ({
-    id: r.id,
-    ownerId: r.owner_id,
-    ownerName: r.profiles?.display_name ?? me.name,
-    title: r.title,
-    description: r.description ?? '',
-    isPublic: !!r.is_public,
-    folderId: r.folder_id ?? null,
-    termLang: r.term_lang ?? 'en-US',
-    cards: [...(r.cards ?? [])]
-      .sort((a: any, b: any) => (a.position ?? 0) - (b.position ?? 0))
-      .map((k: any) => ({ id: k.id, term: k.term, def: k.definition, image: k.image_url ?? undefined })),
-    createdAt: ms(r.created_at),
-    updatedAt: ms(r.updated_at),
-    lastOpened: 0,
-    lastTest: null,
-  }));
-
-  update((s) => {
-    const byId = new Map(s.sets.map((x) => [x.id, x]));
-    const merged = [...s.sets];
-    for (const cs of cloudSets) {
-      const local = byId.get(cs.id);
-      if (!local) merged.push(cs);
-      else if (cs.updatedAt > local.updatedAt) {
-        const i = merged.findIndex((x) => x.id === cs.id);
-        merged[i] = { ...cs, lastOpened: local.lastOpened, lastTest: local.lastTest };
-      }
-    }
-    const progress = { ...s.progress };
-    for (const p of prog.data ?? []) {
-      const loc = progress[p.card_id];
-      const next = ms(p.next_review);
-      if (!loc || next > loc.next) progress[p.card_id] = { box: p.box, next, right: p.correct_count, wrong: p.wrong_count };
-    }
-    const knownTests = new Set(s.tests.map((t) => t.id));
-    const tests2 = [
-      ...s.tests,
-      ...(tests.data ?? [])
-        .filter((t: any) => !knownTests.has(t.id))
-        .map((t: any) => ({ id: t.id as string, setId: t.set_id as string, score: t.score as number, total: t.total as number, at: ms(t.taken_at) })),
-    ].sort((a, b) => b.at - a.at);
-    const folderIds = new Set(s.folders.map((f) => f.id));
-    const folders2 = [...s.folders, ...(folders.data ?? []).filter((f: any) => !folderIds.has(f.id)).map((f: any) => ({ id: f.id, name: f.name }))];
-    const mk = new Set(s.matches.map((m) => m.id));
-    const matches2: MatchScore[] = [
-      ...s.matches,
-      ...(matches.data ?? []).filter((m: any) => !mk.has(m.id)).map((m: any) => ({ id: m.id, setId: m.set_id, ms: m.time_ms, at: ms(m.created_at), name: me.name })),
-    ];
-    const st = streak.data;
-    const streak2 = st && st.last_study_date > s.streak.last ? { last: st.last_study_date as string, count: st.count as number } : s.streak;
-    return { sets: merged, progress, folders: folders2, matches: matches2, tests: tests2, streak: streak2, lastSync: Date.now() };
-  });
-
-  // push anything that exists only locally
-  const cloudIds = new Set(cloudSets.map((x) => x.id));
-  getState().sets.filter((x) => x.ownerId === me.id && !cloudIds.has(x.id)).forEach((x) => enqueue({ t: 'upsertSet', id: x.id }));
-}
-
-// ---------- push (offline queue) ----------
-let flushing = false;
-export async function flush() {
-  if (!cloudEnabled || flushing) return;
-  const me = getState().profile;
-  if (me.guest || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
-  flushing = true;
-  try {
-    const c = await sb();
-    while (getState().queue.length) {
-      const op = getState().queue[0];
-      try {
-        await run(c, op, me.id);
-        shiftQueue();
-      } catch (e) {
-        console.warn('sync failed', op, e);
-        if ((op.tries ?? 0) >= 4) shiftQueue();
-        else {
-          bumpFirst();
-          break;
-        }
-      }
-    }
-    update(() => ({ lastSync: Date.now() }));
-  } catch (e) {
-    console.warn('flush aborted', e);
-  } finally {
-    flushing = false;
-  }
-}
-
-async function run(c: any, op: Op, uid: string) {
-  const s = getState();
-  const must = (r: any) => {
-    if (r.error) throw r.error;
-    return r;
-  };
-  switch (op.t) {
-    case 'folder': {
-      const f = s.folders.find((x) => x.id === op.id);
-      if (f) must(await c.from('folders').upsert({ id: f.id, user_id: uid, name: f.name }));
-      break;
-    }
-    case 'deleteFolder':
-      must(await c.from('folders').delete().eq('id', op.id));
-      break;
-    case 'upsertSet': {
-      const set = s.sets.find((x) => x.id === op.id);
-      if (!set || set.ownerId !== uid) break; // saved copies of other people's sets stay local
-      if (set.folderId) {
-        const f = s.folders.find((x) => x.id === set.folderId);
-        if (f) must(await c.from('folders').upsert({ id: f.id, user_id: uid, name: f.name }));
-      }
-      must(
-        await c.from('sets').upsert({
-          id: set.id,
-          owner_id: uid,
-          title: set.title,
-          description: set.description,
-          is_public: set.isPublic,
-          folder_id: set.folderId,
-          term_lang: set.termLang,
-          created_at: iso(set.createdAt),
-          updated_at: iso(set.updatedAt),
-        })
-      );
-      if (set.cards.length) {
-        must(
-          await c.from('cards').upsert(
-            set.cards.map((k, i) => ({ id: k.id, set_id: set.id, term: k.term, definition: k.def, image_url: k.image ?? null, position: i }))
-          )
-        );
-        must(await c.from('cards').delete().eq('set_id', set.id).not('id', 'in', `(${set.cards.map((k) => k.id).join(',')})`));
-      } else must(await c.from('cards').delete().eq('set_id', set.id));
-      break;
-    }
-    case 'deleteSet':
-      must(await c.from('sets').delete().eq('id', op.id));
-      break;
-    case 'progress': {
-      const rows = op.ids
-        .filter((id) => s.progress[id])
-        .map((id) => {
-          const p = s.progress[id];
-          return { user_id: uid, card_id: id, box: p.box, next_review: iso(p.next), correct_count: p.right, wrong_count: p.wrong };
-        });
-      if (rows.length) must(await c.from('card_progress').upsert(rows, { onConflict: 'user_id,card_id' }));
-      break;
-    }
-    case 'test': {
-      const t = s.tests.find((x) => x.id === op.id);
-      if (t) must(await c.from('test_results').upsert({ id: t.id, user_id: uid, set_id: t.setId, score: t.score, total: t.total, taken_at: iso(t.at) }));
-      break;
-    }
-    case 'match': {
-      const m = s.matches.find((x) => x.id === op.id);
-      if (m) must(await c.from('match_scores').upsert({ id: m.id, user_id: uid, set_id: m.setId, time_ms: Math.round(m.ms), created_at: iso(m.at) }));
-      break;
-    }
-    case 'streak':
-      must(await c.from('streaks').upsert({ user_id: uid, last_study_date: s.streak.last, count: s.streak.count }));
-      break;
-  }
-}
-
-// ---------- public sets + leaderboard ----------
+// ---------- ommaviy to'plamlar ----------
 export async function searchPublic(q: string): Promise<StudySet[]> {
   const term = q.trim().toLowerCase();
   if (!cloudEnabled) return communitySets().filter((x) => !term || x.title.toLowerCase().includes(term) || x.ownerName.toLowerCase().includes(term));
   const c = await sb();
-  let query = c.from('sets').select('*, cards(*), profiles(display_name)').eq('is_public', true).limit(30);
+  let query = c.from('study_sets').select('*, flashcards(*)').eq('visibility', 'public').eq('status', 'published').order('published_at', { ascending: false }).limit(30);
   if (term) query = query.ilike('title', `%${term.replace(/[%_]/g, '')}%`);
-  const { data, error } = await query;
-  if (error) throw error;
-  return (data ?? []).map((r: any) => ({
-    id: r.id,
-    ownerId: r.owner_id,
-    ownerName: r.profiles?.display_name ?? 'User',
-    title: r.title,
-    description: r.description ?? '',
-    isPublic: true,
-    folderId: null,
-    termLang: r.term_lang ?? 'en-US',
-    cards: [...(r.cards ?? [])]
-      .sort((a: any, b: any) => (a.position ?? 0) - (b.position ?? 0))
-      .map((k: any) => ({ id: k.id, term: k.term, def: k.definition, image: k.image_url ?? undefined })),
-    createdAt: ms(r.created_at),
-    updatedAt: ms(r.updated_at),
-    lastOpened: 0,
-    lastTest: null,
-    external: true,
-  }));
+  const data: RemoteSet[] = must(await query);
+  const owners = [...new Set(data.map((r) => r.owner_id).filter(Boolean))];
+  const creators = owners.length ? must(await c.from('creators').select('id,username').in('id', owners)) : [];
+  const names = new Map<string, string>(creators.map((x: { id: string; username: string }) => [x.id, x.username]));
+  return data
+    .filter((r) => r.owner_id !== getState().profile.id)
+    .map((r) => ({ ...fromRemote(r, '@' + (names.get(r.owner_id) ?? 'user')), external: true, isPublic: true }));
 }
 
 export interface LeaderRow {
@@ -307,21 +338,14 @@ export interface LeaderRow {
   ms: number;
   pairs?: number;
 }
+/** Umumiy reyting keyingi versiyada; hozir shu qurilmadagi natijalar */
 export async function leaderboard(setId: string): Promise<{ rows: LeaderRow[]; global: boolean }> {
-  const local = getState()
+  const rows = getState()
     .matches.filter((m) => m.setId === setId)
     .sort((a, b) => a.ms - b.ms)
     .slice(0, 10)
     .map((m) => ({ name: m.name, ms: m.ms, pairs: m.pairs ?? 6 }));
-  if (!cloudEnabled || getState().profile.guest) return { rows: local, global: false };
-  try {
-    const c = await sb();
-    const { data, error } = await c.from('match_scores').select('time_ms, profiles(display_name)').eq('set_id', setId).order('time_ms', { ascending: true }).limit(10);
-    if (error) throw error;
-    return { rows: (data ?? []).map((r: any) => ({ name: r.profiles?.display_name ?? 'User', ms: r.time_ms })), global: true };
-  } catch {
-    return { rows: local, global: false };
-  }
+  return { rows, global: false };
 }
 
-export { GUEST };
+export { emptyMarks, setMark };

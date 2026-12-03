@@ -61,6 +61,9 @@ export interface TestResult {
   score: number;
   total: number;
   at: number;
+  right?: number;
+  wrong?: number;
+  ms?: number;
 }
 
 export interface MatchScore {
@@ -116,7 +119,20 @@ export interface Prefs {
   learnRetry: boolean;
 }
 
+/** Oxirgi sinxronlangan holat izlari */
+export interface SyncMarks {
+  sets: Record<string, string>;
+  folders: Record<string, string>;
+  cards: Record<string, string>;
+  marks: Record<string, string>;
+  shortcuts: Record<string, string>;
+  attempts: string[];
+}
+
 export interface AppState {
+  synced: SyncMarks;
+  /** oxirgi sinxron xatosi (tarjima kaliti), bo'sh = hammasi joyida */
+  syncError: string;
   profile: Profile;
   prefs: Prefs;
   lang: Lang;
