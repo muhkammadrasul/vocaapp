@@ -118,7 +118,7 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
             {mode === 'up' && (
               <>
                 <input className="inp" required placeholder={t('Full name')} aria-label={t('Full name')} value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" maxLength={120} />
-                <input className="inp" required placeholder={t('Username')} aria-label={t('Username')} value={username} onChange={(e) => setUsername(e.target.value.toLowerCase())} autoComplete="username" autoCapitalize="off" maxLength={30} />
+                <input className="inp" required placeholder={t('Username')} aria-label={t('Username')} value={username} onChange={(e) => setUsername(e.target.value.toLowerCase())} name="nickname" autoComplete="nickname" autoCapitalize="off" maxLength={30} />
               </>
             )}
             {!(mode === 'reset' && signedIn) && (
