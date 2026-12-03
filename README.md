@@ -17,13 +17,13 @@ npm run typecheck && npm run lint && npm test
 
 - **Home**: "Jump back in" carousel, recents, daily streak with time left, "cards due for review" banner
 - **Sets**: 3D flip preview, progress rings (Not studied / Still learning / Know), starred terms, test history, match leaderboard
-- **Create / Edit**: title, description, term/definition rows with an optional example sentence, reorder, delete, image per card, bulk import (paste `term - definition` lines; a third tab-separated column is the example), public/private, folders, speech language
+- **Create / Edit**: title, description, rows with optional example sentence and image, reorder, bulk paste and CSV / Excel import, cover, languages, level, category, tags, public/private, drafts, restored unsaved changes, duplicate warning, restore removed cards
 - **Flashcards**: 3D flip, drag-to-swipe, counters and percentage, star, undo, autoplay; missed cards repeat once at the end; front side, shuffle, example sentence and audio speed (0.5x–1.5x) are global preferences. Audio for English sets only. Keyboard: arrows and space
 - **Learn**: rounds of 10 words, both directions, 70% multiple choice / 30% typing; a word is mastered after 3 correct answers in a row and comes back for review after 3, 7, 21 days. Hints: audio and first letter
 - **Test**: any number of questions; multiple choice, true/false, written, fill in the blank, matching; direction and time limit; 1/2/3 points by type; review, retake all or mistakes only
 - **Match**: 4, 6 or 9 pairs depending on screen height, 15 s per pair, wrong tries counted, sound effects, best-time leaderboard
 - Blast and Blocks are hidden until replaced by original VocaApp games
-- **Library**: my sets, folders, saved public sets; **Search** for public sets
+- **Library**: my sets, recent, favorites and starred words, folders with shortcuts and automatic level/category groups, saved public sets; search and sort; difficult words; archive; recently deleted (30 days); **Search** for public sets
 - **Profile**: name, avatar colour, stats, language (O'zbekcha / English), backup export, install as app (PWA)
 - Offline: service worker caches the app; all data lives in `localStorage`; sync changes are queued while offline
 

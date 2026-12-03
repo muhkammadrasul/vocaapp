@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { getState, recordLearn, say, setPrefs, useStore } from '../lib/store';
+import { getState, recordLearn, say, setPrefs, useStore, recordStudy } from '../lib/store';
 import { back, toSet } from '../lib/router';
 import { useT } from '../lib/i18n';
-import { useSet } from '../lib/hooks';
+import { useStudySet } from '../lib/hooks';
 import { answerOf, canSpeak, Dir, isAnswerCorrect, mcOptions, promptOf } from '../lib/study';
 import { isMastered, LearnType, MASTERY, nextQueue, pickRound, typeBag } from '../lib/learn';
 import type { Card } from '../types';
@@ -17,7 +17,8 @@ function drawQuestion(): { type: LearnType; dir: Dir } {
 
 export default function Learn({ id }: { id: string }) {
   const t = useT();
-  const set = useSet(id);
+  const set = useStudySet(id);
+  useEffect(() => recordStudy(id), [id]);
   const prefs = useStore((s) => s.prefs);
   const progress = useStore((s) => s.progress);
   const [run, setRun] = useState(0);
@@ -27,8 +28,8 @@ export default function Learn({ id }: { id: string }) {
   // Davra bir marta tuziladi: 10 tagacha so'z, har biri o'zlashtirilguncha so'raladi
   const session = useMemo(() => {
     const s = getState();
-    const found = s.sets.find((x) => x.id === id);
-    return found ? pickRound(found.cards, s.progress, { random: s.prefs.learnShuffle, practice }) : [];
+    // yig'ma to'plamda (qiyin so'zlar) hammasi so'raladi
+    return set ? pickRound(set.cards, s.progress, { random: s.prefs.learnShuffle, practice }) : [];
   }, [id, run, practice]);
 
   const [queue, setQueue] = useState<string[]>(session);

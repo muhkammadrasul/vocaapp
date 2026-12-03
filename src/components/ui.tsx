@@ -68,6 +68,15 @@ export const CardsGlyph = () => (
   </svg>
 );
 
+/** To'plam kvadrati: muqova bo'lsa rasm, aks holda kartalar belgisi */
+export function SetThumb({ cover, cls = 'h-[68px] w-[68px] rounded-2xl' }: { cover?: string; cls?: string }) {
+  return (
+    <span className={`grid shrink-0 place-items-center overflow-hidden bg-s2 ${cls}`}>
+      {cover ? <img src={cover} alt="" className="h-full w-full object-cover" /> : <CardsGlyph />}
+    </span>
+  );
+}
+
 const MODE: Record<string, string> = {
   flash: '<rect x="3" y="5" width="24" height="18" rx="5" fill="#4255ff"/><rect x="11" y="15" width="24" height="18" rx="5" fill="#5ad4ff"/>',
   learn: '<path d="M19 5a14 14 0 1 0 14 14" stroke="#4255ff" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="31" cy="9" r="3" fill="#5ad4ff"/><circle cx="34" cy="19" r="2" fill="#5ad4ff"/>',
@@ -224,12 +233,13 @@ interface DialogReq {
   msg: string;
   ok: string;
   danger?: boolean;
+  cancel?: string;
   input?: { placeholder?: string; value?: string };
   resolve: (v: string | boolean | null) => void;
 }
 let dialogL: Listener<DialogReq> | null = null;
-export const confirmDialog = (msg: string, ok = 'OK', danger = false) =>
-  new Promise<boolean>((resolve) => (dialogL ? dialogL({ msg, ok, danger, resolve: (v) => resolve(v === true) }) : resolve(false)));
+export const confirmDialog = (msg: string, ok = 'OK', danger = false, cancel?: string) =>
+  new Promise<boolean>((resolve) => (dialogL ? dialogL({ msg, ok, danger, cancel, resolve: (v) => resolve(v === true) }) : resolve(false)));
 export const promptDialog = (msg: string, placeholder = '', value = '') =>
   new Promise<string | null>((resolve) =>
     dialogL ? dialogL({ msg, ok: 'OK', input: { placeholder, value }, resolve: (v) => resolve(typeof v === 'string' ? v : null) }) : resolve(null)
@@ -269,7 +279,7 @@ export function DialogHost() {
         )}
         <div className="flex gap-3">
           <button className="btn-sec !py-3" onClick={() => close(req.input ? null : false)}>
-            {t('Cancel')}
+            {req.cancel ?? t('Cancel')}
           </button>
           <button className={`btn !py-3 ${req.danger ? '!bg-bad' : ''}`} onClick={() => close(req.input ? val.trim() : true)}>
             {req.ok === 'OK' ? t('OK') : req.ok}

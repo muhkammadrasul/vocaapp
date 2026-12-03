@@ -25,6 +25,25 @@ export interface StudySet {
   lastTest: number | null;
   /** a public set saved from someone else */
   external?: boolean;
+  /** muqova rasmi (kichraytirilgan data URL) */
+  cover?: string;
+  /** tarjima tili, masalan uz-UZ */
+  defLang?: string;
+  level?: string;
+  category?: string;
+  tags?: string[];
+  /** yo'q bo'lsa — nashr qilingan */
+  status?: 'draft' | 'published' | 'archived';
+  /** ommaviy to'plamdan nusxa olishga ruxsat (yo'q bo'lsa — ruxsat) */
+  allowCopy?: boolean;
+  /** muharrirda o'chirilgan kartalar, 30 kun tiklash mumkin */
+  removed?: (Card & { removedAt: number })[];
+}
+
+export interface TrashItem {
+  set: StudySet;
+  deletedAt: number;
+  starred?: string[];
 }
 
 export interface Progress {
@@ -112,4 +131,13 @@ export interface AppState {
   streak: Streak;
   queue: Op[];
   lastSync: number;
+  /** sevimli to'plamlar */
+  favorites: string[];
+  /** to'plam necha marta o'rganilgan */
+  studies: Record<string, number>;
+  /** papka -> yorliq qilingan to'plamlar */
+  shortcuts: Record<string, string[]>;
+  trash: TrashItem[];
+  /** muharrirdagi saqlanmagan o'zgarishlar ('new' yoki to'plam id) */
+  drafts: Record<string, StudySet>;
 }
