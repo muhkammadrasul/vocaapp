@@ -382,4 +382,7 @@ export const UZ: Record<string, string> = {
   "Sync failed": "Sinxronlash bo‘lmadi",
   "Retry sync": "Qayta urinish",
   "Some changes are not synced and will be lost. Sign out anyway?": "Ba’zi o‘zgarishlar yuborilmagan va yo‘qoladi. Baribir chiqilsinmi?",
+  "You are signed in as {email}": "{email} bilan kirdingiz",
+  "Go to home": "Bosh sahifaga o‘tish",
+  "Open profile": "Profilni ochish",
 };

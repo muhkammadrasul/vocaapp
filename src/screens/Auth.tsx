@@ -2,12 +2,14 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { authMessage, cloudEnabled, hasSession, passwordOk, sendReset, setPassword, signIn, signUp, verifyResetCode } from '../lib/cloud';
 import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
+import { useStore } from '../lib/store';
 import { PageHeader, SwitchRow, toast } from '../components/ui';
 
 type Mode = 'in' | 'up' | 'forgot' | 'reset';
 
 export default function Auth({ start }: { start: 'signin' | 'reset' }) {
   const t = useT();
+  const me = useStore((s) => s.profile);
   const [mode, setMode] = useState<Mode>(start === 'reset' ? 'reset' : 'in');
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
@@ -90,6 +92,17 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
             <b className="mb-1 block text-[18px] text-white">{t('Cloud sync is off')}</b>
             {t('Accounts and sync need a Supabase project. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to your .env and rebuild. Until then everything is saved in this browser.')}
           </div>
+        ) : !me.guest && (mode === 'in' || mode === 'up') ? (
+          // tasdiqlash havolasidan kelganda ham shu holat: shakl o'rniga natija
+          <div className="space-y-3 rounded-3xl bg-s2 p-5" role="status">
+            <p className="break-words text-[18px] leading-snug">{t('You are signed in as {email}', { email: me.email })}</p>
+            <button className="btn" onClick={() => nav('home')}>
+              {t('Go to home')}
+            </button>
+            <button className="btn-sec" onClick={() => nav('profile')}>
+              {t('Open profile')}
+            </button>
+          </div>
         ) : sent && mode !== 'reset' ? (
           <div className="space-y-3 rounded-3xl bg-s2 p-5" role="status">
             <p className="text-[18px] leading-snug">
@@ -154,11 +167,13 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
             )}
           </form>
         )}
-        <p className="pt-5 text-center">
-          <button type="button" className="text-[15px] text-mute" onClick={() => nav('home')}>
-            {t('Continue without an account')}
-          </button>
-        </p>
+        {me.guest && (
+          <p className="pt-5 text-center">
+            <button type="button" className="text-[15px] text-mute" onClick={() => nav('home')}>
+              {t('Continue without an account')}
+            </button>
+          </p>
+        )}
       </div>
     </section>
   );
