@@ -14,7 +14,8 @@ Har bosqich oxirida: tip tekshiruvi, lint, build, testlar, hisobot va tasdiq.
 - [x] **3. Supabase sxemasi, RLS, migratsiyalar** — bajarildi (2026-12-04), tasdiq kutilmoqda. Batafsil: `docs/DATABASE.md`
   - Qabul sharti bajarildi: begona va mehmon shaxsiy to'plamni o'qiy ham, o'zgartira ham olmasligi testda isbotlangan.
   - 21 baza testi; 7 ta qoida ataylab buzib ko'rilganda testlar hammasini tutdi.
-  - Sinalmagan: haqiqiy Supabase loyihasi (hali ochilmagan); testlar Supabase muhitining soddalashtirilgan nusxasida.
+  - 2026-12-04: uchala migratsiya haqiqiy `vocaapp` Supabase loyihasiga qo‘yildi (15 jadval, 30 qoida, 2 ombor, 8 ombor qoidasi).
+  - Sinalmagan: haqiqiy loyihada ruxsatlarning amalda ishlashi (4-bosqichda sinaladi).
 - [ ] **4. Hisoblar va profil** (email tasdiqlash, Google, parol tiklash, sozlamalar)
 - [x] **5. To'plamlar, papkalar, Library, "Qiyin so'zlar"** — tasdiqlangan
   - 20 unit test, 39 brauzer yo'li, build o'tdi; lint 0 xato, 72 ogohlantirish.
