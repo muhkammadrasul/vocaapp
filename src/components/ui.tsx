@@ -13,6 +13,8 @@ const P = {
   starF: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" fill="currentColor"/>',
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
   play: '<path d="M7 4v16l13-8z" fill="currentColor"/>',
+  spkOff: '<path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><path d="m16 9 6 6M22 9l-6 6"/>',
+  restart: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/>',
   pause: '<path d="M7 4h3.5v16H7zM13.5 4H17v16h-3.5z" fill="currentColor"/>',
   bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>',
   bookmarkF: '<path d="M6 3h12v18l-6-4-6 4z" fill="currentColor"/>',
@@ -153,6 +155,34 @@ export function Empty({ icon, title, sub, action }: { icon?: ReactNode; title: s
       <div className="text-[20px] font-semibold">{title}</div>
       {sub && <p className="mt-1.5 text-[16px] text-mute">{sub}</p>}
       {action && <div className="mt-6">{action}</div>}
+    </div>
+  );
+}
+
+/** Sozlama qatori: matn va o'chirib-yoqgich */
+export function SwitchRow({ label, on, onChange, cls = 'py-3.5' }: { label: string; on: boolean; onChange: (v: boolean) => void; cls?: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className={`flex w-full items-center justify-between gap-3 text-left text-[19px] ${cls}`}>
+      {label}
+      <span className={`relative h-8 w-14 shrink-0 rounded-full transition ${on ? 'bg-ok' : 'bg-s3'}`}>
+        <i className={`absolute top-1 h-6 w-6 rounded-full bg-white transition-all ${on ? 'left-7' : 'left-1'}`} />
+      </span>
+    </button>
+  );
+}
+
+/** Pastdan chiqadigan sozlamalar oynasi */
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const t = useT();
+  return (
+    <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/55" onClick={onClose}>
+      <div className="max-h-[85dvh] w-full max-w-[560px] overflow-y-auto rounded-t-[28px] bg-s1 p-5 pb-8" style={{ animation: 'sheetIn .22s ease' }} onClick={(e) => e.stopPropagation()}>
+        <h3 className="mb-3 text-[22px] font-bold">{title}</h3>
+        {children}
+        <button className="btn mt-3" onClick={onClose}>
+          {t('Done')}
+        </button>
+      </div>
     </div>
   );
 }

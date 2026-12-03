@@ -1,10 +1,24 @@
 import { useSyncExternalStore } from 'react';
-import type { AppState, Folder, Lang, MatchScore, Op, Profile, StudySet, TestResult, Streak } from '../types';
+import type { AppState, Folder, Lang, MatchScore, Op, Prefs, Profile, StudySet, TestResult, Streak } from '../types';
 import { seedSets } from './seed';
-import { applyAnswer, uid } from './study';
+import { learnAnswer } from './learn';
+import { applyAnswer, speak, uid } from './study';
 
 const KEY = 'studycards-v1';
 export const COLORS = ['#4255ff', '#18ae79', '#ff8a3d', '#a64cff', '#ff5d8f', '#19b5d6'];
+
+export const DEFAULT_PREFS: Prefs = {
+  defFirst: false,
+  shuffle: true,
+  autoSpeak: false,
+  showExample: false,
+  speed: 1,
+  sound: true,
+  learnShuffle: true,
+  learnAudio: true,
+  learnProgress: true,
+  learnRetry: true,
+};
 
 export const GUEST: Profile = { id: 'guest', name: 'Guest', email: '', color: COLORS[0], guest: true };
 
@@ -17,6 +31,7 @@ function initial(lang?: Lang): AppState {
   }
   return {
     profile: GUEST,
+    prefs: { ...DEFAULT_PREFS },
     lang: lang ?? l,
     sets: seedSets(),
     folders: [],
@@ -36,7 +51,10 @@ function load(): AppState {
   if (typeof window === 'undefined') return initial(); // sahifa serverda tayyorlanayotganda
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...initial(), ...JSON.parse(raw) };
+    if (raw) {
+      const saved = JSON.parse(raw);
+      return { ...initial(), ...saved, prefs: { ...DEFAULT_PREFS, ...saved.prefs } };
+    }
   } catch {
     /* ignore corrupt/blocked storage */
   }
@@ -212,6 +230,22 @@ export function recordAnswer(cardId: string, ok: boolean) {
   enqueue({ t: 'progress', ids: [cardId] });
 }
 
+/** Learn: qo'shimcha ravishda ketma-ket to'g'ri javoblar sanaladi */
+export function recordLearn(cardId: string, ok: boolean): number {
+  const next = learnAnswer(state.progress[cardId], ok);
+  update((s) => ({ progress: { ...s.progress, [cardId]: next } }));
+  touchStreak();
+  enqueue({ t: 'progress', ids: [cardId] });
+  return next.streak ?? 0;
+}
+
+export function setPrefs(p: Partial<Prefs>) {
+  update((s) => ({ prefs: { ...s.prefs, ...p } }));
+}
+
+/** Inglizcha talaffuz, foydalanuvchi tanlagan tezlikda */
+export const say = (text: string, lang: string) => speak(text, lang, state.prefs.speed);
+
 /** Flashcards: "know" pushes a card up a box, "still learning" resets it. */
 export const markCard = recordAnswer;
 
@@ -232,8 +266,8 @@ export function saveTest(setId: string, score: number, total: number) {
   enqueue({ t: 'test', id: r.id });
 }
 
-export function saveMatch(setId: string, ms: number) {
-  const r: MatchScore = { id: uid(), setId, ms, at: Date.now(), name: state.profile.name };
+export function saveMatch(setId: string, ms: number, pairs: number) {
+  const r: MatchScore = { id: uid(), setId, ms, at: Date.now(), name: state.profile.name, pairs };
   update((s) => ({ matches: [r, ...s.matches].slice(0, 300) }));
   touchStreak();
   enqueue({ t: 'match', id: r.id });

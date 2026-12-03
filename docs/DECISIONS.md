@@ -17,6 +17,20 @@ Spetsifikatsiya: `docs/SPEC.txt` (PDF matni). Asl PDF skrinshotlarida shaxsiy ma
 11. Test javobi faqat oxirida ko'rsatiladi (PDF matni), "Instant feedback" tugmasi qo'shilmaydi.
 12. Matnli import Create ichida, 4-menyu Profile.
 
+## Foydalanuvchi tasdiqlagan (2026-12-04)
+13. PDF'dagi hamma narsa bosqichma-bosqich qo'shiladi; avval o'rganish rejimlari.
+14. Learn: 10 talik davralar, natija saqlanadi.
+15. Test bali savol turiga qarab: tanlash va to'g'ri/noto'g'ri 1, moslash 2, yozish va bo'sh joy 3.
+16. Har bir qism tayyor va tekshirilgach commit qilinadi (internetga yuborilmaydi).
+
+## PDF'da yozilmagan, o'zim tanlaganim (o'zgartirish mumkin)
+- Bo'sh joy savoli: misol gapda so'z yashiriladi; misol gap bo'lmasa tarjima va "w _ _ _ _ w".
+- Moslash juftlari tanlangan savol soniga kiradi.
+- Match: ekran balandligiga qarab 4, 6 yoki 9 juft; vaqt chegarasi har juftga 15 soniya.
+- Shaxsiy rekord bir xil juft soni ichida solishtiriladi.
+- Learn'da savol yo'nalishi tasodifiy; takrorlash kuni kelgan so'z davra boshida bir marta so'raladi.
+- Talaffuz tugmasi faqat inglizcha to'plamlarda (PDF: audio faqat ingliz tilida).
+
 ## Ishlash tartibi
 Hozirgi ekranlar qayta bezatilmaydi. Har bosqichdan oldin reja, noaniq narsalar bo'yicha tanlab yuboriladigan savollar
 (takliflar bilan), oxirida hisobot va tasdiq.

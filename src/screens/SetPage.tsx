@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { addFolder, deleteSet, duplicateSet, getState, moveToFolder, removeExternal, toggleStar, touchOpened, useStore } from '../lib/store';
+import { addFolder, deleteSet, duplicateSet, getState, moveToFolder, removeExternal, say, toggleStar, touchOpened, useStore } from '../lib/store';
 import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
 import { useSet, EMPTY } from '../lib/hooks';
-import { cardStatus, setCounts, speak } from '../lib/study';
+import { canSpeak, cardStatus, setCounts } from '../lib/study';
 import { ActionSheet, Avatar, confirmDialog, Empty, Icon, ModeIcon, PageHeader, promptDialog, Ring, toast, SheetItem } from '../components/ui';
 import Leaderboard from '../components/Leaderboard';
 
@@ -233,10 +233,13 @@ export default function SetPage({ id }: { id: string }) {
                   <div className="min-w-0 flex-1">
                     <div className="text-[19px] font-semibold">{c.term}</div>
                     <div className="text-[17px] text-mute">{c.def}</div>
+                    {c.example && <div className="mt-1 text-[14px] italic text-mute/80">{c.example}</div>}
                   </div>
-                  <button className="ib" aria-label={t('Listen')} onClick={() => speak(c.term, set.termLang)}>
-                    <Icon n="spk" s={22} />
-                  </button>
+                  {canSpeak(set.termLang) && (
+                    <button className="ib" aria-label={t('Listen')} onClick={() => say(c.term, set.termLang)}>
+                      <Icon n="spk" s={22} />
+                    </button>
+                  )}
                   <button className={`ib ${starred.includes(c.id) ? 'text-gold' : 'text-mute'}`} aria-label={t('Star')} aria-pressed={starred.includes(c.id)} onClick={() => toggleStar(id, c.id)}>
                     <Icon n={starred.includes(c.id) ? 'starF' : 'star'} s={22} />
                   </button>

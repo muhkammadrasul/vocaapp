@@ -2,8 +2,8 @@
 
 /**
  * Ilova navigatsiyasi. Ekranlar avvalgidek nav() / back() / useRoute() chaqiradi, ichida Next.js router ishlaydi.
- * Qo'shimcha ma'lumot (masalan, takrorlanadigan kartalar ro'yxati) manzilga yozilmaydi: xotirada va
- * sessionStorage'da turadi, shuning uchun internetsiz sahifa qayta yuklansa ham yo'qolmaydi.
+ * Qo'shimcha ma'lumot (masalan, takrorlanadigan kartalar ro'yxati) manzilga yozilmaydi, xotirada turadi.
+ * sessionStorage'ga faqat yo'lda yoziladi: internetsiz Next.js sahifani to'liq qayta yuklasa, ro'yxat yo'qolmaydi.
  */
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useSyncExternalStore } from 'react';
@@ -30,10 +30,11 @@ export const bindRouter = (r: AppRouter) => {
 const EXTRA = 'studycards-nav:';
 const extras = new Map<string, unknown>();
 
-function setExtra(href: string, extra: unknown) {
+/** `onTheWay`: boshqa manzilga ketilyapti (xuddi shu ekranda qolinsa, saqlashning keragi yo'q) */
+function setExtra(href: string, extra: unknown, onTheWay: boolean) {
   extras.set(href, extra);
   try {
-    if (extra === undefined) sessionStorage.removeItem(EXTRA + href);
+    if (extra === undefined || !onTheWay) sessionStorage.removeItem(EXTRA + href);
     else sessionStorage.setItem(EXTRA + href, JSON.stringify(extra));
   } catch {
     /* saqlab bo'lmasa, xotiradagi nusxa yetarli */
@@ -61,6 +62,12 @@ let pending: 'push' | 'replace' | null = null;
 
 /** Manzil o'zgargach chaqiriladi: ilova ichidagi tarixni brauzer tarixi bilan moslaydi */
 export function syncLocation(href: string) {
+  // yetib keldik: vaqtinchalik nusxa kerak emas, aks holda keyingi qayta yuklashda eski ro'yxat qaytardi
+  try {
+    sessionStorage.removeItem(EXTRA + href);
+  } catch {
+    /* saqlash o'chirilgan bo'lishi mumkin */
+  }
   if (!stack.length) stack = [href];
   else if (stack[stack.length - 1] !== href) {
     if (pending === 'replace') stack[stack.length - 1] = href;
@@ -83,8 +90,9 @@ const subscribe = (f: () => void) => {
 
 export function nav(name: string, id?: string, extra?: unknown, replace = false) {
   const href = hrefOf(name, id);
-  setExtra(href, extra);
-  if (href === location.pathname + location.search) {
+  const here = href === location.pathname + location.search;
+  setExtra(href, extra, !here);
+  if (here) {
     // xuddi shu ekran: manzil o'zgarmaydi, ekran boshidan yaratiladi
     restarts++;
     subs.forEach((f) => f());
