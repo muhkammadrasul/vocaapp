@@ -234,6 +234,26 @@ export default function Profile() {
             <div className="truncate text-[22px] font-bold">{me.guest && me.name === 'Guest' ? t('Guest') : me.name}</div>
             <div className="truncate text-[15px] text-mute">{me.guest ? t('Guest, data stays on this device') : me.email}</div>
           </div>
+          {!me.guest && (
+            <button
+              className="btn-sec"
+              onClick={async () => {
+                if (!(await confirmDialog(t('Sign out on all devices, including this one?'), t('Sign out'), true))) return;
+                try {
+                  if (!(await signOut(false, true))) {
+                    if (!(await confirmDialog(t('Some changes are not synced and will be lost. Sign out anyway?'), t('Sign out'), true))) return;
+                    await signOut(true, true);
+                  }
+                  toast(t('Signed out'));
+                  toHome();
+                } catch (e) {
+                  toast(t(authMessage(e)));
+                }
+              }}
+            >
+              {t('Sign out on all devices')}
+            </button>
+          )}
           {me.guest && <button
             className="ib bg-s3"
             aria-label={t('Edit name')}
