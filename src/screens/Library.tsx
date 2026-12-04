@@ -347,7 +347,7 @@ export function Search({ initial = '' }: { initial?: string }) {
 
   return (
     <section className="pb-32">
-      <PageHeader title={t('Find public sets')} onBack={() => back('library')} />
+      <PageHeader title={t('Search')} onBack={() => back('library')} />
       <div className="px-5 pb-3">
         <input autoFocus className="inp" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Search sets and words')} aria-label={t('Search')} />
       </div>
