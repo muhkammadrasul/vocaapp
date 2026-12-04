@@ -410,6 +410,11 @@ describe('Beginner to‘plamlar skripti', () => {
     assert.equal(await count(who, `select * from public.folders where name = 'Beginner Vocabulary'`), 1);
     assert.equal(await count(who, `select * from public.user_sets where folder_id is not null`), 10);
     assert.equal(await count(vali, `select * from public.study_sets where owner_id = $1`, [who]), 0);
+    assert.equal(await count(vali, 'select * from public.study_sets where owner_id = $1', [who]), 0);
+    await db.exec(readFileSync(new URL('supabase/setup/beginner-public.sql', root), 'utf8').replaceAll("EMAIL'", "beginner@example.com'"));
+    assert.equal(await count(null as any, 'select * from public.study_sets where owner_id = $1', [who]), 10);
+    assert.equal(await count(null as any, 'select c.* from public.flashcards c join public.study_sets s on s.id = c.set_id where s.owner_id = $1', [who]), 500);
+    assert.equal(await count(null as any, 'select * from public.creators where id = $1', [who]), 1);
     const dup = await root_(`select lower(term) as t from public.flashcards c join public.study_sets s on s.id = c.set_id where s.owner_id = $1 group by 1 having count(*) > 1`, [who]);
     console.log('to‘plamlar orasida takror so‘zlar:', dup.map((d) => d.t).join(', ') || 'yo‘q');
   });
