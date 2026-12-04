@@ -469,4 +469,7 @@ export const UZ: Record<string, string> = {
   "Copyright violation": "Mualliflik huquqi buzilgan",
   "Incorrect or misleading": "Noto‘g‘ri yoki chalg‘ituvchi",
   "Harassment or abuse": "Haqorat yoki tazyiq",
+  "Sign in again": "Qayta kirish",
+  "Your words on this device are kept.": "Shu qurilmadagi so‘zlaringiz saqlanib qoladi.",
+  "Your sign-in has expired. Sign in again.": "Kirish muddati tugagan. Qayta kiring.",
 };

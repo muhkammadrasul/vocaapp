@@ -24,6 +24,13 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
 
   const [google, setGoogle] = useState(false);
   const [askCode, setAskCode] = useState(false);
+  /** qurilmada hisob bor, lekin kirish muddati tugagan: ma'lumotni o'chirmasdan qayta kirish */
+  const [expired, setExpired] = useState(false);
+  useEffect(() => {
+    if (cloudEnabled && !me.guest) void hasSession().then((ok) => setExpired(!ok));
+    else setExpired(false);
+  }, [me.guest]);
+  const signedOut = me.guest || expired;
   const [otp, setOtp] = useState('');
   // Google yoki tasdiqlash havolasidan qaytganda ham kod so'raladi
   useEffect(() => {
@@ -64,6 +71,7 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
     if (mode === 'in')
       return run(async () => {
         if ((await signIn(mail, pw)).needsCode) return setAskCode(true);
+        setExpired(false);
         toast(t('Signed in'));
         toHome();
       });
@@ -94,7 +102,7 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
   };
 
   // hisobsiz odam ko'radigan birinchi sahifa
-  if (cloudEnabled && mode === 'welcome' && me.guest && !askCode)
+  if (cloudEnabled && mode === 'welcome' && signedOut && !askCode)
     return (
       <section className="flex min-h-[100dvh] flex-col px-4 pb-32">
         <div className="py-3">
@@ -191,7 +199,7 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
               {t('Cancel')}
             </button>
           </form>
-        ) : !me.guest && (mode === 'in' || mode === 'up') ? (
+        ) : !signedOut && (mode === 'in' || mode === 'up') ? (
           // tasdiqlash havolasidan kelganda ham shu holat: shakl o'rniga natija
           <div className="space-y-3 rounded-3xl bg-s2 p-5" role="status">
             <p className="break-words text-[18px] leading-snug">{t('You are signed in as {email}', { email: me.email })}</p>

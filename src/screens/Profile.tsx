@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { COLORS, currentStreak, getState, resetLocal, setLang, setProfile, useStore } from '../lib/store';
 import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
-import { Account, authMessage, avatarUrl, cancelDeletion, cloudEnabled, mfaDisable, mfaEnroll, mfaFactor, mfaVerify, requestDeletion, usesPassword, loadAccount, passwordOk, pendingSets, saveAccount, setPassword, signOut, sync, uploadAvatar } from '../lib/cloud';
+import { Account, authMessage, avatarUrl, cancelDeletion, cloudEnabled, hasSession, mfaDisable, mfaEnroll, mfaFactor, mfaVerify, requestDeletion, usesPassword, loadAccount, passwordOk, pendingSets, saveAccount, setPassword, signOut, sync, uploadAvatar } from '../lib/cloud';
 import { fileToDataUrl } from '../lib/study';
 import { adminState } from '../lib/admin';
 import { cardStatus } from '../lib/study';
@@ -196,13 +196,28 @@ function AccountSettings() {
 
   useEffect(() => {
     let live = true;
-    loadAccount().then((a) => live && setAcc(a), (e) => live && setError(t(authMessage(e))));
+    loadAccount().then(
+      (a) => live && setAcc(a),
+      async (e) => {
+        const ok = await hasSession().catch(() => true);
+        if (live) setError(t(ok ? authMessage(e) : 'Your sign-in has expired. Sign in again.'));
+      }
+    );
     return () => {
       live = false;
     };
   }, []);
 
-  if (error) return <p className="rounded-3xl bg-s1 p-5 text-bad">{error}</p>;
+  if (error)
+    return (
+      <div className="space-y-3 rounded-3xl bg-s1 p-5">
+        <p className="text-bad">{error}</p>
+        <button className="btn !py-3" onClick={() => nav('auth')}>
+          {t('Sign in again')}
+        </button>
+        <p className="text-[14px] text-mute">{t('Your words on this device are kept.')}</p>
+      </div>
+    );
   if (!acc) return <p className="rounded-3xl bg-s1 p-5 text-mute">…</p>;
 
   const patch = (p: Partial<Account>) => setAcc((a) => (a ? { ...a, ...p } : a));
