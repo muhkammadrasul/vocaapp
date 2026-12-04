@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { abandonSignIn, authMessage, cloudEnabled, mfaSignIn, needsCode, googleEnabled, hasSession, passwordOk, sendReset, setPassword, signIn, signInGoogle, signUp, verifyResetCode } from '../lib/cloud';
 import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
-import { useStore } from '../lib/store';
+import { setLang, useStore } from '../lib/store';
 import { Icon, PageHeader, SwitchRow, toast } from '../components/ui';
 
 type Mode = 'welcome' | 'in' | 'up' | 'forgot' | 'reset';
@@ -10,6 +10,7 @@ type Mode = 'welcome' | 'in' | 'up' | 'forgot' | 'reset';
 export default function Auth({ start }: { start: 'signin' | 'reset' }) {
   const t = useT();
   const me = useStore((s) => s.profile);
+  const lang = useStore((s) => s.lang);
   const [mode, setMode] = useState<Mode>(start === 'reset' ? 'reset' : 'welcome');
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
@@ -105,10 +106,17 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
   if (cloudEnabled && mode === 'welcome' && signedOut && !askCode)
     return (
       <section className="flex min-h-[100dvh] flex-col px-4 pb-32">
-        <div className="py-3">
+        <div className="flex items-center justify-between py-3">
           <button className="ib" aria-label="Back" onClick={() => back()}>
             <Icon n="back" />
           </button>
+          <div className="flex rounded-full bg-s1 p-1" role="radiogroup" aria-label={t('Language')}>
+            {(['uz', 'en'] as const).map((l) => (
+              <button key={l} role="radio" aria-checked={lang === l} onClick={() => setLang(l)} className={`rounded-full px-4 py-2 text-[15px] font-semibold ${lang === l ? 'bg-brand' : 'text-mute'}`}>
+                {l === 'uz' ? "O'zbekcha" : 'English'}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center text-center">
           <img src="/icon-512.png" alt="VocaApp" className="mx-auto h-44 w-44" />
