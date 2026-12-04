@@ -144,6 +144,11 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
               {t('Log in')}
             </button>
           </p>
+          <p className="mt-4">
+            <button className="text-[15px] text-mute" onClick={() => nav('home')}>
+              {t('Continue without an account')}
+            </button>
+          </p>
         </div>
       </section>
     );
