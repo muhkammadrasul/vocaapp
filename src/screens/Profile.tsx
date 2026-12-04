@@ -4,6 +4,7 @@ import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
 import { Account, authMessage, avatarUrl, cancelDeletion, cloudEnabled, mfaDisable, mfaEnroll, mfaFactor, mfaVerify, requestDeletion, usesPassword, loadAccount, passwordOk, pendingSets, saveAccount, setPassword, signOut, sync, uploadAvatar } from '../lib/cloud';
 import { fileToDataUrl } from '../lib/study';
+import { adminState } from '../lib/admin';
 import { cardStatus } from '../lib/study';
 import { Avatar, confirmDialog, Icon, PageHeader, promptDialog, SwitchRow, toast } from '../components/ui';
 
@@ -183,6 +184,10 @@ function DeleteAccount() {
 /** Kirgan foydalanuvchi: profil ma'lumotlari, maxfiylik, parol */
 function AccountSettings() {
   const t = useT();
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => {
+    adminState().then((a) => setAdmin(a !== 'none'), () => {});
+  }, []);
   const email = useStore((s) => s.profile.email);
   const [acc, setAcc] = useState<Account | null>(null);
   const [error, setError] = useState('');
@@ -295,6 +300,7 @@ function AccountSettings() {
       <Row label={t('Two-step verification')}>
         <TwoFactor />
       </Row>
+      {admin && <Row label={t('Admin panel')} onClick={() => nav('admin')} />}
     </Group>
   );
 }
