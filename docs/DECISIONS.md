@@ -62,6 +62,7 @@ sinxronlanadi (ziddiyat tanlash oynasi va to'liq offline keyin).
 26. Yopiq GitHub ombori + Vercel.
 27. Joylashdan oldin nom VocaApp va PDF g'oyasi bo'yicha logotip.
 28. Saytga o'zgarish faqat ruxsat bilan chiqadi.
+29. Ilova belgisi oq fonda (B variant).
 
 ## Ishlash tartibi
 Hozirgi ekranlar qayta bezatilmaydi. Har bosqichdan oldin reja, noaniq narsalar bo'yicha tanlab yuboriladigan savollar
