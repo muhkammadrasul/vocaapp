@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { authMessage, cloudEnabled, hasSession, passwordOk, sendReset, setPassword, signIn, signUp, verifyResetCode } from '../lib/cloud';
+import { authMessage, cloudEnabled, googleEnabled, hasSession, passwordOk, sendReset, setPassword, signIn, signInGoogle, signUp, verifyResetCode } from '../lib/cloud';
 import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
@@ -21,6 +21,13 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
   const [signedIn, setSignedIn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+
+  const [google, setGoogle] = useState(false);
+  useEffect(() => {
+    void googleEnabled().then(setGoogle);
+    // Google'dan xato bilan qaytilgan bo'lsa
+    if (/[?#&]error=/.test(location.search + location.hash)) setMsg(t('Something went wrong. Try again.'));
+  }, []);
 
   // tiklash havolasidan kelgan bo'lsa, vaqtinchalik sessiya bor
   useEffect(() => {
@@ -158,6 +165,11 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
             <button className="btn" disabled={busy}>
               {busy ? '…' : mode === 'in' ? t('Sign in') : mode === 'up' ? t('Create account') : mode === 'forgot' ? t('Send letter') : t('Save')}
             </button>
+            {google && (mode === 'in' || mode === 'up') && (
+              <button type="button" className="btn-sec !bg-s1" disabled={busy} onClick={() => run(signInGoogle)}>
+                {t('Continue with Google')}
+              </button>
+            )}
             {mode === 'in' && (
               <p className="pt-1 text-center">
                 <button type="button" className={link} onClick={() => go('forgot')}>
