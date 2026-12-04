@@ -85,7 +85,7 @@ export default function Library() {
   ];
   const listView = view === 'sets' || view === 'recent' || view === 'favorites' || view === 'saved';
 
-  const list = (items: StudySet[]) => <div className="md:grid md:grid-cols-2">{items.map((s) => <SetRow key={s.id} s={s} mine={isMine(s)} />)}</div>;
+  const list = (items: StudySet[]) => <div className="md:grid md:grid-cols-2 xl:grid-cols-3">{items.map((s) => <SetRow key={s.id} s={s} mine={isMine(s)} />)}</div>;
   const noMatch = <Empty title={t('No sets found')} sub={t('Try another word.')} />;
 
   const folderRow = (key: string, name: string, items: StudySet[], opts: { shortcutIds?: string[]; onDelete?: () => void; empty?: string }) => {
@@ -353,7 +353,7 @@ export function Search() {
       {err && <p className="px-5 text-center text-bad">{t('Search failed. Check your connection.')}</p>}
       {rows && rows.length === 0 && !err && <Empty title={t('No sets found')} sub={t('Try another word.')} />}
       {rows && rows.length > 0 && (
-        <ul className="md:grid md:grid-cols-2">
+        <ul className="md:grid md:grid-cols-2 xl:grid-cols-3">
           {rows.map((s) => {
             const have = sets.some((x) => x.id === s.id);
             return (

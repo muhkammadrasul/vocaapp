@@ -72,3 +72,7 @@ Hozirgi ekranlar qayta bezatilmaydi. Har bosqichdan oldin reja, noaniq narsalar 
 Performance reytingi formulasi; Blocks va Charms batafsil qoidalari; offline hajm chegarasi;
 xabarni o'chirish tartibi; audio xizmati va xarajati.
 Rus tili uchun shrift: Outfit'da kirill harflari yo'q (9-bosqichdan oldin hal qilinadi).
+
+## Moslashuvchan joylashuv (2026-12-04, foydalanuvchi tanlovi)
+Planshet va kompyuterda menyu chap tomonda (768px dan belgilar, 1100px dan nomlari bilan), ro'yxatlar 2–3 ustunda,
+o'rganish ekranlari o'rtada. Telefon ko'rinishi o'zgarmagan. Dizayn va ranglar saqlangan.

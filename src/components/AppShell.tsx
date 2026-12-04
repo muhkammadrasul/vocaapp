@@ -41,7 +41,7 @@ function Frame({ children }: { children: ReactNode }) {
 
   const showNav = ['home', 'library', 'search', 'profile', 'auth', 'reset'].includes(r.name) || (r.name === 'edit' && !r.id);
   return (
-    <div className="shell">
+    <div className={showNav ? 'shell with-nav' : 'shell'} data-route={r.name}>
       <main key={r.key} className="view">
         {children}
       </main>
