@@ -1,6 +1,7 @@
 import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import { nav, useRoute } from '../lib/router';
 import { useT } from '../lib/i18n';
+import { addFolder } from '../lib/store';
 
 // ---------- icons ----------
 const P = {
@@ -329,13 +330,26 @@ export function ActionSheet({ items, onClose }: { items: SheetItem[]; onClose: (
 export function BottomNav() {
   const r = useRoute();
   const t = useT();
+  const [creating, setCreating] = useState(false);
+  const newFolder = async () => {
+    const name = await promptDialog(t('Folder name'));
+    if (!name) return;
+    addFolder(name);
+    toast(t('Folder created'));
+    nav('library');
+  };
+  const choices: { label: string; icon: IconName; go: () => void }[] = [
+    { label: t('Flashcard set'), icon: 'plus', go: () => nav('edit') },
+    { label: t('Folder'), icon: 'folder', go: () => void newFolder() },
+  ];
   const items: { name: string; label: string; icon: IconName; go: () => void; on: boolean }[] = [
     { name: 'home', label: t('Home'), icon: 'home', go: () => nav('home'), on: r.name === 'home' },
-    { name: 'create', label: t('Create'), icon: 'plus', go: () => nav('edit'), on: r.name === 'edit' && !r.id },
+    { name: 'create', label: t('Create'), icon: 'plus', go: () => setCreating(true), on: r.name === 'edit' && !r.id },
     { name: 'library', label: t('Library'), icon: 'folder', go: () => nav('library'), on: r.name === 'library' || r.name === 'search' },
     { name: 'profile', label: t('Profile'), icon: 'user', go: () => nav('profile'), on: r.name === 'profile' || r.name === 'auth' },
   ];
   return (
+    <>
     <nav className="fixed bottom-0 left-1/2 z-50 flex w-full max-w-[560px] -translate-x-1/2 border-t border-line bg-bg/95 px-2 pb-5 pt-2.5 backdrop-blur-md md:left-0 md:top-0 md:w-[96px] md:translate-x-0 md:flex-col md:gap-2 md:border-r md:border-t-0 md:pt-6 min-[1100px]:w-[232px] min-[1100px]:px-3" aria-label="Main">
       {items.map((it) => (
         <button key={it.name} onClick={it.go} aria-label={it.label} aria-current={it.on ? 'page' : undefined} className={`flex flex-1 flex-col items-center gap-0.5 py-1 md:flex-none md:rounded-2xl md:py-3 md:hover:bg-s1 min-[1100px]:flex-row min-[1100px]:gap-4 min-[1100px]:px-4 ${it.on ? 'text-white md:bg-s1' : 'text-[#8e97c8]'}`}>
@@ -344,5 +358,26 @@ export function BottomNav() {
         </button>
       ))}
     </nav>
+    {creating && (
+      <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/55 md:items-center" style={{ animation: 'fadeIn .15s' }} onClick={() => setCreating(false)}>
+        <div role="dialog" aria-label={t('Create')} className="w-full max-w-[560px] space-y-3 rounded-t-[28px] bg-s1 p-3 pb-8 md:rounded-[28px] md:pb-3" style={{ animation: 'sheetIn .22s ease' }} onClick={(e) => e.stopPropagation()}>
+          <div className="mx-auto h-1.5 w-10 rounded-full bg-s3" />
+          {choices.map((c) => (
+            <button
+              key={c.label}
+              className="flex w-full items-center gap-4 rounded-3xl bg-s2 px-6 py-6 text-left text-[19px] font-semibold active:brightness-90"
+              onClick={() => {
+                setCreating(false);
+                c.go();
+              }}
+            >
+              <Icon n={c.icon} s={30} cls="text-brand2" />
+              {c.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    )}
+    </>
   );
 }

@@ -3,14 +3,14 @@ import { abandonSignIn, authMessage, cloudEnabled, mfaSignIn, needsCode, googleE
 import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
-import { PageHeader, SwitchRow, toast } from '../components/ui';
+import { Icon, PageHeader, SwitchRow, toast } from '../components/ui';
 
-type Mode = 'in' | 'up' | 'forgot' | 'reset';
+type Mode = 'welcome' | 'in' | 'up' | 'forgot' | 'reset';
 
 export default function Auth({ start }: { start: 'signin' | 'reset' }) {
   const t = useT();
   const me = useStore((s) => s.profile);
-  const [mode, setMode] = useState<Mode>(start === 'reset' ? 'reset' : 'in');
+  const [mode, setMode] = useState<Mode>(start === 'reset' ? 'reset' : 'welcome');
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
   const [username, setUsername] = useState('');
@@ -93,12 +93,59 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
     });
   };
 
-  const title = { in: t('Sign in'), up: t('Sign up'), forgot: t('Reset password'), reset: t('New password') }[mode];
+  // hisobsiz odam ko'radigan birinchi sahifa
+  if (cloudEnabled && mode === 'welcome' && me.guest && !askCode)
+    return (
+      <section className="flex min-h-[100dvh] flex-col px-4 pb-32">
+        <div className="py-3">
+          <button className="ib" aria-label="Back" onClick={() => back()}>
+            <Icon n="back" />
+          </button>
+        </div>
+        <div className="mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center text-center">
+          <img src="/icon-512.png" alt="VocaApp" className="mx-auto h-44 w-44" />
+          <h1 className="mt-8 text-[30px] font-bold leading-tight">
+            {t('The best way to learn words.')}
+            <br />
+            {t('Sign up for free.')}
+          </h1>
+          <p className="mt-5 text-[15px] text-mute">
+            {t('By signing up, you accept the')}{' '}
+            <button className="font-bold text-white" onClick={() => nav('privacy')}>
+              {t('Privacy policy')}
+            </button>
+          </p>
+          <div className="mt-6 space-y-3">
+            {google && (
+              <button className="btn" disabled={busy} onClick={() => void run(signInGoogle)}>
+                {t('Continue with Google')}
+              </button>
+            )}
+            <button className="w-full rounded-full bg-[#eef0ff] px-5 py-4 text-[18px] font-semibold text-brand active:brightness-95" onClick={() => go('up')}>
+              {t('Sign up with email')}
+            </button>
+          </div>
+          {msg && (
+            <p role="alert" className="mt-3 text-[15px] text-[#ffb3b3]">
+              {msg}
+            </p>
+          )}
+          <p className="mt-7 text-[17px]">
+            {t('Have an account?')}{' '}
+            <button className="font-bold text-brand2" onClick={() => go('in')}>
+              {t('Log in')}
+            </button>
+          </p>
+        </div>
+      </section>
+    );
+
+  const title = { welcome: t('Sign in'), in: t('Sign in'), up: t('Sign up'), forgot: t('Reset password'), reset: t('New password') }[mode];
   const link = 'font-semibold text-brand2';
 
   return (
     <section className="pb-32">
-      <PageHeader title={title} onBack={() => (mode === 'in' || mode === 'reset' ? back() : go('in'))} />
+      <PageHeader title={title} onBack={() => (mode === 'reset' || mode === 'welcome' ? back() : mode === 'forgot' ? go('in') : go('welcome'))} />
       <div className="px-5">
         {!cloudEnabled ? (
           <div className="rounded-3xl bg-s1 p-5 text-[16px] leading-relaxed text-mute">
