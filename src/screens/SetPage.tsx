@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { addFolder, addShortcut, deleteSet, duplicateSet, getState, moveToFolder, removeExternal, say, setStatus, toggleFavorite, toggleStar, touchOpened, useStore } from '../lib/store';
+import { addFolder, addShortcut, deleteSet, duplicateSet, getState, moveToFolder, removeExternal, say, setStatus, resetProgress, toggleFavorite, toggleStar, touchOpened, useStore } from '../lib/store';
 import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
 import { useSet, useStarred } from '../lib/hooks';
@@ -20,6 +20,7 @@ export default function SetPage({ id }: { id: string }) {
   const folders = useStore((s) => s.folders);
   const [flipped, setFlipped] = useState<Record<string, boolean>>({});
   const [slide, setSlide] = useState(0);
+  const [alpha, setAlpha] = useState(false);
   const [menu, setMenu] = useState<'none' | 'more' | 'folder' | 'shortcut'>('none');
 
   useEffect(() => {
@@ -58,16 +59,38 @@ export default function SetPage({ id }: { id: string }) {
     }
   };
 
+  const share = async () => {
+    const text = set.cards.map((c) => `${c.term} - ${c.def}`).join('\n');
+    if (!navigator.share) return exportText();
+    try {
+      await navigator.share({ title: set.title, text: `${set.title}\n${text}` });
+    } catch {
+      /* foydalanuvchi ulashishni bekor qildi */
+    }
+  };
+  const resetItem: SheetItem = {
+    label: t('Reset progress'),
+    icon: 'restart',
+    onClick: async () => {
+      if (await confirmDialog(t('Reset your progress for this set?'), t('Reset'), true)) {
+        resetProgress(set.cards);
+        toast(t('Progress reset'));
+      }
+    },
+  };
+
   const more: SheetItem[] = own
     ? [
         { label: t('Edit set'), icon: 'edit', onClick: () => nav('edit', id) },
-        { label: t('Duplicate'), icon: 'copy', onClick: () => { const nid = duplicateSet(id); if (nid) { toast(t('Duplicated')); nav('set', nid); } } },
-        { label: t('Move to folder'), icon: 'folder', onClick: () => setMenu('folder') },
+        { label: t('Make a copy'), icon: 'copy', onClick: () => { const nid = duplicateSet(id); if (nid) { toast(t('Duplicated')); nav('set', nid); } } },
+        { label: t('Save to folder'), icon: 'folder', onClick: () => setMenu('folder') },
         ...(folders.some((f) => f.id !== set.folderId && !shortcuts[f.id]?.includes(id)) ? [{ label: t('Add shortcut to folder'), icon: 'bookmark' as const, onClick: () => setMenu('shortcut') }] : []),
         isArchived(set)
           ? { label: t('Unarchive'), icon: 'restart' as const, onClick: () => { setStatus(id, undefined); toast(t('Restored')); } }
           : { label: t('Archive'), icon: 'down' as const, onClick: () => { setStatus(id, 'archived'); toast(t('Archived')); } },
+        { label: t('Share'), icon: 'arrow', onClick: share },
         { label: t('Copy terms'), icon: 'copy', onClick: exportText },
+        resetItem,
         {
           label: t('Delete set'),
           icon: 'trash',
@@ -88,6 +111,7 @@ export default function SetPage({ id }: { id: string }) {
               { label: t('Copy terms'), icon: 'copy' as const, onClick: exportText },
             ]
           : []),
+        resetItem,
         { label: t('Remove from library'), icon: 'trash', danger: true, onClick: () => { removeExternal(id); nav('library', undefined, undefined, true); } },
       ];
 
@@ -246,7 +270,7 @@ export default function SetPage({ id }: { id: string }) {
             <p className="mb-5 text-[17px] leading-relaxed text-[#d7dcf5]">{t('Your progress is based on how you answered each term in Flashcards, Learn and Test. Games are not counted.')}</p>
             {row(t('Not studied'), counts.new, '#7a88ff', 'new')}
             {row(t('Still learning'), counts.learning, '#ff8a3d', 'learning')}
-            {row(t('Know'), counts.know, '#2ed39b', 'know')}
+            {row(t('Mastered'), counts.know, '#2ed39b', 'know')}
           </div>
 
           <div className="space-y-5 px-3.5 pt-6">
@@ -269,9 +293,14 @@ export default function SetPage({ id }: { id: string }) {
           </div>
 
           <div className="px-[18px] pt-8">
-            <h3 className="mb-4 text-[24px] font-bold">{t('Terms in this set')}</h3>
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h3 className="text-[24px] font-bold">{t('Terms in this set')}</h3>
+              <button className="shrink-0 text-[16px] font-semibold text-mute" onClick={() => setAlpha((a) => !a)}>
+                {alpha ? t('Alphabetical') : t('Original')} ⇅
+              </button>
+            </div>
             <ul className="space-y-2.5">
-              {set.cards.map((c) => (
+              {(alpha ? [...set.cards].sort((a, b) => a.term.localeCompare(b.term)) : set.cards).map((c) => (
                 <li key={c.id} className="flex items-center gap-3 rounded-2xl bg-s1 p-4">
                   {c.image && <img src={c.image} alt="" className="h-14 w-14 rounded-xl object-cover" />}
                   <div className="min-w-0 flex-1">

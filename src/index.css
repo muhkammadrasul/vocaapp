@@ -25,7 +25,8 @@ select {
   }
   /* telefon: yuqoridagi .shell; planshet va kompyuter: pastdagi qoidalar */
   .view {
-    animation: viewIn 0.25s ease both;
+    /* "both" emas: qolgan transform ichidagi oynalarni (fixed) sahifa pastiga surib yuboradi */
+    animation: viewIn 0.25s ease backwards;
   }
   .btn {
     @apply w-full rounded-full bg-brand px-5 py-4 text-[18px] font-semibold text-white transition active:brightness-90 disabled:opacity-50;
@@ -46,7 +47,7 @@ select {
     @apply w-full rounded-2xl border-2 border-s3 bg-s1 px-4 py-3.5 text-[18px] text-white outline-none transition placeholder:text-mute/60 focus:border-brand2;
   }
   .opt {
-    @apply w-full rounded-2xl border-2 border-s3 bg-s1 px-[18px] py-4 text-left text-[19px] transition active:scale-[0.99];
+    @apply w-full rounded-2xl border-2 border-[#586283] bg-transparent px-[18px] py-4 text-left text-[19px] transition active:scale-[0.99];
   }
   .opt.sel {
     @apply border-brand2 bg-[#2a2d78];
