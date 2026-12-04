@@ -52,6 +52,7 @@ export const passwordOk = (p: string) => p.length >= 8 && /\d/.test(p);
 export function authMessage(e: unknown): string {
   const m = String((e as { message?: string })?.message ?? e).toLowerCase();
   if (/image (upload|download)/.test(m)) return 'Some pictures were not synced. Try again.';
+  if (m.includes('session expired')) return 'Your sign-in has expired. Sign in again.';
   if (m.includes('code required')) return 'Sign out, sign in again and enter the code';
   if (m.includes('totp') || m.includes('mfa') || m.includes('aal2')) return 'The code is wrong or has expired';
   if (m.includes('sign in again')) return 'Sign out, sign in again, then delete within 10 minutes';
