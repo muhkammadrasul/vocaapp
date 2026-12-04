@@ -87,6 +87,8 @@ export interface Profile {
   email: string;
   color: string;
   guest: boolean;
+  /** hisob rasmi: o'zi yuklagani, bo'lmasa Google'dagi */
+  photo?: string;
 }
 
 export interface Streak {

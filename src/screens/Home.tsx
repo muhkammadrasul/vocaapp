@@ -55,7 +55,7 @@ export default function Home() {
           {count > 0 ? <Icon n="flame" s={20} cls="shrink-0 text-warn" /> : <span className="dotgrid h-5 w-5 shrink-0 rounded-full" />}
           <span className="truncate">{pill}</span>
         </button>
-        <Avatar name={me.guest ? t('Guest') : me.name} color={me.color} size={46} onClick={() => nav('profile')} />
+        <Avatar name={me.guest ? t('Guest') : me.name} color={me.color} photo={me.photo} size={46} onClick={() => nav('profile')} />
       </div>
 
       {due && (

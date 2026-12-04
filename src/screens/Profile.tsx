@@ -312,7 +312,7 @@ export default function Profile() {
       <PageHeader title={t('Profile')} onBack={() => back()} />
       <div className="space-y-5 px-5">
         <div className="flex items-center gap-4 rounded-3xl bg-s2 p-5">
-          <Avatar name={me.guest ? t('Guest') : me.name} color={me.color} size={64} />
+          <Avatar name={me.guest ? t('Guest') : me.name} color={me.color} photo={me.photo} size={64} />
           <div className="min-w-0 flex-1">
             <div className="truncate text-[22px] font-bold">{me.guest && me.name === 'Guest' ? t('Guest') : me.name}</div>
             <div className="truncate text-[15px] text-mute">{me.guest ? t('Guest, data stays on this device') : me.email}</div>

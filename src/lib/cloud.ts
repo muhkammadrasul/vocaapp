@@ -337,7 +337,12 @@ async function runSync() {
   if (await needsCode()) throw new Error('code required');
 
   // o'chirish so'ralgan hisobga baza yozishga ruxsat bermaydi
-  const prof = must(await c.from('profiles').select('deletion_requested_at').eq('id', me).single());
+  const prof = must(await c.from('profiles').select('deletion_requested_at,avatar_path,updated_at').eq('id', me).single());
+  // o'zi yuklagan rasm ustun, bo'lmasa Google'dagi rasm
+  const meta = sess.session.user.user_metadata ?? {};
+  const own = avatarUrl(prof.avatar_path);
+  const photo: string | undefined = own ? `${own}?v=${Date.parse(prof.updated_at)}` : meta.avatar_url || meta.picture || undefined;
+  if (getState().profile.photo !== photo) update((s) => ({ profile: { ...s.profile, photo } }));
   if (prof.deletion_requested_at) throw new Error('deletion requested');
 
   // 1. papkalar: olish, keyin yuborish
