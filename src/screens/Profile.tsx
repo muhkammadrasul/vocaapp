@@ -2,10 +2,87 @@ import { useEffect, useRef, useState } from 'react';
 import { COLORS, currentStreak, getState, resetLocal, setLang, setProfile, useStore } from '../lib/store';
 import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
-import { Account, authMessage, avatarUrl, cancelDeletion, cloudEnabled, requestDeletion, usesPassword, loadAccount, passwordOk, pendingSets, saveAccount, setPassword, signOut, sync, uploadAvatar } from '../lib/cloud';
+import { Account, authMessage, avatarUrl, cancelDeletion, cloudEnabled, mfaDisable, mfaEnroll, mfaFactor, mfaVerify, requestDeletion, usesPassword, loadAccount, passwordOk, pendingSets, saveAccount, setPassword, signOut, sync, uploadAvatar } from '../lib/cloud';
 import { fileToDataUrl } from '../lib/study';
 import { cardStatus } from '../lib/study';
 import { Avatar, confirmDialog, Icon, PageHeader, promptDialog, SwitchRow, toast } from '../components/ui';
+
+/** Autentifikator ilovasi orqali 2 bosqichli tekshiruv */
+function TwoFactor() {
+  const t = useT();
+  const [factor, setFactor] = useState<string | null | undefined>(undefined);
+  const [setup, setSetup] = useState<{ id: string; qr: string; secret: string } | null>(null);
+  const [code, setCode] = useState('');
+
+  useEffect(() => {
+    mfaFactor().then(setFactor, () => setFactor(undefined));
+  }, []);
+  if (factor === undefined) return null;
+
+  const attempt = async (fn: () => Promise<void>) => {
+    try {
+      await fn();
+    } catch (e) {
+      toast(t(authMessage(e)));
+    }
+  };
+
+  return (
+    <div className="space-y-3 rounded-3xl bg-s1 p-5">
+      <h2 className="text-[20px] font-bold">{t('Two-step verification')}</h2>
+      {factor ? (
+        <>
+          <p className="text-[15px] text-okl">{t('On. A code is asked at every sign-in.')}</p>
+          <button
+            className="btn-sec !py-3"
+            onClick={async () => {
+              if (!(await confirmDialog(t('Turn off two-step verification? Your account will be protected by the password only.'), t('Turn off'), true))) return;
+              await attempt(async () => {
+                await mfaDisable(factor);
+                setFactor(null);
+              });
+            }}
+          >
+            {t('Turn off')}
+          </button>
+        </>
+      ) : setup ? (
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void attempt(async () => {
+              await mfaVerify(setup.id, code);
+              setFactor(setup.id);
+              setSetup(null);
+              setCode('');
+              toast(t('Saved'));
+            });
+          }}
+        >
+          <p className="text-[15px] text-mute">{t('Scan this with Google Authenticator or a similar app, then enter the code.')}</p>
+          <img src={setup.qr} alt="QR" className="mx-auto h-48 w-48 rounded-2xl bg-white p-2" />
+          <p className="break-all text-center text-[14px] text-mute">{setup.secret}</p>
+          <p className="text-[14px] text-warn">{t('Keep this key somewhere safe: without the app or the key you cannot sign in.')}</p>
+          <input className="inp !bg-bg !py-3" required inputMode="numeric" maxLength={6} placeholder="000000" aria-label={t('Code')} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
+          <button className="btn !py-3" disabled={code.length !== 6}>
+            {t('Confirm')}
+          </button>
+          <button type="button" className="btn-sec !py-3" onClick={() => setSetup(null)}>
+            {t('Cancel')}
+          </button>
+        </form>
+      ) : (
+        <>
+          <p className="text-[15px] text-mute">{t('Off. Add a code from your phone as a second check.')}</p>
+          <button className="btn-sec !py-3" onClick={() => void attempt(async () => setSetup(await mfaEnroll()))}>
+            {t('Turn on')}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
 
 /** Hisobni o'chirish: ogohlantirish, tasdiqlash, 30 kunlik muddat */
 function DeleteAccount() {
@@ -13,6 +90,8 @@ function DeleteAccount() {
   const [open, setOpen] = useState(false);
   const [withPassword, setWithPassword] = useState(true);
   const [pw, setPw] = useState('');
+  const [code, setCode] = useState('');
+  const [hasCode, setHasCode] = useState(false);
   const [deletePublic, setDeletePublic] = useState(true);
   const [busy, setBusy] = useState(false);
 
@@ -23,6 +102,7 @@ function DeleteAccount() {
         onClick={() => {
           setOpen(true);
           void usesPassword().then(setWithPassword);
+          void mfaFactor().then((f) => setHasCode(!!f));
         }}
       >
         {t('Delete account')}
@@ -37,7 +117,7 @@ function DeleteAccount() {
         if (!(await confirmDialog(t('Delete your account? You can cancel within 30 days by signing in again.'), t('Delete'), true))) return;
         setBusy(true);
         try {
-          await requestDeletion(pw, deletePublic);
+          await requestDeletion(pw, deletePublic, code);
           await signOut(true);
           toast(t('Deletion requested'));
           toHome();
@@ -51,6 +131,7 @@ function DeleteAccount() {
       <p className="text-[15px] text-mute">{t('After 30 days your data is permanently deleted. Export a backup first if you need it.')}</p>
       <SwitchRow label={t('Delete my public sets too')} on={deletePublic} onChange={setDeletePublic} cls="py-1" />
       {withPassword && <input className="inp !bg-bg !py-3" type="password" required placeholder={t('Password')} aria-label={t('Password')} value={pw} autoComplete="current-password" onChange={(e) => setPw(e.target.value)} />}
+      {hasCode && <input className="inp !bg-bg !py-3" required inputMode="numeric" maxLength={6} placeholder={t('Code')} aria-label={t('Code')} value={code} onChange={(e) => setCode(e.target.value)} />}
       <button className="btn !bg-bad !py-3" disabled={busy}>
         {t('Delete account')}
       </button>
@@ -170,6 +251,8 @@ function AccountSettings() {
           {t('Change password')}
         </button>
       </form>
+
+      <TwoFactor />
 
       <DeleteAccount />
     </>

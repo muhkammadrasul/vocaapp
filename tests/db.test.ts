@@ -326,3 +326,28 @@ describe('jonli baza uchun tekshiruv skripti', () => {
     }
   });
 });
+
+describe('2 bosqichli tekshiruv', () => {
+  test('yoqqan foydalanuvchi kodsiz (aal1) hech narsa o‘qiy va yoza olmaydi, kod bilan (aal2) ishlaydi', async () => {
+    const who = await user('mfa@example.com');
+    const s = await makeSet(who);
+    const see = async (aal: string) => (await rows(who, `select * from public.study_sets where id = $1`, [s.id], aal)).length;
+    // tasdiqlanmagan omil hali hech narsani cheklamaydi
+    await root_(`insert into auth.mfa_factors (user_id, status) values ($1, 'unverified')`, [who]);
+    assert.equal(await see('aal1'), 1);
+    await root_(`insert into auth.mfa_factors (user_id, status) values ($1, 'verified')`, [who]);
+    assert.equal(await see('aal1'), 0);
+    for (const t of ['profiles', 'flashcards', 'user_roles', 'study_set_versions']) {
+      assert.equal((await rows(who, `select * from public.${t}`, [], 'aal1').then((r) => r.filter((x) => x.id === who || x.set_id === s.id || x.user_id === who))).length, 0, t);
+    }
+    await denied(run(who, `update public.study_sets set title = 'x' where id = $1`, [s.id], 'aal1'));
+    await denied(run(who, `insert into public.folders (user_id, name) values ($1, 'x')`, [who], 'aal1'));
+    for (const sql of ['select public.copy_set($1)', 'select public.request_account_deletion(true) where $1::uuid is not null']) {
+      await assert.rejects(rows(who, sql, [s.id], 'aal1'), /not allowed/);
+    }
+    assert.equal(await see('aal2'), 1);
+    assert.equal(await run(who, `insert into public.folders (user_id, name) values ($1, 'x')`, [who], 'aal2'), 1);
+    // boshqa foydalanuvchilarga ta'sir qilmaydi
+    assert.ok((await rows(ali, `select * from public.profiles where id = $1`, [ali])).length === 1);
+  });
+});
