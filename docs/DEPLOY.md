@@ -1,6 +1,7 @@
 # Internetga joylash rejasi
 
-Holat: reja tuzilgan (2026-12-04), bajarilmagan.
+Holat: 1-qadam (nom va logotip) va 2-qadam (tekshiruv) bajarildi (2026-12-04); logotip fon rangi tasdiqlanmoqda. Qolgani boshlanmagan.
+Logotip manbasi: `docs/brand/vocaapp-logo.png` (PDF'dan olingan); ikonkalar `public/` da.
 
 ## Tanlangan yo'l (foydalanuvchi, 2026-12-04)
 - Birinchi bosqichda faqat o'zim ishlataman.

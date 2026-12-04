@@ -8,10 +8,18 @@ import '../index.css';
 const outfit = Outfit({ subsets: ['latin', 'latin-ext'], variable: '--font-outfit', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'StudyCards',
-  description: "StudyCards — flashcards, Learn, Test va Match bilan o'rganing.",
+  title: 'VocaApp',
+  applicationName: 'VocaApp',
+  description: "VocaApp — flashcards, Learn, Test va Match bilan o'rganing.",
   manifest: '/manifest.webmanifest',
-  icons: { icon: '/icon.svg', apple: '/icon.svg' },
+  icons: {
+    icon: [
+      { url: '/favicon-48.png', sizes: '48x48', type: 'image/png' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
+    apple: '/apple-touch-icon.png',
+  },
+  appleWebApp: { title: 'VocaApp' },
 };
 
 export const viewport: Viewport = {
