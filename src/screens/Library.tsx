@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { addFolder, deleteFolder, purgeSet, removeShortcut, restoreSet, saveExternal, setStatus, useStore } from '../lib/store';
-import { nav } from '../lib/router';
+import { back, nav } from '../lib/router';
 import { useT } from '../lib/i18n';
 import { searchPublic } from '../lib/cloud';
-import { autoGroups, isArchived, isDraft, matchesQuery, SortBy, sortSets, trashDaysLeft, virtualCards } from '../lib/library';
+import { isActive, autoGroups, isArchived, isDraft, matchesQuery, SortBy, sortSets, trashDaysLeft, virtualCards } from '../lib/library';
 import type { StudySet } from '../types';
 import { confirmDialog, Empty, Icon, IconName, PageHeader, promptDialog, SetThumb, toast } from '../components/ui';
 
@@ -251,7 +251,7 @@ export default function Library() {
         (saved.length ? (
           sorted(saved).length ? list(sorted(saved)) : noMatch
         ) : (
-          <Empty icon={<Icon n="bookmark" s={44} />} title={t('Nothing saved yet')} sub={t('Find public sets made by others and save them here.')} action={<button className="btn-sm" onClick={() => nav('search')}>{t('Find public sets')}</button>} />
+          <Empty icon={<Icon n="bookmark" s={44} />} title={t('Nothing saved yet')} sub={t('Find public sets made by others and save them here.')} action={<button className="btn-sm" onClick={() => nav('search')}>{t('Search')}</button>} />
         ))}
 
       {view === 'archived' && (
@@ -317,10 +317,12 @@ export default function Library() {
   );
 }
 
-export function Search() {
+export function Search({ initial = '' }: { initial?: string }) {
   const t = useT();
   const sets = useStore((s) => s.sets);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(initial);
+  // o'z to'plamlari ham (nom, so'z, tarjima) qidiriladi
+  const mine = q.trim() ? sets.filter((x) => isActive(x) && !x.external && matchesQuery(x, q)) : [];
   const [rows, setRows] = useState<StudySet[] | null>(null);
   const [err, setErr] = useState(false);
   const seq = useRef(0);
@@ -345,10 +347,21 @@ export function Search() {
 
   return (
     <section className="pb-32">
-      <PageHeader title={t('Find public sets')} onBack={() => nav('library', undefined, undefined, true)} />
+      <PageHeader title={t('Find public sets')} onBack={() => back('library')} />
       <div className="px-5 pb-3">
-        <input autoFocus className="inp" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Search by title or author')} aria-label={t('Search')} />
+        <input autoFocus className="inp" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Search sets and words')} aria-label={t('Search')} />
       </div>
+      {mine.length > 0 && (
+        <>
+          <h2 className="h2">{t('My sets')}</h2>
+          <div className="mb-4 md:grid md:grid-cols-2 xl:grid-cols-3">
+            {mine.map((s) => (
+              <SetRow key={s.id} s={s} mine />
+            ))}
+          </div>
+          <h2 className="h2">{t('Public sets')}</h2>
+        </>
+      )}
       {rows === null && <p className="py-10 text-center text-mute">{t('Searching…')}</p>}
       {err && <p className="px-5 text-center text-bad">{t('Search failed. Check your connection.')}</p>}
       {rows && rows.length === 0 && !err && <Empty title={t('No sets found')} sub={t('Try another word.')} />}

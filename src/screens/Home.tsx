@@ -15,6 +15,7 @@ export default function Home() {
   const progress = useStore((s) => s.progress);
   const [now, setNow] = useState(Date.now());
   const [slide, setSlide] = useState(0);
+  const [query, setQuery] = useState('');
   const car = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -43,20 +44,41 @@ export default function Home() {
     return best;
   }, [sets, progress, now]);
 
-  const pill = count === 0 ? t('Start a streak') : doneToday ? t('{n}-day streak', { n: count }) : t('{n}-day streak · {h}h {m}m left', { n: count, h: lh, m: lm });
+  const pill = doneToday ? t('{n}-day streak', { n: count }) : t('{n}-day streak · {h}h {m}m left', { n: count, h: lh, m: lm });
 
   return (
     <section className="pb-32" style={{ background: 'linear-gradient(180deg,#14125f 0,#0a092d 340px)' }}>
-      <div className="flex items-center justify-between px-5 pb-2.5 pt-[18px]">
-        <button className="ib bg-s1" onClick={() => nav('search')} aria-label={t('Search')}>
-          <Icon n="search" s={26} />
-        </button>
-        <button onClick={() => nav('profile')} className="mx-3 flex min-w-0 flex-1 items-center justify-center gap-2 rounded-full border border-[#3c3fa8] bg-[#1f1f7a99] px-3 py-2.5 text-[15px] font-bold text-[#e8f66b]" aria-label={t('Profile')}>
-          {count > 0 ? <Icon n="flame" s={20} cls="shrink-0 text-warn" /> : <span className="dotgrid h-5 w-5 shrink-0 rounded-full" />}
-          <span className="truncate">{pill}</span>
-        </button>
+      <div className="flex items-center gap-3 px-5 pb-2.5 pt-[18px]">
+        <form
+          role="search"
+          className="relative min-w-0 flex-1"
+          onSubmit={(e) => {
+            e.preventDefault();
+            nav('search', undefined, { q: query.trim() });
+          }}
+        >
+          <button type="submit" className="absolute left-1.5 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-mute" aria-label={t('Search')}>
+            <Icon n="search" s={22} />
+          </button>
+          <input
+            type="search"
+            enterKeyHint="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('Search')}
+            aria-label={t('Search')}
+            className="w-full rounded-full border border-[#3c3fa8] bg-[#1f1f7a99] py-3 pl-12 pr-4 text-[17px] text-white outline-none placeholder:text-mute focus:border-brand2"
+          />
+        </form>
         <Avatar name={me.guest ? t('Guest') : me.name} color={me.color} photo={me.photo} size={46} onClick={() => nav('profile')} />
       </div>
+
+      {count > 0 && (
+        <button onClick={() => nav('profile')} className="mx-5 mt-1 flex w-[calc(100%-40px)] items-center justify-center gap-2 py-1 text-[15px] font-bold text-[#e8f66b]">
+          <Icon n="flame" s={20} cls="shrink-0 text-warn" />
+          <span className="truncate">{pill}</span>
+        </button>
+      )}
 
       {due && (
         <button onClick={() => nav('learn', due.id)} className="mx-5 mt-4 flex w-[calc(100%-40px)] items-center gap-4 rounded-3xl border border-[#3c3fa8] bg-[#1f1f7a99] p-4 text-left">
