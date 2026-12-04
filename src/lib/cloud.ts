@@ -147,7 +147,7 @@ export async function googleEnabled(): Promise<boolean> {
 /** Google sahifasiga o'tadi; qaytganda sessiyani Supabase o'zi o'qiydi */
 export async function signInGoogle() {
   const c = await sb();
-  must(await c.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: here('/auth/sign-in') } }));
+  must(await c.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: here('/auth/sign-in'), queryParams: { prompt: 'select_account' } } }));
 }
 export async function sendReset(email: string) {
   const c = await sb();
