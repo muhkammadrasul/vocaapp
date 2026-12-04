@@ -71,3 +71,9 @@ Karta rasmlari va muqovalar `set-media` omborida (`egasi/toplam/mazmun-izi.jpg`)
 hali sinalmagan, saytga chiqarilmagan. Ma'lum kamchiliklar: olib tashlangan rasm fayli omborda qoladi; hisob butunlay
 o'chirilganda (`purge_expired`) ombor fayllari va avatar o'chmaydi; eski versiyadagi qurilma tahrirlasa, rasm yo'li
 tozalanishi mumkin.
+
+## Admin va 2FA (2026-12-04)
+Haqiqiy loyihada `20261204000300_mfa.sql` va `..000400_moderation.sql` qo'yilgan, egasining hisobiga admin roli
+berilgan, 2 bosqichli tekshiruv yoqilgan; foydalanuvchi admin panel ochilganini tasdiqladi. Panel amallari
+(bloklash, to'xtatish, shikoyat) haqiqiy bazada hali sinalmagan.
+Ma'lum kamchilik: sessiya tugaganda Profil "Xatolik yuz berdi" deydi, "qayta kiring" tugmasi yo'q.
