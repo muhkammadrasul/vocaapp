@@ -2,9 +2,10 @@
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useSyncExternalStore, type ReactNode } from 'react';
-import { initCloud } from '@/lib/cloud';
+import { cloudEnabled, initCloud } from '@/lib/cloud';
+import { getState } from '@/lib/store';
 import { initPwa } from '@/lib/pwa';
-import { bindRouter, syncLocation, useRoute } from '@/lib/router';
+import { bindRouter, nav, syncLocation, useRoute } from '@/lib/router';
 import { BottomNav, DialogHost, ToastHost } from './ui';
 
 const noSubscribe = () => () => {};
@@ -38,6 +39,19 @@ function Frame({ children }: { children: ReactNode }) {
 
   useEffect(() => bindRouter(router), [router]);
   useEffect(() => syncLocation(query ? `${pathname}?${query}` : pathname), [pathname, query]);
+
+  // Mehmon bosh sahifaga kirganda bir marta ro'yxatdan o'tish so'raladi. Havola orqali to'plam ochilganda
+  // yoki internet bo'lmaganda xalaqit bermaydi.
+  useEffect(() => {
+    if (!cloudEnabled || pathname !== '/' || !getState().profile.guest || !navigator.onLine) return;
+    try {
+      if (sessionStorage.getItem('vocaapp-welcomed')) return;
+      sessionStorage.setItem('vocaapp-welcomed', '1');
+    } catch {
+      return;
+    }
+    nav('auth');
+  }, []);
 
   const showNav = ['home', 'library', 'search', 'profile', 'auth', 'reset', 'privacy', 'admin'].includes(r.name) || (r.name === 'edit' && !r.id);
   return (

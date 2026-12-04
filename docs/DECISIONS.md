@@ -88,3 +88,4 @@ o'rganish ekranlari o'rtada. Telefon ko'rinishi o'zgarmagan. Dizayn va ranglar s
 32. PDF'ning qolgani qism-qism, to'xtamasdan qilinadi (faqat foydalanuvchi qarori kerak joyda so'raladi). Tartib: hisob va kamchiliklar birinchi.
 38. 2 bosqichli tekshiruv: autentifikator ilovasi (TOTP). Ilova yoqolsa, tiklash: SQL orqali auth.mfa_factors dan omilni o'chirish (zaxira kodlar yo'q).
 39. Profil sozlamalarida "umumiy reytingda qatnashish" tugmasi ko'rsatilmaydi (reyting hali yo'q); qiymati o'chiq saqlanadi.
+40. Mehmon ilovaga kirganda ro'yxatdan o'tish sahifasi ko'rsatiladi (seansda bir marta), "Hisobsiz davom etish" qoladi.
