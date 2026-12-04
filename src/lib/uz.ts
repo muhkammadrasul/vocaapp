@@ -416,4 +416,13 @@ export const UZ: Record<string, string> = {
   "Turn on": "Yoqish",
   "Search sets and words": "To‘plam va so‘z qidirish",
   "Public sets": "Ommaviy to‘plamlar",
+  "The best way to learn words.": "So‘z yodlashning eng qulay yo‘li.",
+  "Sign up for free.": "Bepul ro‘yxatdan o‘ting.",
+  "By signing up, you accept the": "Ro‘yxatdan o‘tib, siz qabul qilasiz:",
+  "Privacy policy": "Maxfiylik siyosati",
+  "Sign up with email": "Email orqali ro‘yxatdan o‘tish",
+  "Have an account?": "Hisobingiz bormi?",
+  "Log in": "Kirish",
+  "Flashcard set": "Kartochkalar to‘plami",
+  "Folder created": "Papka yaratildi",
 };
