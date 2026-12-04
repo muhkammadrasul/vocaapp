@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { currentStreak, dayKey, useStore } from '../lib/store';
 import { nav } from '../lib/router';
 import { useT } from '../lib/i18n';
+import { cloudEnabled, searchPublic } from '../lib/cloud';
+import type { StudySet } from '../types';
 import { isDue } from '../lib/study';
 import { isActive } from '../lib/library';
 import { Avatar, Empty, Icon, SetThumb } from '../components/ui';
@@ -16,6 +18,17 @@ export default function Home() {
   const [now, setNow] = useState(Date.now());
   const [slide, setSlide] = useState(0);
   const [query, setQuery] = useState('');
+  // boshqalarning ommaviy to'plamlari (internet bo'lmasa, bo'lim ko'rsatilmaydi)
+  const [shared, setShared] = useState<StudySet[]>([]);
+  useEffect(() => {
+    if (!cloudEnabled) return;
+    let live = true;
+    searchPublic('').then((r) => live && setShared(r), () => {});
+    return () => {
+      live = false;
+    };
+  }, [me.id]);
+  const publicSets = shared.filter((x) => !all.some((y) => y.id === x.id)).sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }));
   const car = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -148,6 +161,25 @@ export default function Home() {
           </button>
         ))}
       </div>
+
+      {publicSets.length > 0 && (
+        <>
+          <h2 className="h2 pt-8">{t('Public sets')}</h2>
+          <div className="grid gap-1.5 md:grid-cols-2 xl:grid-cols-3">
+            {publicSets.map((s) => (
+              <button key={s.id} onClick={() => nav('set', s.id)} className="flex items-center gap-[18px] px-5 py-3 text-left active:opacity-70">
+                <SetThumb cover={s.cover} cls="h-[68px] w-[68px] rounded-2xl" />
+                <span className="min-w-0">
+                  <b className="block text-[18px] font-semibold leading-tight">{s.title}</b>
+                  <span className="mt-1 block text-[15px] text-mute">
+                    {t('{n} cards', { n: s.cards.length })} · {t('by {name}', { name: s.ownerName })}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
     </section>
   );
 }

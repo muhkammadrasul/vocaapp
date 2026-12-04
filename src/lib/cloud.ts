@@ -505,7 +505,7 @@ export async function searchPublic(q: string): Promise<StudySet[]> {
   const term = q.trim().toLowerCase();
   if (!cloudEnabled) return communitySets().filter((x) => !term || x.title.toLowerCase().includes(term) || x.ownerName.toLowerCase().includes(term));
   const c = await sb();
-  let query = c.from('study_sets').select('*, flashcards(*)').eq('visibility', 'public').eq('status', 'published').order('published_at', { ascending: false }).limit(30);
+  let query = c.from('study_sets').select('*, flashcards(*)').eq('visibility', 'public').eq('status', 'published').order('published_at', { ascending: false }).order('title').limit(30);
   if (term) query = query.ilike('title', `%${term.replace(/[%_]/g, '')}%`);
   const data: RemoteSet[] = must(await query);
   const owners = [...new Set(data.map((r) => r.owner_id).filter(Boolean))];
