@@ -2,10 +2,64 @@ import { useEffect, useRef, useState } from 'react';
 import { COLORS, currentStreak, getState, resetLocal, setLang, setProfile, useStore } from '../lib/store';
 import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
-import { Account, authMessage, avatarUrl, cloudEnabled, loadAccount, passwordOk, pendingSets, saveAccount, setPassword, signOut, sync, uploadAvatar } from '../lib/cloud';
+import { Account, authMessage, avatarUrl, cancelDeletion, cloudEnabled, requestDeletion, usesPassword, loadAccount, passwordOk, pendingSets, saveAccount, setPassword, signOut, sync, uploadAvatar } from '../lib/cloud';
 import { fileToDataUrl } from '../lib/study';
 import { cardStatus } from '../lib/study';
 import { Avatar, confirmDialog, Icon, PageHeader, promptDialog, SwitchRow, toast } from '../components/ui';
+
+/** Hisobni o'chirish: ogohlantirish, tasdiqlash, 30 kunlik muddat */
+function DeleteAccount() {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [withPassword, setWithPassword] = useState(true);
+  const [pw, setPw] = useState('');
+  const [deletePublic, setDeletePublic] = useState(true);
+  const [busy, setBusy] = useState(false);
+
+  if (!open)
+    return (
+      <button
+        className="btn-sec !py-3 !text-bad"
+        onClick={() => {
+          setOpen(true);
+          void usesPassword().then(setWithPassword);
+        }}
+      >
+        {t('Delete account')}
+      </button>
+    );
+
+  return (
+    <form
+      className="space-y-3 rounded-3xl border-2 border-bad/60 bg-s1 p-5"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!(await confirmDialog(t('Delete your account? You can cancel within 30 days by signing in again.'), t('Delete'), true))) return;
+        setBusy(true);
+        try {
+          await requestDeletion(pw, deletePublic);
+          await signOut(true);
+          toast(t('Deletion requested'));
+          toHome();
+        } catch (err) {
+          toast(t(authMessage(err)));
+          setBusy(false);
+        }
+      }}
+    >
+      <h2 className="text-[20px] font-bold text-bad">{t('Delete account')}</h2>
+      <p className="text-[15px] text-mute">{t('After 30 days your data is permanently deleted. Export a backup first if you need it.')}</p>
+      <SwitchRow label={t('Delete my public sets too')} on={deletePublic} onChange={setDeletePublic} cls="py-1" />
+      {withPassword && <input className="inp !bg-bg !py-3" type="password" required placeholder={t('Password')} aria-label={t('Password')} value={pw} autoComplete="current-password" onChange={(e) => setPw(e.target.value)} />}
+      <button className="btn !bg-bad !py-3" disabled={busy}>
+        {t('Delete account')}
+      </button>
+      <button type="button" className="btn-sec !py-3" onClick={() => setOpen(false)}>
+        {t('Cancel')}
+      </button>
+    </form>
+  );
+}
 
 /** Kirgan foydalanuvchi: profil ma'lumotlari, maxfiylik, parol */
 function AccountSettings() {
@@ -35,6 +89,26 @@ function AccountSettings() {
       toast(t(authMessage(e)));
     }
   };
+  if (acc.deletion_requested_at) {
+    const until = new Date(Date.parse(acc.deletion_requested_at) + 30 * 86_400_000).toLocaleDateString();
+    return (
+      <div className="space-y-3 rounded-3xl border-2 border-bad/60 bg-s1 p-5">
+        <p className="text-[17px]">{t('This account will be deleted on {date}.', { date: until })}</p>
+        <button
+          className="btn !py-3"
+          onClick={() =>
+            void attempt(async () => {
+              await cancelDeletion();
+              patch({ deletion_requested_at: null });
+            }, 'Deletion cancelled')
+          }
+        >
+          {t('Cancel deletion')}
+        </button>
+      </div>
+    );
+  }
+
   const label = 'mb-1 block text-[14px] text-mute';
   const photo = avatarUrl(acc.avatar_path);
 
@@ -96,6 +170,8 @@ function AccountSettings() {
           {t('Change password')}
         </button>
       </form>
+
+      <DeleteAccount />
     </>
   );
 }
@@ -153,9 +229,9 @@ export default function Profile() {
       <PageHeader title={t('Profile')} onBack={() => back()} />
       <div className="space-y-5 px-5">
         <div className="flex items-center gap-4 rounded-3xl bg-s2 p-5">
-          <Avatar name={me.name} color={me.color} size={64} />
+          <Avatar name={me.guest ? t('Guest') : me.name} color={me.color} size={64} />
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[22px] font-bold">{me.name}</div>
+            <div className="truncate text-[22px] font-bold">{me.guest && me.name === 'Guest' ? t('Guest') : me.name}</div>
             <div className="truncate text-[15px] text-mute">{me.guest ? t('Guest, data stays on this device') : me.email}</div>
           </div>
           {me.guest && <button
@@ -185,9 +261,12 @@ export default function Profile() {
 
         {me.guest &&
           (cloudEnabled ? (
-            <button className="btn" onClick={() => nav('auth')}>
-              {t('Sign in to sync across devices')}
-            </button>
+            <div>
+              <button className="btn" onClick={() => nav('auth')}>
+                {t('Sign in / Sign up')}
+              </button>
+              <p className="px-3 pt-2 text-center text-[14px] text-mute">{t('So your words are saved and appear on all your devices.')}</p>
+            </div>
           ) : (
             <div className="rounded-3xl bg-s1 p-5 text-[16px] leading-relaxed text-mute">
               <b className="mb-1 block text-[18px] text-white">{t('Cloud sync is off')}</b>
@@ -274,7 +353,12 @@ export default function Profile() {
             {t('Erase local data')}
           </button>}
         </div>
-        <p className="pb-4 text-center text-[13px] text-mute">VocaApp 1.0</p>
+        <p className="pb-4 text-center text-[13px] text-mute">
+          <button className="underline" onClick={() => nav('privacy')}>
+            {t('Privacy')}
+          </button>{' '}
+          · VocaApp 1.0
+        </p>
       </div>
     </section>
   );

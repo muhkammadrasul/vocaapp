@@ -6,7 +6,7 @@ import type { AppState, StudySet } from '../types';
 import { COLORS, getState, hooks, resetLocal, subscribeStore, update } from './store';
 import { communitySets } from './seed';
 import {
-  adopt, emptyMarks, fromRemote, hash, isUuid, mergeFolders, mergeProgress, mergeSets, mergeUserSets, payload, planSets,
+  adopt, emptyMarks, fromRemote, hash, isUuid, mergeAttempts, mergeFolders, mergeProgress, mergeSets, mergeUserSets, payload, planSets,
   progressRows, RemoteSet, rowMark, setMark, userSetMark, userSetRows,
 } from './sync';
 import { uid } from './study';
@@ -38,6 +38,7 @@ export interface Account {
   language: string;
   profile_visibility: 'private' | 'public';
   leaderboard_opt_in: boolean;
+  deletion_requested_at?: string | null;
 }
 
 /** Parol: kamida 8 belgi va bitta raqam */
@@ -46,6 +47,8 @@ export const passwordOk = (p: string) => p.length >= 8 && /\d/.test(p);
 /** Server xabarlarini tushunarli matnga aylantiradi (tarjima kaliti) */
 export function authMessage(e: unknown): string {
   const m = String((e as { message?: string })?.message ?? e).toLowerCase();
+  if (m.includes('sign in again')) return 'Sign out, sign in again, then delete within 10 minutes';
+  if (m.includes('deletion requested')) return 'This account is scheduled for deletion';
   if (m.includes('invalid login')) return 'Wrong email or password';
   if (m.includes('not confirmed')) return 'Confirm your email first. Check your inbox.';
   if (m.includes('already registered')) return 'This email is already registered';
@@ -126,10 +129,35 @@ export async function signOut(force = false): Promise<boolean> {
   return true;
 }
 
+/** Parol bilan kiradimi (aks holda faqat Google) */
+export async function usesPassword(): Promise<boolean> {
+  const c = await sb();
+  const u = must(await c.auth.getSession()).session?.user;
+  return !!u?.app_metadata?.providers?.includes('email');
+}
+/**
+ * Hisobni o'chirish so'rovi (30 kun ichida bekor qilsa bo'ladi). Avval kim ekani qayta tasdiqlanadi:
+ * parol bilan, faqat Google bo'lsa oxirgi 10 daqiqada kirgan bo'lishi kerak.
+ */
+export async function requestDeletion(password: string, deletePublic: boolean) {
+  const c = await sb();
+  const u = must(await c.auth.getSession()).session?.user;
+  if (!u) throw new Error('session expired');
+  if (u.app_metadata?.providers?.includes('email')) must(await c.auth.signInWithPassword({ email: u.email, password }));
+  else if (Date.now() - Date.parse(u.last_sign_in_at ?? '') > 600_000) throw new Error('sign in again');
+  await sync();
+  must(await c.rpc('request_account_deletion', { p_delete_public_sets: deletePublic }));
+}
+export async function cancelDeletion() {
+  const c = await sb();
+  must(await c.rpc('cancel_account_deletion'));
+  void sync();
+}
+
 export async function loadAccount(): Promise<Account> {
   const c = await sb();
   return must(
-    await c.from('profiles').select('username,full_name,bio,avatar_path,language,profile_visibility,leaderboard_opt_in').eq('id', getState().profile.id).single()
+    await c.from('profiles').select('username,full_name,bio,avatar_path,language,profile_visibility,leaderboard_opt_in,deletion_requested_at').eq('id', getState().profile.id).single()
   );
 }
 export async function saveAccount(patch: Partial<Account>) {
@@ -206,6 +234,10 @@ async function runSync() {
   const { data: sess } = await c.auth.getSession();
   if (sess.session?.user.id !== me) throw new Error('session expired');
 
+  // o'chirish so'ralgan hisobga baza yozishga ruxsat bermaydi
+  const prof = must(await c.from('profiles').select('deletion_requested_at').eq('id', me).single());
+  if (prof.deletion_requested_at) throw new Error('deletion requested');
+
   // 1. papkalar: olish, keyin yuborish
   const folders = must(await c.from('folders').select('id,name'));
   update((s) => mergeFolders(s, folders));
@@ -277,6 +309,11 @@ async function runSync() {
   }
 
   // 5. test va Match natijalari (server tekshiradi; takror yuborish xavfsiz)
+  const history = must(
+    await c.from('study_attempts').select('id,set_id,mode,score,max_score,correct,wrong,duration_ms,pairs,status,completed_at')
+      .eq('user_id', me).in('mode', ['test', 'match']).order('completed_at', { ascending: false }).limit(300)
+  );
+  update((s) => mergeAttempts(s, history));
   const st = getState();
   const done = new Set(st.synced.attempts);
   const pending = [

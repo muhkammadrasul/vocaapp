@@ -179,6 +179,11 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
             )}
           </form>
         )}
+        <p className="pt-4 text-center">
+          <button type="button" className="text-[14px] text-mute underline" onClick={() => nav('privacy')}>
+            {t('Privacy')}
+          </button>
+        </p>
         {me.guest && (
           <p className="pt-5 text-center">
             <button type="button" className="text-[15px] text-mute" onClick={() => nav('home')}>

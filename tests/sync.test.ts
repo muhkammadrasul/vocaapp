@@ -1,7 +1,7 @@
 /** Sinxronlash qoidalari: mehmon ma'lumotini ko'chirish, rejalash va birlashtirish */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { adopt, emptyMarks, isUuid, mergeFolders, mergeSets, planSets, setMark, type RemoteSet } from '../src/lib/sync.ts';
+import { adopt, emptyMarks, isUuid, mergeAttempts, mergeFolders, mergeSets, planSets, setMark, type RemoteSet } from '../src/lib/sync.ts';
 
 const id = () => crypto.randomUUID();
 const set = (over: object = {}): any => ({
@@ -66,5 +66,19 @@ describe('to‘plamlarni sinxronlash', () => {
     const first = mergeFolders(state(), [f]);
     assert.equal(first.folders!.length, 1);
     assert.equal(mergeFolders(state({ synced: first.synced }), [f]).folders!.length, 0);
+  });
+});
+
+describe('natijalar tarixi', () => {
+  test('boshqa qurilmadagi test va Match qo‘shiladi, takrorlanmaydi, so‘nggi foiz tiklanadi', () => {
+    const x = set();
+    const row = (mode: string, over: object = {}) => ({ id: id(), set_id: x.id, mode, score: 8, max_score: 10, correct: 8, wrong: 2, duration_ms: 9000, pairs: 6, status: 'ok', completed_at: '2026-01-01T00:00:00Z', ...over });
+    const rows = [row('test'), row('match'), row('test', { status: 'rejected' })];
+    const first = mergeAttempts(state({ sets: [x] }), rows);
+    assert.equal(first.tests!.length, 1);
+    assert.equal(first.matches!.length, 1);
+    assert.equal(first.sets![0].lastTest, 80);
+    const again = mergeAttempts(state({ ...first }), rows);
+    assert.equal(again.tests!.length + again.matches!.length, 2);
   });
 });
