@@ -18,7 +18,9 @@ function tone(freq: number, ms: number, delay = 0, type: OscillatorType = 'sine'
 }
 
 export function sfx(kind: 'good' | 'bad' | 'win') {
-  if (!getState().prefs.sound) return;
+  const { sound, haptic } = getState().prefs;
+  if (haptic) navigator.vibrate?.(kind === 'good' ? 20 : kind === 'bad' ? [60, 40, 60] : [30, 40, 30, 40, 80]);
+  if (!sound) return;
   try {
     ctx ??= new AudioContext();
     void ctx.resume();

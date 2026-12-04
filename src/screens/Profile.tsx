@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { COLORS, currentStreak, getState, resetLocal, setLang, setProfile, useStore } from '../lib/store';
+import { COLORS, currentStreak, getState, resetLocal, setLang, setPrefs, setProfile, useStore } from '../lib/store';
 import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
 import { Account, authMessage, avatarUrl, cancelDeletion, cloudEnabled, hasSession, mfaDisable, mfaEnroll, mfaFactor, mfaVerify, requestDeletion, usesPassword, loadAccount, passwordOk, pendingSets, saveAccount, setPassword, signOut, sync, uploadAvatar } from '../lib/cloud';
@@ -331,35 +331,8 @@ export default function Profile() {
   const queue = useStore(pendingSets);
   const syncError = useStore((s) => s.syncError);
   const lastSync = useStore((s) => s.lastSync);
-  const [installEv, setInstallEv] = useState<any>((window as any).__bip ?? null);
-
-  useEffect(() => {
-    const h = () => setInstallEv((window as any).__bip ?? null);
-    window.addEventListener('bip', h);
-    return () => window.removeEventListener('bip', h);
-  }, []);
-
   const known = sets.flatMap((s) => s.cards).filter((c) => cardStatus(progress[c.id]) === 'know').length;
   const mineN = sets.filter((s) => !s.external && s.ownerId === me.id).length;
-
-  const exportData = () => {
-    const s = getState();
-    const json = JSON.stringify({ exportedAt: new Date().toISOString(), sets: s.sets, progress: s.progress, tests: s.tests, matches: s.matches }, null, 2);
-    try {
-      const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'vocaapp-backup.json';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-    } catch {
-      /* fall back to clipboard */
-    }
-    navigator.clipboard?.writeText(json).then(
-      () => toast(t('Backup copied to clipboard')),
-      () => toast(t('Backup downloaded'))
-    );
-  };
 
   const stat = (label: string, v: string | number) => (
     <div className="flex-1 rounded-2xl bg-s2 p-4 text-center">
@@ -370,7 +343,15 @@ export default function Profile() {
 
   return (
     <section className="pb-32">
-      <PageHeader title={t('Profile')} onBack={() => back()} />
+      <PageHeader
+        title={t('Profile')}
+        onBack={() => back()}
+        right={
+          <button className="ib" aria-label={t('Settings')} onClick={() => nav('settings')}>
+            <Icon n="gear" s={26} />
+          </button>
+        }
+      />
       <div className="space-y-5 px-5">
         <div className="flex items-center gap-4 rounded-3xl bg-s2 p-5">
           <Avatar name={me.guest ? t('Guest') : me.name} color={me.color} photo={me.photo} size={64} />
@@ -412,8 +393,6 @@ export default function Profile() {
             </div>
           ))}
 
-        {!me.guest && cloudEnabled && <AccountSettings />}
-
         {!me.guest && cloudEnabled && (
           <div className="rounded-3xl bg-s1 p-5">
             <div className="mb-3 flex justify-between text-[16px]">
@@ -435,6 +414,60 @@ export default function Profile() {
           </div>
         )}
 
+        <Group title={t('Settings')}>
+          <Row label={t('Settings')} value={t('Account, preferences, help')} onClick={() => nav('settings')} />
+        </Group>
+      </div>
+    </section>
+  );
+}
+
+const HELP = [
+  ['Where are my words kept?', 'As a guest, only in this browser. After signing in, also in your account, so they appear on your other devices.'],
+  ['Does it work without internet?', 'Yes. Sets on this device can be studied offline and changes are sent when you are back online.'],
+  ['How do I delete my account?', 'Use “Delete account” at the bottom of this page. You can cancel within 30 days.'],
+] as const;
+const LICENSES = ['Next.js — MIT', 'React — MIT', 'Supabase JS — MIT', 'Tailwind CSS — MIT', 'Outfit font — SIL Open Font License 1.1'];
+
+export function Settings() {
+  const t = useT();
+  const me = useStore((s) => s.profile);
+  const lang = useStore((s) => s.lang);
+  const prefs = useStore((s) => s.prefs);
+  const [installEv, setInstallEv] = useState<any>((window as any).__bip ?? null);
+
+  useEffect(() => {
+    const h = () => setInstallEv((window as any).__bip ?? null);
+    window.addEventListener('bip', h);
+    return () => window.removeEventListener('bip', h);
+  }, []);
+
+
+  const exportData = () => {
+    const s = getState();
+    const json = JSON.stringify({ exportedAt: new Date().toISOString(), sets: s.sets, progress: s.progress, tests: s.tests, matches: s.matches }, null, 2);
+    try {
+      const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'vocaapp-backup.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch {
+      /* fall back to clipboard */
+    }
+    navigator.clipboard?.writeText(json).then(
+      () => toast(t('Backup copied to clipboard')),
+      () => toast(t('Backup downloaded'))
+    );
+  };
+
+  return (
+    <section className="pb-32">
+      <PageHeader title={t('Settings')} onBack={() => back('profile')} />
+      <div className="space-y-5 px-5">
+        {!me.guest && cloudEnabled && <AccountSettings />}
+
         <Group title={t('Preferences')}>
           <div className="space-y-3 px-5 py-4">
             <b className="block text-[18px] font-semibold">{t('Language')}</b>
@@ -454,10 +487,33 @@ export default function Profile() {
               ))}
             </div>
           </div>
+          <div className="px-5 py-2">
+            <SwitchRow label={t('Sound effects')} on={prefs.sound} onChange={(v) => setPrefs({ sound: v })} />
+          </div>
+          <div className="px-5 py-2">
+            <SwitchRow label={t('Haptic feedback')} on={prefs.haptic} onChange={(v) => setPrefs({ haptic: v })} />
+          </div>
         </Group>
 
         <Group title={t('About')}>
           <Row label={t('Privacy policy')} onClick={() => nav('privacy')} />
+          <Row label={t('Help')}>
+            <div className="space-y-3 text-[15px] leading-relaxed text-mute">
+              {HELP.map(([q, a]) => (
+                <div key={q}>
+                  <b className="block text-white">{t(q)}</b>
+                  {t(a)}
+                </div>
+              ))}
+            </div>
+          </Row>
+          <Row label={t('Open source licenses')}>
+            <ul className="space-y-1 text-[15px] text-mute">
+              {LICENSES.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+          </Row>
         </Group>
 
         <div className="space-y-3">

@@ -115,6 +115,8 @@ export interface Prefs {
   /** ovoz tezligi: 0.5 - 1.5 */
   speed: number;
   sound: boolean;
+  /** to'g'ri/xato javobda titrash (qo'llaydigan telefonlarda) */
+  haptic: boolean;
   learnShuffle: boolean;
   learnAudio: boolean;
   learnProgress: boolean;

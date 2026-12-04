@@ -14,7 +14,7 @@ export const DEFAULT_PREFS: Prefs = {
   autoSpeak: false,
   showExample: false,
   speed: 1,
-  sound: true,
+  sound: true, haptic: true,
   learnShuffle: true,
   learnAudio: true,
   learnProgress: true,
