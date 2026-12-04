@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { COLORS, currentStreak, getState, resetLocal, setLang, setProfile, useStore } from '../lib/store';
 import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
@@ -6,6 +6,40 @@ import { Account, authMessage, avatarUrl, cancelDeletion, cloudEnabled, mfaDisab
 import { fileToDataUrl } from '../lib/study';
 import { cardStatus } from '../lib/study';
 import { Avatar, confirmDialog, Icon, PageHeader, promptDialog, SwitchRow, toast } from '../components/ui';
+
+/** Sozlamalar guruhi: sarlavha va hoshiyali ro'yxat */
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div>
+      <h2 className="mb-2 px-1 text-[16px] font-semibold text-mute">{title}</h2>
+      <div className="divide-y-2 divide-line overflow-hidden rounded-3xl border-2 border-line">{children}</div>
+    </div>
+  );
+}
+
+/** Bosilganda ochiladigan qator; `onClick` berilsa, boshqa sahifaga o'tadi */
+function Row({ label, value, onClick, children }: { label: string; value?: string; onClick?: () => void; children?: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const head = (
+    <>
+      <span className="min-w-0 flex-1">
+        <b className="block text-[18px] font-semibold">{label}</b>
+        {value && <span className="block truncate text-[15px] text-mute">{value}</span>}
+      </span>
+      {(onClick || children) && <Icon n="arrow" s={20} cls={`shrink-0 transition ${open ? 'rotate-90' : ''}`} />}
+    </>
+  );
+  const cls = 'flex w-full items-center gap-3 px-5 py-4 text-left';
+  if (!onClick && !children) return <div className={cls}>{head}</div>;
+  return (
+    <div>
+      <button className={`${cls} active:bg-s1`} aria-expanded={children ? open : undefined} onClick={onClick ?? (() => setOpen(!open))}>
+        {head}
+      </button>
+      {open && children && <div className="px-5 pb-5">{children}</div>}
+    </div>
+  );
+}
 
 /** Autentifikator ilovasi orqali 2 bosqichli tekshiruv */
 function TwoFactor() {
@@ -28,8 +62,7 @@ function TwoFactor() {
   };
 
   return (
-    <div className="space-y-3 rounded-3xl bg-s1 p-5">
-      <h2 className="text-[20px] font-bold">{t('Two-step verification')}</h2>
+    <div className="space-y-3">
       {factor ? (
         <>
           <p className="text-[15px] text-okl">{t('On. A code is asked at every sign-in.')}</p>
@@ -94,11 +127,16 @@ function DeleteAccount() {
   const [hasCode, setHasCode] = useState(false);
   const [deletePublic, setDeletePublic] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState(false);
+  useEffect(() => {
+    loadAccount().then((a) => setPending(!!a.deletion_requested_at), () => {});
+  }, []);
 
+  if (pending) return null;
   if (!open)
     return (
       <button
-        className="btn-sec !py-3 !text-bad"
+        className="btn !bg-[#b00020]"
         onClick={() => {
           setOpen(true);
           void usesPassword().then(setWithPassword);
@@ -145,6 +183,7 @@ function DeleteAccount() {
 /** Kirgan foydalanuvchi: profil ma'lumotlari, maxfiylik, parol */
 function AccountSettings() {
   const t = useT();
+  const email = useStore((s) => s.profile.email);
   const [acc, setAcc] = useState<Account | null>(null);
   const [error, setError] = useState('');
   const [pw, setPw] = useState('');
@@ -194,16 +233,16 @@ function AccountSettings() {
   const photo = avatarUrl(acc.avatar_path);
 
   return (
-    <>
+    <Group title={t('Personal info')}>
+      <Row label={t('Account settings')} value={acc.username}>
       <form
-        className="space-y-3 rounded-3xl bg-s1 p-5"
+        className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault();
           if (!/^[a-z0-9_]{3,30}$/.test(acc.username)) return toast(t('Username: 3–30 small latin letters, numbers or _'));
           void attempt(() => saveAccount({ full_name: acc.full_name.trim(), username: acc.username, bio: acc.bio.trim(), profile_visibility: acc.profile_visibility, leaderboard_opt_in: acc.leaderboard_opt_in, language: getState().lang }), 'Saved');
         }}
       >
-        <h2 className="text-[20px] font-bold">{t('Account settings')}</h2>
         <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => {
           const f = e.target.files?.[0];
           if (f) await attempt(async () => patch({ avatar_path: await uploadAvatar(await fileToDataUrl(f, 256)) }), 'Saved');
@@ -231,9 +270,11 @@ function AccountSettings() {
         <SwitchRow label={t('Join the global leaderboard')} on={acc.leaderboard_opt_in} onChange={(v) => patch({ leaderboard_opt_in: v })} cls="py-1" />
         <button className="btn !py-3">{t('Save')}</button>
       </form>
-
+      </Row>
+      <Row label="Email" value={email} />
+      <Row label={t('Change password')}>
       <form
-        className="space-y-3 rounded-3xl bg-s1 p-5"
+        className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault();
           if (!passwordOk(pw)) return toast(t('The password needs at least 8 characters and a number'));
@@ -251,11 +292,11 @@ function AccountSettings() {
           {t('Change password')}
         </button>
       </form>
-
-      <TwoFactor />
-
-      <DeleteAccount />
-    </>
+      </Row>
+      <Row label={t('Two-step verification')}>
+        <TwoFactor />
+      </Row>
+    </Group>
   );
 }
 
@@ -317,26 +358,6 @@ export default function Profile() {
             <div className="truncate text-[22px] font-bold">{me.guest && me.name === 'Guest' ? t('Guest') : me.name}</div>
             <div className="truncate text-[15px] text-mute">{me.guest ? t('Guest, data stays on this device') : me.email}</div>
           </div>
-          {!me.guest && (
-            <button
-              className="btn-sec"
-              onClick={async () => {
-                if (!(await confirmDialog(t('Sign out on all devices, including this one?'), t('Sign out'), true))) return;
-                try {
-                  if (!(await signOut(false, true))) {
-                    if (!(await confirmDialog(t('Some changes are not synced and will be lost. Sign out anyway?'), t('Sign out'), true))) return;
-                    await signOut(true, true);
-                  }
-                  toast(t('Signed out'));
-                  toHome();
-                } catch (e) {
-                  toast(t(authMessage(e)));
-                }
-              }}
-            >
-              {t('Sign out on all devices')}
-            </button>
-          )}
           {me.guest && <button
             className="ib bg-s3"
             aria-label={t('Edit name')}
@@ -347,12 +368,6 @@ export default function Profile() {
           >
             <Icon n="edit" s={20} />
           </button>}
-        </div>
-
-        <div className="flex gap-2" role="radiogroup" aria-label={t('Avatar color')}>
-          {COLORS.map((c) => (
-            <button key={c} role="radio" aria-checked={me.color === c} aria-label={c} onClick={() => setProfile({ color: c })} className={`h-9 flex-1 rounded-full border-2 ${me.color === c ? 'border-white' : 'border-transparent'}`} style={{ background: c }} />
-          ))}
         </div>
 
         <div className="flex gap-3">
@@ -400,16 +415,30 @@ export default function Profile() {
           </div>
         )}
 
-        <div className="rounded-3xl bg-s1 p-5">
-          <div className="mb-3 text-[16px] text-mute">{t('Language')}</div>
-          <div className="flex rounded-full bg-bg p-1" role="radiogroup">
-            {(['uz', 'en'] as const).map((l) => (
-              <button key={l} role="radio" aria-checked={lang === l} onClick={() => setLang(l)} className={`flex-1 rounded-full py-2.5 text-[16px] font-semibold ${lang === l ? 'bg-brand' : 'text-mute'}`}>
-                {l === 'uz' ? "O'zbekcha" : 'English'}
-              </button>
-            ))}
+        <Group title={t('Preferences')}>
+          <div className="space-y-3 px-5 py-4">
+            <b className="block text-[18px] font-semibold">{t('Language')}</b>
+            <div className="flex rounded-full bg-s1 p-1" role="radiogroup">
+              {(['uz', 'en'] as const).map((l) => (
+                <button key={l} role="radio" aria-checked={lang === l} onClick={() => setLang(l)} className={`flex-1 rounded-full py-2.5 text-[16px] font-semibold ${lang === l ? 'bg-brand' : 'text-mute'}`}>
+                  {l === 'uz' ? "O'zbekcha" : 'English'}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+          <div className="space-y-3 px-5 py-4">
+            <b className="block text-[18px] font-semibold">{t('Avatar color')}</b>
+            <div className="flex gap-2" role="radiogroup" aria-label={t('Avatar color')}>
+              {COLORS.map((c) => (
+                <button key={c} role="radio" aria-checked={me.color === c} aria-label={c} onClick={() => setProfile({ color: c })} className={`h-9 flex-1 rounded-full border-2 ${me.color === c ? 'border-white' : 'border-transparent'}`} style={{ background: c }} />
+              ))}
+            </div>
+          </div>
+        </Group>
+
+        <Group title={t('About')}>
+          <Row label={t('Privacy policy')} onClick={() => nav('privacy')} />
+        </Group>
 
         <div className="space-y-3">
           {installEv && (
@@ -443,6 +472,26 @@ export default function Profile() {
               {t('Sign out')}
             </button>
           )}
+          {!me.guest && (
+            <button
+              className="btn-sec"
+              onClick={async () => {
+                if (!(await confirmDialog(t('Sign out on all devices, including this one?'), t('Sign out'), true))) return;
+                try {
+                  if (!(await signOut(false, true))) {
+                    if (!(await confirmDialog(t('Some changes are not synced and will be lost. Sign out anyway?'), t('Sign out'), true))) return;
+                    await signOut(true, true);
+                  }
+                  toast(t('Signed out'));
+                  toHome();
+                } catch (e) {
+                  toast(t(authMessage(e)));
+                }
+              }}
+            >
+              {t('Sign out on all devices')}
+            </button>
+          )}
           {me.guest && <button
             className="btn-sec !text-bad"
             onClick={async () => {
@@ -455,13 +504,9 @@ export default function Profile() {
           >
             {t('Erase local data')}
           </button>}
+          {!me.guest && cloudEnabled && <DeleteAccount />}
         </div>
-        <p className="pb-4 text-center text-[13px] text-mute">
-          <button className="underline" onClick={() => nav('privacy')}>
-            {t('Privacy')}
-          </button>{' '}
-          · VocaApp 1.0
-        </p>
+        <p className="pb-4 text-center text-[13px] text-mute">VocaApp 1.0</p>
       </div>
     </section>
   );
