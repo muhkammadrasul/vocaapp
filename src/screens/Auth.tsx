@@ -32,6 +32,17 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
     else setExpired(false);
   }, [me.guest]);
   const signedOut = me.guest || expired;
+  // hisobga kirilgan bo'lsa (masalan, Google'dan qaytganda) bu sahifada qoldirmaymiz
+  useEffect(() => {
+    if (!cloudEnabled || me.guest || start === 'reset') return;
+    let live = true;
+    void Promise.all([hasSession(), needsCode()]).then(([ok, code]) => {
+      if (live && ok && !code) nav('home', undefined, undefined, true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [me.guest]);
   const [otp, setOtp] = useState('');
   // Google yoki tasdiqlash havolasidan qaytganda ham kod so'raladi
   useEffect(() => {
@@ -212,7 +223,7 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
               {t('Cancel')}
             </button>
           </form>
-        ) : !signedOut && (mode === 'in' || mode === 'up') ? (
+        ) : !signedOut && mode !== 'reset' && mode !== 'forgot' ? (
           // tasdiqlash havolasidan kelganda ham shu holat: shakl o'rniga natija
           <div className="space-y-3 rounded-3xl bg-s2 p-5" role="status">
             <p className="break-words text-[18px] leading-snug">{t('You are signed in as {email}', { email: me.email })}</p>
