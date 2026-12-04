@@ -56,3 +56,8 @@ u faqat ommaviy mualliflarning nomi va rasmini beradi.
 
 ## Hali yo'q
 Sinflar va topshiriqlar, xabarlar, bildirishnomalar, reyting jadvallari, kirishlar tarixi — o'z bosqichlarida.
+
+## Jonli bazada ruxsat sinovi (2026-12-04)
+`supabase/checks/rls.sql` haqiqiy loyihada ishga tushirildi: 43 ta tekshiruv, hammasi to'g'ri (egasi ko'radi; boshqa
+foydalanuvchi va mehmon shaxsiy ma'lumotni ko'rmaydi va o'zgartirmaydi). Sinalmagan: fayl ombori, aniq odamga
+ulashish, admin huquqlari. Ruxsat qoidasi o'zgarsa, skript qayta ishga tushiriladi.
