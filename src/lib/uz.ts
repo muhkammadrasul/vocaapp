@@ -414,4 +414,6 @@ export const UZ: Record<string, string> = {
   "Keep this key somewhere safe: without the app or the key you cannot sign in.": "Bu kalitni xavfsiz joyda saqlang: ilova yoki kalitsiz hisobga kira olmaysiz.",
   "Off. Add a code from your phone as a second check.": "O‘chiq. Ikkinchi tekshiruv sifatida telefondagi kodni qo‘shing.",
   "Turn on": "Yoqish",
+  "Search sets and words": "To‘plam va so‘z qidirish",
+  "Public sets": "Ommaviy to‘plamlar",
 };
