@@ -55,7 +55,25 @@ export function adopt(s: AppState, userId: string, userName: string, newId: () =
   };
 }
 
-/** save_study_set() ga yuboriladigan ko'rinish. Rasmlar hozircha qurilmada qoladi. */
+// ---------- rasmlar ----------
+// Fayl nomi rasm mazmunidan olinadi: o'zgarmagan rasm bir xil yo'lga tushadi. Ombor: egasi/toplam/fayl
+const JPEG = 'data:image/jpeg;base64,';
+export const mediaPath = (x: Pick<StudySet, 'id' | 'ownerId'>, data?: string) => (data?.startsWith(JPEG) ? `${x.ownerId}/${x.id}/${hash(data)}.jpg` : null);
+
+/** To'plamdagi omborga yuboriladigan rasmlar: yo'l -> rasm */
+export function localMedia(x?: StudySet): Map<string, string> {
+  const out = new Map<string, string>();
+  if (!x) return out;
+  for (const data of [x.cover, ...x.cards.map((c) => c.image)]) {
+    const p = mediaPath(x, data);
+    if (p) out.set(p, data!);
+  }
+  return out;
+}
+export const remotePaths = (r: RemoteSet) =>
+  [r.cover_path, ...r.flashcards.filter((c) => c.status === 'active').map((c) => c.image_path)].filter((p): p is string => !!p);
+
+/** save_study_set() ga yuboriladigan ko'rinish. Rasm bo'lmasa kalit qo'shilmaydi (eski izlar o'zgarmaydi). */
 export function payload(x: StudySet, deleted = false) {
   return {
     id: x.id,
@@ -69,7 +87,14 @@ export function payload(x: StudySet, deleted = false) {
     visibility: x.isPublic ? 'public' : 'private',
     status: deleted ? 'deleted' : (x.status ?? 'published'),
     allow_copy: x.allowCopy ?? true,
-    cards: x.cards.map((c) => ({ id: c.id, term: c.term.slice(0, 500), definition: c.def.slice(0, 500), example: c.example?.slice(0, 1000) || null })),
+    ...(mediaPath(x, x.cover) ? { cover_path: mediaPath(x, x.cover)! } : {}),
+    cards: x.cards.map((c) => ({
+      id: c.id,
+      term: c.term.slice(0, 500),
+      definition: c.def.slice(0, 500),
+      example: c.example?.slice(0, 1000) || null,
+      ...(mediaPath(x, c.image) ? { image_path: mediaPath(x, c.image)! } : {}),
+    })),
   };
 }
 export const setMark = (x: StudySet, deleted = false) => hash(payload(x, deleted));
@@ -90,15 +115,23 @@ export interface RemoteSet {
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
-  flashcards: { id: string; term: string; definition: string; example: string | null; position: number; status: string }[];
+  cover_path?: string | null;
+  flashcards: { id: string; term: string; definition: string; example: string | null; position: number; status: string; image_path?: string | null }[];
 }
 
-export function fromRemote(r: RemoteSet, ownerName: string, local?: StudySet): StudySet {
-  const images = new Map(local?.cards.map((c) => [c.id, c.image]));
+/** `media`: ombordan yuklab olingan rasmlar (yo'l -> rasm) */
+export function fromRemote(r: RemoteSet, ownerName: string, local?: StudySet, media: Map<string, string> = new Map()): StudySet {
+  const have = new Map([...localMedia(local), ...media]);
+  const old = new Map(local?.cards.map((c) => [c.id, c.image]));
+  // omborga yuborilmaydigan mahalliy rasm saqlanadi; yuborilganini boshqa qurilma o'chirgan bo'lsa, u ketadi
+  const pick = (path: string | null | undefined, mine?: string) => (path && have.get(path)) || (local && mine && !mediaPath(local, mine) ? mine : undefined);
   const cards: Card[] = r.flashcards
     .filter((c) => c.status === 'active')
     .sort((a, b) => a.position - b.position)
-    .map((c) => ({ id: c.id, term: c.term, def: c.definition, ...(c.example ? { example: c.example } : {}), ...(images.get(c.id) ? { image: images.get(c.id) } : {}) }));
+    .map((c) => {
+      const image = pick(c.image_path, old.get(c.id));
+      return { id: c.id, term: c.term, def: c.definition, ...(c.example ? { example: c.example } : {}), ...(image ? { image } : {}) };
+    });
   return {
     id: r.id,
     ownerId: r.owner_id,
@@ -114,7 +147,7 @@ export function fromRemote(r: RemoteSet, ownerName: string, local?: StudySet): S
     tags: r.tags.length ? r.tags : undefined,
     status: r.status === 'draft' || r.status === 'archived' ? r.status : undefined,
     allowCopy: r.allow_copy,
-    cover: local?.cover,
+    cover: pick(r.cover_path, local?.cover),
     removed: local?.removed,
     cards,
     createdAt: Date.parse(r.created_at),
@@ -145,7 +178,8 @@ export function planSets(s: AppState): SetPlan {
 }
 
 /** Bazadagi to'plamlarni mahalliy holatga qo'shadi */
-export function mergeSets(s: AppState, remote: RemoteSet[], newId: () => string, now = Date.now()): Partial<AppState> {
+/** `skip`: rasmi hozircha yuklab bo'lmagan to'plamlar — o'zgartirilmaydi va o'chirilgan deb ham hisoblanmaydi */
+export function mergeSets(s: AppState, remote: RemoteSet[], newId: () => string, now = Date.now(), media: Map<string, string> = new Map(), skip: Set<string> = new Set()): Partial<AppState> {
   let sets = [...s.sets];
   let trash = [...s.trash];
   const marks = { ...s.synced.sets };
@@ -153,11 +187,12 @@ export function mergeSets(s: AppState, remote: RemoteSet[], newId: () => string,
 
   for (const r of remote) {
     seen.add(r.id);
+    if (skip.has(r.id)) continue;
     const live = sets.find((x) => x.id === r.id);
     const binned = trash.find((t) => t.set.id === r.id);
     const local = live ?? binned?.set;
     const deleted = r.status === 'deleted';
-    const incoming = fromRemote(r, s.profile.name, local);
+    const incoming = fromRemote(r, s.profile.name, local, media);
     const remoteMark = setMark(incoming, deleted);
     // bu qurilmada butunlay o'chirilgan: qaytarmaymiz, keyingi yuborishda bazadan ham o'chadi
     if (!local && marks[r.id]) continue;

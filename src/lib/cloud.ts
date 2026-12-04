@@ -6,7 +6,7 @@ import type { AppState, StudySet } from '../types';
 import { COLORS, getState, hooks, resetLocal, subscribeStore, update } from './store';
 import { communitySets } from './seed';
 import {
-  adopt, emptyMarks, fromRemote, hash, isUuid, mergeAttempts, mergeFolders, mergeProgress, mergeSets, mergeUserSets, payload, planSets,
+  adopt, emptyMarks, fromRemote, hash, isUuid, mergeAttempts, mergeFolders, mergeProgress, mergeSets, mergeUserSets, localMedia, payload, planSets, remotePaths,
   progressRows, RemoteSet, rowMark, setMark, userSetMark, userSetRows,
 } from './sync';
 import { uid } from './study';
@@ -47,6 +47,7 @@ export const passwordOk = (p: string) => p.length >= 8 && /\d/.test(p);
 /** Server xabarlarini tushunarli matnga aylantiradi (tarjima kaliti) */
 export function authMessage(e: unknown): string {
   const m = String((e as { message?: string })?.message ?? e).toLowerCase();
+  if (/image (upload|download)/.test(m)) return 'Some pictures were not synced. Try again.';
   if (m.includes('sign in again')) return 'Sign out, sign in again, then delete within 10 minutes';
   if (m.includes('deletion requested')) return 'This account is scheduled for deletion';
   if (m.includes('invalid login')) return 'Wrong email or password';
@@ -230,6 +231,49 @@ export function sync(): Promise<void> {
 
 const mark = (fn: (m: AppState['synced']) => Partial<AppState['synced']>) => update((s) => ({ synced: { ...s.synced, ...fn(s.synced) } }));
 
+const MEDIA = 'set-media';
+const toDataUrl = (blob: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onerror = () => reject(new Error('read failed'));
+    fr.onload = () => resolve(String(fr.result));
+    fr.readAsDataURL(new Blob([blob], { type: 'image/jpeg' }));
+  });
+
+/** Qurilmada yo'q rasmlarni yuklab oladi. Yuklab bo'lmagan to'plamlar `skip` ga tushadi. */
+async function downloadMedia(c: any, remote: RemoteSet[]) {
+  const media = new Map<string, string>();
+  const skip = new Set<string>();
+  const s = getState();
+  for (const r of remote) {
+    const local = s.sets.find((x) => x.id === r.id) ?? s.trash.find((t) => t.set.id === r.id)?.set;
+    const have = localMedia(local);
+    for (const path of remotePaths(r)) {
+      if (have.has(path) || media.has(path)) continue;
+      const res = await c.storage.from(MEDIA).download(path);
+      if (res.error) {
+        console.warn('image download failed', path, res.error);
+        skip.add(r.id);
+      } else media.set(path, await toDataUrl(res.data));
+    }
+  }
+  return { media, skip };
+}
+
+async function uploadMedia(c: any, set: StudySet) {
+  for (const [path, data] of localMedia(set)) {
+    const blob = await (await fetch(data)).blob();
+    const res = await c.storage.from(MEDIA).upload(path, blob, { contentType: 'image/jpeg' });
+    if (res.error && !/exist|duplicate/i.test(res.error.message)) throw res.error;
+  }
+}
+
+/** Butunlay o'chirilgan to'plamning fayllari ham o'chadi */
+async function removeMedia(c: any, folder: string) {
+  const list = must(await c.storage.from(MEDIA).list(folder, { limit: 1000 }));
+  if (list.length) must(await c.storage.from(MEDIA).remove(list.map((f: { name: string }) => `${folder}/${f.name}`)));
+}
+
 async function runSync() {
   const c = await sb();
   const me = getState().profile.id;
@@ -256,16 +300,37 @@ async function runSync() {
 
   // 2. to'plamlar
   const remote: RemoteSet[] = must(await c.from('study_sets').select('*, flashcards(*)').eq('owner_id', me));
-  update((s) => mergeSets(s, remote, uid));
+  const { media, skip } = await downloadMedia(c, remote);
+  update((s) => mergeSets(s, remote, uid, Date.now(), media, skip));
   const plan = planSets(getState());
+  const onServer = new Set(remote.map((r) => r.id));
+  let mediaError: unknown = skip.size ? new Error('image download failed') : null;
   for (const { set, deleted, mark: m } of plan.save) {
+    if (skip.has(set.id)) continue;
     const p = payload(set, deleted);
+    // rasm bazadagi yozuvdan OLDIN omborda bo'lishi kerak. Yangi to'plam avval rasmsiz yaratiladi
+    // (ombor faqat mavjud to'plam papkasiga yozishga ruxsat beradi).
+    if (!deleted && localMedia(set).size) {
+      try {
+        if (!onServer.has(set.id)) {
+          const bare = payload({ ...set, cover: undefined, cards: set.cards.map((k) => ({ ...k, image: undefined })) });
+          must(await c.rpc('save_study_set', { p: bare }));
+        }
+        await uploadMedia(c, set);
+      } catch (e) {
+        // bitta rasm qolgan sinxronlashni to'xtatmasin; izi saqlanmaydi, keyin qayta uriniladi
+        console.warn('image upload failed', set.id, e);
+        mediaError = e;
+        continue;
+      }
+    }
     // yangi to'plam o'chirilgan holatda yaratilmaydi: avval saqlanadi, keyin o'chiriladi
     must(await c.rpc('save_study_set', { p: { ...p, status: deleted ? 'published' : p.status } }));
     if (deleted) must(await c.from('study_sets').update({ status: 'deleted' }).eq('id', set.id));
     mark((x) => ({ sets: { ...x.sets, [set.id]: m } }));
   }
   for (const id of plan.purge) {
+    await removeMedia(c, `${me}/${id}`);
     must(await c.from('study_sets').update({ status: 'deleted' }).eq('id', id));
     must(await c.from('study_sets').delete().eq('id', id));
     mark((x) => ({ sets: Object.fromEntries(Object.entries(x.sets).filter(([k]) => k !== id)) }));
@@ -334,6 +399,7 @@ async function runSync() {
     }
     mark((m) => ({ attempts: [...m.attempts, a.id].slice(-600) }));
   }
+  if (mediaError) throw new Error('image upload failed');
 }
 
 /** Bazada hali yo'q o'zgarishlar bormi */

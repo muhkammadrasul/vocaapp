@@ -6,7 +6,7 @@ import { PGlite, type Transaction } from '@electric-sql/pglite';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { before, describe, test } from 'node:test';
-import { fromRemote, payload, setMark } from '../src/lib/sync.ts';
+import { fromRemote, localMedia, payload, setMark } from '../src/lib/sync.ts';
 
 const db = new PGlite();
 const root = new URL('../', import.meta.url);
@@ -290,13 +290,15 @@ describe('dastur yuboradigan ko‘rinish bazaga mos', () => {
   test('saqlash, qayta o‘qish, o‘chirish, tiklash va butunlay o‘chirish', async () => {
     const x: any = {
       id: id(), title: 'Sinx', description: '', isPublic: false, termLang: 'en-US', defLang: 'uz-UZ', level: 'a1', tags: ['x'],
-      cards: [{ id: id(), term: 'apple', def: 'olma', example: 'an apple' }, { id: id(), term: 'door', def: 'eshik' }],
+      cards: [{ id: id(), term: 'apple', def: 'olma', example: 'an apple', image: 'data:image/jpeg;base64,QUJD' }, { id: id(), term: 'door', def: 'eshik' }],
     };
+    x.ownerId = ali;
+    const media = new Map(localMedia(x));
     const save = () => rows(ali, `select public.save_study_set($1::jsonb)`, [JSON.stringify(payload(x))]);
     const read = async () => {
       const [r] = await rows(ali, `select * from public.study_sets where id = $1`, [x.id]);
       const flashcards = await rows(ali, `select * from public.flashcards where set_id = $1`, [x.id]);
-      return fromRemote({ ...r, flashcards } as any, 'Ali');
+      return fromRemote({ ...r, flashcards } as any, 'Ali', undefined, media);
     };
     await save();
     assert.equal(setMark(await read()), setMark(x));

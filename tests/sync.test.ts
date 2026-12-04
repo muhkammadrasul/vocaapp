@@ -1,7 +1,7 @@
 /** Sinxronlash qoidalari: mehmon ma'lumotini ko'chirish, rejalash va birlashtirish */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { adopt, emptyMarks, isUuid, mergeAttempts, mergeFolders, mergeSets, planSets, setMark, type RemoteSet } from '../src/lib/sync.ts';
+import { adopt, emptyMarks, fromRemote, isUuid, mediaPath, payload, mergeAttempts, mergeFolders, mergeSets, planSets, setMark, type RemoteSet } from '../src/lib/sync.ts';
 
 const id = () => crypto.randomUUID();
 const set = (over: object = {}): any => ({
@@ -80,5 +80,51 @@ describe('natijalar tarixi', () => {
     assert.equal(first.sets![0].lastTest, 80);
     const again = mergeAttempts(state({ ...first }), rows);
     assert.equal(again.tests!.length + again.matches!.length, 2);
+  });
+});
+
+describe('rasmlar', () => {
+  const img = 'data:image/jpeg;base64,QUJD';
+  const withImage = () => {
+    const x = set({ cover: img });
+    x.cards[0].image = img;
+    return x;
+  };
+  const asRemote = (x: any) => {
+    const p: any = payload(x);
+    return remote(x, { cover_path: p.cover_path, flashcards: p.cards.map((c: any, i: number) => ({ ...c, position: i, status: 'active' })) });
+  };
+
+  test('rasmsiz to‘plamning yuborish ko‘rinishi o‘zgarmagan', () => {
+    const p: any = payload(set());
+    assert.ok(!('cover_path' in p) && !('image_path' in p.cards[0]));
+  });
+  test('boshqa qurilmaga yuklab olingan rasm bilan tushadi va izi bir xil', () => {
+    const x = withImage();
+    const media = new Map([[mediaPath(x, img)!, img]]);
+    const there = fromRemote(asRemote(x), 'Men', undefined, media);
+    assert.equal(there.cover, img);
+    assert.equal(there.cards[0].image, img);
+    assert.equal(setMark(there), setMark(x));
+  });
+  test('boshqa qurilmada o‘chirilgan rasm bu yerdan ham ketadi', () => {
+    const x = withImage();
+    const out = mergeSets(state({ sets: [x], synced: synced(x) }), [remote(x)], id);
+    assert.equal(out.sets![0].cards[0].image, undefined);
+    assert.equal(out.sets![0].cover, undefined);
+  });
+  test('hali yuborilmagan mahalliy rasm yo‘qolmaydi', () => {
+    const x = withImage();
+    // eski holat: bazada ham, saqlangan izda ham rasm yo‘q
+    const before = { ...x, cover: undefined, cards: [{ ...x.cards[0], image: undefined }] };
+    const unchanged = mergeSets(state({ sets: [x], synced: synced(before) }), [remote(x)], id);
+    assert.equal(unchanged.sets![0].cards[0].image, img);
+    const edited = mergeSets(state({ sets: [x], synced: synced(before) }), [remote(x, { title: 'U yerda' })], id);
+    assert.equal(edited.sets!.find((s) => s.id === x.id)!.cards[0].image, img);
+  });
+  test('rasmi yuklanmagan to‘plam o‘zgartirilmaydi va o‘chirilgan deb hisoblanmaydi', () => {
+    const x = set();
+    const out = mergeSets(state({ sets: [x], synced: synced(x) }), [remote(x, { title: 'Yangi' })], id, 0, new Map(), new Set([x.id]));
+    assert.equal(out.sets![0].title, x.title);
   });
 });
