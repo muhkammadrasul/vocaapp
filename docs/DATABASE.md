@@ -77,3 +77,7 @@ Haqiqiy loyihada `20261204000300_mfa.sql` va `..000400_moderation.sql` qo'yilgan
 berilgan, 2 bosqichli tekshiruv yoqilgan; foydalanuvchi admin panel ochilganini tasdiqladi. Panel amallari
 (bloklash, to'xtatish, shikoyat) haqiqiy bazada hali sinalmagan.
 Ma'lum kamchilik: sessiya tugaganda Profil "Xatolik yuz berdi" deydi, "qayta kiring" tugmasi yo'q.
+
+## Ulashish (2026-12-04)
+`20261204000500_sharing.sql` haqiqiy loyihaga qo'yilgan. Ikki hisob bilan hali sinalmagan. Tahrirlash ruxsatini berish
+dasturda yo'q.
