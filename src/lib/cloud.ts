@@ -53,6 +53,7 @@ export function authMessage(e: unknown): string {
   const m = String((e as { message?: string })?.message ?? e).toLowerCase();
   if (/image (upload|download)/.test(m)) return 'Some pictures were not synced. Try again.';
   if (m.includes('session expired')) return 'Your sign-in has expired. Sign in again.';
+  if (m.includes('too many attempts')) return 'Too many tries. Wait a minute and try again.';
   if (m.includes('code required')) return 'Sign out, sign in again and enter the code';
   if (m.includes('totp') || m.includes('mfa') || m.includes('aal2')) return 'The code is wrong or has expired';
   if (m.includes('sign in again')) return 'Sign out, sign in again, then delete within 10 minutes';
@@ -297,7 +298,7 @@ const toDataUrl = (blob: Blob) =>
   });
 
 /** Qurilmada yo'q rasmlarni yuklab oladi. Yuklab bo'lmagan to'plamlar `skip` ga tushadi. */
-async function downloadMedia(c: any, remote: RemoteSet[]) {
+export async function downloadMedia(c: any, remote: RemoteSet[]) {
   const media = new Map<string, string>();
   const skip = new Set<string>();
   const s = getState();

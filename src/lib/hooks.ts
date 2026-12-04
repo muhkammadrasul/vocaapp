@@ -3,6 +3,7 @@ import type { AppState, StudySet } from '../types';
 import { isVirtual, virtualCards, VirtualId } from './library';
 import { getState, useStore } from './store';
 import { useT } from './i18n';
+import { usePreview } from './preview';
 
 const TITLES: Record<VirtualId, string> = { difficult: 'Difficult words', starred: 'Starred words' };
 
@@ -37,7 +38,9 @@ const find = (s: AppState, id?: string) => (isVirtual(id) ? virtualSet(s, id) : 
 /** To'plam (haqiqiy yoki yig'ma); nomi yig'ma to'plamda tarjima qilinadi */
 export const useSet = (id?: string): StudySet | undefined => {
   const t = useT();
-  const set = useStore((s) => find(s, id));
+  const saved = useStore((s) => find(s, id));
+  const preview = usePreview(id);
+  const set = saved ?? preview;
   return set && isVirtual(set.id) ? { ...set, title: t(set.title) } : set;
 };
 
