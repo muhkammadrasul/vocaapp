@@ -401,4 +401,5 @@ export const UZ: Record<string, string> = {
   "Sign out, sign in again, then delete within 10 minutes": "Chiqib, qayta kiring va 10 daqiqa ichida o‘chiring",
   "Sign out on all devices": "Barcha qurilmalardan chiqish",
   "Sign out on all devices, including this one?": "Shu qurilma bilan birga barcha qurilmalardan chiqilsinmi?",
+  "Some pictures were not synced. Try again.": "Ba’zi rasmlar sinxronlanmadi. Qayta urining.",
 };

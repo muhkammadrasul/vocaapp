@@ -9,7 +9,7 @@ const TEXT = {
     updated: 'Yangilangan: 2026-yil 4-dekabr',
     parts: [
       ['Hisobsiz foydalanish', 'To‘plamlar va natijalar faqat shu brauzerda saqlanadi va serverga yuborilmaydi. Brauzer ma’lumoti tozalansa, ular yo‘qoladi.'],
-      ['Hisob ochsangiz nima saqlanadi', 'Email, ism, foydalanuvchi nomi, o‘zingiz kiritgan bio va profil rasmi, to‘plamlar, kartalar, papkalar, o‘rganish natijalari. Parol shifrlangan ko‘rinishda saqlanadi, uni hech kim ko‘ra olmaydi.'],
+      ['Hisob ochsangiz nima saqlanadi', 'Email, ism, foydalanuvchi nomi, o‘zingiz kiritgan bio va profil rasmi, to‘plamlar, kartalar va ularning rasmlari, papkalar, o‘rganish natijalari. Parol shifrlangan ko‘rinishda saqlanadi, uni hech kim ko‘ra olmaydi.'],
       ['Google orqali kirish', 'Google bizga ismingiz, emailingiz va profil rasmingiz manzilini beradi. Google parolingiz bizga kelmaydi.'],
       ['Qayerda saqlanadi', 'Baza va fayllar Supabase xizmatida (Seul), sayt Vercel xizmatida. Bu xizmatlar texnik jurnallar (masalan, IP manzil) yuritishi mumkin.'],
       ['Kim ko‘radi', 'Shaxsiy to‘plamlar va natijalarni faqat siz ko‘rasiz; dastur egasi va administratorlar texnik xizmat uchun bazaga kira oladi. “Ommaviy” deb belgilagan to‘plamingiz va foydalanuvchi nomingiz hammaga ko‘rinadi.'],
@@ -23,7 +23,7 @@ const TEXT = {
     updated: 'Updated: 4 December 2026',
     parts: [
       ['Using without an account', 'Sets and results stay in this browser only and are not sent to a server. Clearing browser data removes them.'],
-      ['What an account stores', 'Email, name, username, the bio and photo you add, sets, cards, folders and study results. Passwords are stored hashed; nobody can read them.'],
+      ['What an account stores', 'Email, name, username, the bio and photo you add, sets, cards and their pictures, folders and study results. Passwords are stored hashed; nobody can read them.'],
       ['Google sign-in', 'Google gives us your name, email and profile picture address. We never receive your Google password.'],
       ['Where it is stored', 'The database and files are on Supabase (Seoul), the website is on Vercel. These services may keep technical logs such as IP addresses.'],
       ['Who can see it', 'Only you see your private sets and results; the app owner and administrators can access the database for maintenance. Sets you mark “Public” and your username are visible to everyone.'],

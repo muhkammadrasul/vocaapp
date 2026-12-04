@@ -65,3 +65,9 @@ ulashish, admin huquqlari. Ruxsat qoidasi o'zgarsa, skript qayta ishga tushirila
 ## Hisobni o'chirish
 Dasturda so'rov va bekor qilish bor. 30 kundan keyin butunlay o'chirish uchun `supabase/setup/cron.sql` bir marta
 ishga tushirilishi kerak (hali tushirilmagan). Qayta tasdiqlash dasturda tekshiriladi, serverda emas.
+
+## Rasmlar (2026-12-04)
+Karta rasmlari va muqovalar `set-media` omborida (`egasi/toplam/mazmun-izi.jpg`) sinxronlanadi. Haqiqiy ombor bilan
+hali sinalmagan, saytga chiqarilmagan. Ma'lum kamchiliklar: olib tashlangan rasm fayli omborda qoladi; hisob butunlay
+o'chirilganda (`purge_expired`) ombor fayllari va avatar o'chmaydi; eski versiyadagi qurilma tahrirlasa, rasm yo'li
+tozalanishi mumkin.
