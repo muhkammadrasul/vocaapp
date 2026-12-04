@@ -18,8 +18,9 @@ Har bosqich oxirida: tip tekshiruvi, lint, build, testlar, hisobot va tasdiq.
   - Sinalmagan: haqiqiy loyihada ruxsatlarning amalda ishlashi (4-bosqichda sinaladi).
 - [ ] **4. Hisoblar va profil** (email tasdiqlash, Google, parol tiklash, sozlamalar)
   - 2026-12-04: asosiy qism yozildi: ro'yxatdan o'tish, kirish, parol tiklash, profil, mehmon ma'lumotini ko'chirish,
-    to'plam/papka/natija sinxronlash. Kompyuterda sinaldi; haqiqiy Supabase bilan hali sinalmagan.
-  - Qolgan: haqiqiy loyihada sinov, Google, 2 bosqichli tekshiruv, seanslar, hisobni o'chirish. Rasm va muqovalar hali yuborilmaydi.
+    to'plam/papka/natija sinxronlash. Haqiqiy loyihada foydalanuvchi sinagan: ro'yxatdan o'tish, email tasdiqlash, kirish,
+    xatosiz sinxronlash. Sinalmagan: ma'lumotning boshqa qurilmada chiqishi, parol tiklash, ommaviy qidiruv.
+  - Qolgan: yuqoridagi sinovlar, Google, 2 bosqichli tekshiruv, seanslar, hisobni o'chirish. Rasm va muqovalar hali yuborilmaydi.
 - [x] **5. To'plamlar, papkalar, Library, "Qiyin so'zlar"** — tasdiqlangan
   - 20 unit test, 39 brauzer yo'li, build o'tdi; lint 0 xato, 72 ogohlantirish.
   - Sinalmagan: haqiqiy Excel dasturidan saqlangan .xlsx (faqat sinov fayli), haqiqiy telefonda fayl tanlash.
@@ -35,6 +36,7 @@ Har bosqich oxirida: tip tekshiruvi, lint, build, testlar, hisobot va tasdiq.
     ko'rsatkichi bulutga sinxronlanmaydi (3-bosqich sxemasiga qo'shiladi); to'xtatilgan Test saqlanmaydi (8-bosqich).
 - [ ] **8. Offline (IndexedDB) va sinxronlash**
 - [ ] **9. Rus tili, VocaApp logotipi, yakuniy tekshiruv, joylash**
+  - Foydalanuvchi tanlovi bilan logotip va joylash oldinga surildi: `docs/DEPLOY.md`.
 
 Keyingi versiyalar: o'yinlar (yangi nom va ko'rinish), sinflar va topshiriqlar, reyting, xabarlar,
 ommaviy qidiruv, admin panel, yorug' mavzu.

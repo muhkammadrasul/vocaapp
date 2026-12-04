@@ -57,6 +57,12 @@ huquqlari faqat 2 bosqichli tekshiruv bilan ishlaydi; admin rolini faqat SQL orq
 avval asoslar (2 bosqichli tekshiruv, seanslar, hisobni o'chirish keyin); to'plam, papka va natijalar hozir
 sinxronlanadi (ziddiyat tanlash oynasi va to'liq offline keyin).
 
+## Foydalanuvchi tasdiqlagan (2026-12-04, joylash)
+25. Birinchi bosqichda faqat o'zi ishlatadi.
+26. Yopiq GitHub ombori + Vercel.
+27. Joylashdan oldin nom VocaApp va PDF g'oyasi bo'yicha logotip.
+28. Saytga o'zgarish faqat ruxsat bilan chiqadi.
+
 ## Ishlash tartibi
 Hozirgi ekranlar qayta bezatilmaydi. Har bosqichdan oldin reja, noaniq narsalar bo'yicha tanlab yuboriladigan savollar
 (takliflar bilan), oxirida hisobot va tasdiq.
