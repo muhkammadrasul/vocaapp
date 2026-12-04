@@ -395,3 +395,22 @@ describe('foydalanuvchi nomi bilan ulashish', () => {
     assert.equal(await sees(friend), 0);
   });
 });
+
+describe('Beginner to‘plamlar skripti', () => {
+  test('10 ta to‘plam, har birida 50 ta bo‘sh bo‘lmagan juft, papkada; takror ishga tushirsa ko‘paymaydi', async () => {
+    const who = await user('beginner@example.com');
+    const sql = readFileSync(new URL('supabase/setup/beginner-sets.sql', root), 'utf8').replaceAll('EMAIL\'', 'beginner@example.com\'');
+    await db.exec(sql);
+    await db.exec(sql);
+    const sets = await root_(`select s.id, s.title, count(c.id)::int as n, count(distinct lower(c.term))::int as terms,
+      count(*) filter (where c.term = '' or c.definition = '')::int as empty
+      from public.study_sets s join public.flashcards c on c.set_id = s.id where s.owner_id = $1 group by s.id, s.title`, [who]);
+    assert.equal(sets.length, 10);
+    for (const s of sets) assert.deepEqual([s.title, s.n, s.terms, s.empty], [s.title, 50, 50, 0]);
+    assert.equal(await count(who, `select * from public.folders where name = 'Beginner Vocabulary'`), 1);
+    assert.equal(await count(who, `select * from public.user_sets where folder_id is not null`), 10);
+    assert.equal(await count(vali, `select * from public.study_sets where owner_id = $1`, [who]), 0);
+    const dup = await root_(`select lower(term) as t from public.flashcards c join public.study_sets s on s.id = c.set_id where s.owner_id = $1 group by 1 having count(*) > 1`, [who]);
+    console.log('to‘plamlar orasida takror so‘zlar:', dup.map((d) => d.t).join(', ') || 'yo‘q');
+  });
+});
