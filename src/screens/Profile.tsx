@@ -240,7 +240,7 @@ function AccountSettings() {
         onSubmit={(e) => {
           e.preventDefault();
           if (!/^[a-z0-9_]{3,30}$/.test(acc.username)) return toast(t('Username: 3–30 small latin letters, numbers or _'));
-          void attempt(() => saveAccount({ full_name: acc.full_name.trim(), username: acc.username, bio: acc.bio.trim(), profile_visibility: acc.profile_visibility, leaderboard_opt_in: acc.leaderboard_opt_in, language: getState().lang }), 'Saved');
+          void attempt(() => saveAccount({ full_name: acc.full_name.trim(), username: acc.username, bio: acc.bio.trim(), profile_visibility: acc.profile_visibility, leaderboard_opt_in: false, language: getState().lang }), 'Saved');
         }}
       >
         <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => {
@@ -267,7 +267,6 @@ function AccountSettings() {
           <textarea className="inp !bg-bg resize-none" rows={2} maxLength={500} value={acc.bio} onChange={(e) => patch({ bio: e.target.value })} />
         </label>
         <SwitchRow label={t('Public profile')} on={acc.profile_visibility === 'public'} onChange={(v) => patch({ profile_visibility: v ? 'public' : 'private' })} cls="py-1" />
-        <SwitchRow label={t('Join the global leaderboard')} on={acc.leaderboard_opt_in} onChange={(v) => patch({ leaderboard_opt_in: v })} cls="py-1" />
         <button className="btn !py-3">{t('Save')}</button>
       </form>
       </Row>
