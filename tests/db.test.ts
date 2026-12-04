@@ -307,3 +307,20 @@ describe('dastur yuboradigan ko‘rinish bazaga mos', () => {
     assert.equal(await run(ali, `delete from public.study_sets where id = $1`, [x.id]), 1);
   });
 });
+
+describe('jonli baza uchun tekshiruv skripti', () => {
+  const script = () => db.exec(readFileSync(new URL('supabase/checks/rls.sql', root), 'utf8'));
+  test('to‘g‘ri sxemada muammo topmaydi va hech narsa qoldirmaydi', async () => {
+    const before = (await root_(`select count(*)::int as n from auth.users`))[0].n;
+    await assert.rejects(script(), /NATIJA: \d+ ta tekshiruv\. HAMMASI TO'G'RI/);
+    assert.equal((await root_(`select count(*)::int as n from auth.users`))[0].n, before);
+  });
+  test('himoya buzilsa buni sezadi', async () => {
+    await db.exec(`alter table public.flashcards disable row level security`);
+    try {
+      await assert.rejects(script(), /MUAMMO:.*flashcards/);
+    } finally {
+      await db.exec(`alter table public.flashcards enable row level security`);
+    }
+  });
+});
