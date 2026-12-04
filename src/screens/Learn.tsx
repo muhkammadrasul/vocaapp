@@ -149,25 +149,29 @@ export default function Learn({ id }: { id: string }) {
 
   return (
     <section className="pb-16">
-      <PageHeader
-        title={t('Learn')}
-        onBack={() => toSet(id)}
-        right={
-          <button className="ib" aria-label={t('Settings')} onClick={() => setPanel(true)}>
-            <Icon n="gear" s={24} />
-          </button>
-        }
-      />
+      <header className="flex items-center justify-between px-3.5 pb-2 pt-3.5">
+        <button className="ib" aria-label={t('Close')} onClick={() => toSet(id)}>
+          <Icon n="x" s={28} />
+        </button>
+        <button className="ib" aria-label={t('Settings')} onClick={() => setPanel(true)}>
+          <Icon n="gear" s={26} />
+        </button>
+      </header>
       {prefs.learnProgress && (
-        <>
-          <Bar p={roundPct} />
-          <p className="px-5 pt-2 text-right text-[13px] text-mute">{t('Mastered {a} of {b} in this round', { a: roundDone, b: session.length })}</p>
-        </>
+        <div className="flex items-center gap-2 px-4 pt-1">
+          <span className="grid h-9 min-w-9 place-items-center rounded-full bg-ok px-1 text-[15px] font-bold">{roundDone}</span>
+          {[0, 1, 2, 3].map((k) => (
+            <span key={k} className="h-3 flex-1 overflow-hidden rounded-full bg-[#586283]" aria-hidden="true">
+              <i className="block h-full bg-okl transition-all" style={{ width: `${Math.max(0, Math.min(1, roundPct / 25 - k)) * 100}%` }} />
+            </span>
+          ))}
+          <span className="grid h-9 min-w-9 place-items-center rounded-full bg-[#586283] px-1 text-[15px] font-bold">{session.length}</span>
+          <p className="sr-only">{t('Mastered {a} of {b} in this round', { a: roundDone, b: session.length })}</p>
+        </div>
       )}
       <div className="px-5 pt-4">
-        <div className="rounded-[26px] bg-s2 p-6">
-          <div className="mb-2 flex items-center justify-between gap-3">
-            <small className="text-[15px] text-mute">{label}</small>
+        <div className="pt-3">
+          <div className="mb-1 flex min-h-9 items-center justify-end gap-3">
             {audio && (
               <button type="button" className="ib !h-9 !w-9" aria-label={t('Listen')} onClick={() => say(card.term, set.termLang)}>
                 <Icon n="spk" s={22} />
@@ -175,7 +179,8 @@ export default function Learn({ id }: { id: string }) {
             )}
           </div>
           {card.image && <img src={card.image} alt="" className="mb-3 max-h-36 rounded-2xl" />}
-          <h2 className="mb-6 text-[32px] font-semibold leading-tight">{promptOf(card, dir)}</h2>
+          <h2 className="mb-10 text-[26px] font-medium leading-snug">{promptOf(card, dir)}</h2>
+          <small className="mb-3 block text-[17px] font-bold text-[#d7dcf5]">{label}</small>
 
           {useMc ? (
             <div className="flex flex-col gap-2.5">
@@ -184,14 +189,13 @@ export default function Learn({ id }: { id: string }) {
                 const cls = ans ? (isRight ? 'good' : ans.picked === o.id ? 'bad' : '') : '';
                 return (
                   <button key={o.id} disabled={!!ans} className={`opt ${cls}`} onClick={() => answer(isRight, o.id)}>
-                    <span className="mr-3 text-mute">{k + 1}</span>
                     {answerOf(o, dir)}
                   </button>
                 );
               })}
               {!ans && (
-                <button type="button" className="self-end pt-1 text-[15px] font-semibold text-brand2" onClick={() => answer(false)}>
-                  {t("Don't know")}
+                <button type="button" className="self-end pt-3 text-[17px] font-bold text-brand2" onClick={() => answer(false)}>
+                  {t("Don't know")}?
                 </button>
               )}
             </div>
