@@ -86,7 +86,7 @@ export default function Home() {
                 tabIndex={0}
                 onKeyDown={(e) => e.key === 'Enter' && nav('set', s.id)}
                 onClick={() => nav('set', s.id)}
-                className="flex min-h-[230px] w-full shrink-0 cursor-pointer snap-start flex-col justify-between rounded-[28px] border border-[#3a3d73] bg-s2 p-6"
+                className="flex min-h-[230px] w-full shrink-0 md:w-[calc(50%-6px)] xl:w-[calc((100%-24px)/3)] cursor-pointer snap-start flex-col justify-between rounded-[28px] border border-[#3a3d73] bg-s2 p-6"
               >
                 <div>
                   <h3 className="pr-6 text-[26px] font-bold leading-tight">{s.title}</h3>
@@ -104,7 +104,7 @@ export default function Home() {
               </div>
             ))}
           </div>
-          <div className="mb-9 mt-5 flex justify-center gap-2.5" aria-hidden="true">
+          <div className="mb-9 mt-5 flex justify-center gap-2.5 md:invisible" aria-hidden="true">
             {jb.map((_, i) => (
               <i key={i} className={`h-3 w-3 rounded-full transition ${i === slide ? 'bg-[#d9dcff]' : 'bg-[#4a4d85]'}`} />
             ))}
@@ -113,7 +113,7 @@ export default function Home() {
       )}
 
       {rec.length > 0 && <h2 className="h2">{t('Recents')}</h2>}
-      <div className="grid gap-1.5 md:grid-cols-2">
+      <div className="grid gap-1.5 md:grid-cols-2 xl:grid-cols-3">
         {rec.map((s) => (
           <button key={s.id} onClick={() => nav('set', s.id)} className="flex items-center gap-[18px] px-5 py-3 text-left active:opacity-70">
             <SetThumb cover={s.cover} cls="h-[84px] w-[84px] rounded-[20px]" />

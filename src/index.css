@@ -23,6 +23,7 @@ select {
   .shell {
     @apply mx-auto min-h-[100dvh] w-full max-w-[560px] bg-bg relative overflow-x-hidden;
   }
+  /* telefon: yuqoridagi .shell; planshet va kompyuter: pastdagi qoidalar */
   .view {
     animation: viewIn 0.25s ease both;
   }
@@ -143,5 +144,38 @@ select {
   * {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- planshet va kompyuter (telefon ko'rinishi o'zgarmaydi) ---------- */
+@media (min-width: 768px) {
+  .shell {
+    max-width: none;
+  }
+  .shell > main {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+  }
+  .shell[data-route='home'] > main,
+  .shell[data-route='library'] > main,
+  .shell[data-route='search'] > main {
+    max-width: 1120px;
+  }
+  .shell.with-nav {
+    padding-left: 96px;
+  }
+  /* bosh sahifadagi rangli fon butun kenglikka */
+  .shell[data-route='home'] {
+    background-image: linear-gradient(180deg, #14125f 0, #0a092d 340px);
+    background-repeat: no-repeat;
+  }
+  .shell[data-route='home'] > main > section {
+    background: none !important;
+  }
+}
+@media (min-width: 1100px) {
+  .shell.with-nav {
+    padding-left: 232px;
   }
 }

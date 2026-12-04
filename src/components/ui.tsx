@@ -184,8 +184,8 @@ export function SwitchRow({ label, on, onChange, cls = 'py-3.5' }: { label: stri
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const t = useT();
   return (
-    <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/55" onClick={onClose}>
-      <div className="max-h-[85dvh] w-full max-w-[560px] overflow-y-auto rounded-t-[28px] bg-s1 p-5 pb-8" style={{ animation: 'sheetIn .22s ease' }} onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/55 md:items-center" onClick={onClose}>
+      <div className="max-h-[85dvh] w-full max-w-[560px] overflow-y-auto rounded-t-[28px] bg-s1 p-5 pb-8 md:rounded-[28px]" style={{ animation: 'sheetIn .22s ease' }} onClick={(e) => e.stopPropagation()}>
         <h3 className="mb-3 text-[22px] font-bold">{title}</h3>
         {children}
         <button className="btn mt-3" onClick={onClose}>
@@ -298,8 +298,8 @@ export interface SheetItem {
 }
 export function ActionSheet({ items, onClose }: { items: SheetItem[]; onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/55" style={{ animation: 'fadeIn .15s' }} onClick={onClose}>
-      <div className="w-full max-w-[560px] rounded-t-[28px] bg-s1 p-3 pb-8" style={{ animation: 'sheetIn .22s ease' }} onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/55 md:items-center" style={{ animation: 'fadeIn .15s' }} onClick={onClose}>
+      <div className="w-full max-w-[560px] rounded-t-[28px] bg-s1 p-3 pb-8 md:rounded-[28px] md:pb-3" style={{ animation: 'sheetIn .22s ease' }} onClick={(e) => e.stopPropagation()}>
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-s3" />
         {items.map((it) => (
           <button
@@ -330,11 +330,11 @@ export function BottomNav() {
     { name: 'profile', label: t('Profile'), icon: 'user', go: () => nav('profile'), on: r.name === 'profile' || r.name === 'auth' },
   ];
   return (
-    <nav className="fixed bottom-0 left-1/2 z-50 flex w-full max-w-[560px] -translate-x-1/2 border-t border-line bg-bg/95 px-2 pb-5 pt-2.5 backdrop-blur-md" aria-label="Main">
+    <nav className="fixed bottom-0 left-1/2 z-50 flex w-full max-w-[560px] -translate-x-1/2 border-t border-line bg-bg/95 px-2 pb-5 pt-2.5 backdrop-blur-md md:left-0 md:top-0 md:w-[96px] md:translate-x-0 md:flex-col md:gap-2 md:border-r md:border-t-0 md:pt-6 min-[1100px]:w-[232px] min-[1100px]:px-3" aria-label="Main">
       {items.map((it) => (
-        <button key={it.name} onClick={it.go} aria-label={it.label} aria-current={it.on ? 'page' : undefined} className={`flex flex-1 flex-col items-center gap-0.5 py-1 ${it.on ? 'text-white' : 'text-[#8e97c8]'}`}>
+        <button key={it.name} onClick={it.go} aria-label={it.label} aria-current={it.on ? 'page' : undefined} className={`flex flex-1 flex-col items-center gap-0.5 py-1 md:flex-none md:rounded-2xl md:py-3 md:hover:bg-s1 min-[1100px]:flex-row min-[1100px]:gap-4 min-[1100px]:px-4 ${it.on ? 'text-white md:bg-s1' : 'text-[#8e97c8]'}`}>
           <Icon n={it.icon} s={28} />
-          <span className="text-[12px] font-medium">{it.label}</span>
+          <span className="text-[12px] font-medium min-[1100px]:text-[18px]">{it.label}</span>
         </button>
       ))}
     </nav>
