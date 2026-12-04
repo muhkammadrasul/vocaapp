@@ -1,7 +1,9 @@
 # Internetga joylash rejasi
 
-Holat: 1–3-qadamlar bajarildi (2026-12-04): nom va oq fonli belgi (B), tekshiruv, yopiq ombor
-https://github.com/muhkammadrasul/vocaapp (`main`). Qolgani boshlanmagan.
+Holat: 1–5-qadamlar bajarildi (2026-12-04). Sayt: https://vocaapp-swart.vercel.app
+Ombor (yopiq): https://github.com/muhkammadrasul/vocaapp (`main`).
+6-qadam qisman: telefonda kirildi va to'plamlar ko'rindi (foydalanuvchi tasdiqladi). Bosh ekranga o'rnatish,
+internetsiz ochilishi, ovoz va barmoq bilan surish hali tasdiqlanmagan.
 Ish `vocaapp-bosqich-1` shoxida davom etadi; `main` ni yuklash = nashr qilish, faqat ruxsat bilan.
 Logotip manbasi: `docs/brand/vocaapp-logo.png` (PDF'dan olingan); ikonkalar `public/` da.
 

@@ -19,7 +19,7 @@ Har bosqich oxirida: tip tekshiruvi, lint, build, testlar, hisobot va tasdiq.
 - [ ] **4. Hisoblar va profil** (email tasdiqlash, Google, parol tiklash, sozlamalar)
   - 2026-12-04: asosiy qism yozildi: ro'yxatdan o'tish, kirish, parol tiklash, profil, mehmon ma'lumotini ko'chirish,
     to'plam/papka/natija sinxronlash. Haqiqiy loyihada foydalanuvchi sinagan: ro'yxatdan o'tish, email tasdiqlash, kirish,
-    xatosiz sinxronlash. Sinalmagan: ma'lumotning boshqa qurilmada chiqishi, parol tiklash, ommaviy qidiruv.
+    xatosiz sinxronlash. Telefonda to'plamlar ko'rindi (boshqa qurilmaga sinxronlash). Sinalmagan: parol tiklash, ommaviy qidiruv.
   - Qolgan: yuqoridagi sinovlar, Google, 2 bosqichli tekshiruv, seanslar, hisobni o'chirish. Rasm va muqovalar hali yuborilmaydi.
 - [x] **5. To'plamlar, papkalar, Library, "Qiyin so'zlar"** — tasdiqlangan
   - 20 unit test, 39 brauzer yo'li, build o'tdi; lint 0 xato, 72 ogohlantirish.
