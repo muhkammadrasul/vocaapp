@@ -61,3 +61,7 @@ Sinflar va topshiriqlar, xabarlar, bildirishnomalar, reyting jadvallari, kirishl
 `supabase/checks/rls.sql` haqiqiy loyihada ishga tushirildi: 43 ta tekshiruv, hammasi to'g'ri (egasi ko'radi; boshqa
 foydalanuvchi va mehmon shaxsiy ma'lumotni ko'rmaydi va o'zgartirmaydi). Sinalmagan: fayl ombori, aniq odamga
 ulashish, admin huquqlari. Ruxsat qoidasi o'zgarsa, skript qayta ishga tushiriladi.
+
+## Hisobni o'chirish
+Dasturda so'rov va bekor qilish bor. 30 kundan keyin butunlay o'chirish uchun `supabase/setup/cron.sql` bir marta
+ishga tushirilishi kerak (hali tushirilmagan). Qayta tasdiqlash dasturda tekshiriladi, serverda emas.

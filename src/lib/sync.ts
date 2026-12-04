@@ -301,3 +301,41 @@ export function mergeFolders(s: AppState, remote: Folder[]): Partial<AppState> {
   }
   return { folders, synced: { ...s.synced, folders: marks } };
 }
+
+// ---------- test va Match tarixi ----------
+export interface AttemptRow {
+  id: string;
+  set_id: string | null;
+  mode: string;
+  score: number;
+  max_score: number;
+  correct: number;
+  wrong: number;
+  duration_ms: number;
+  pairs: number | null;
+  status: string;
+  completed_at: string;
+}
+
+/** Bazadagi natijalarni qo'shadi (takrorlanmaydi); to'plamda so'nggi test foizi bo'lmasa, tiklaydi */
+export function mergeAttempts(s: AppState, rows: AttemptRow[]): Partial<AppState> {
+  const have = new Set([...s.tests.map((t) => t.id), ...s.matches.map((m) => m.id)]);
+  const fresh = rows.filter((r) => r.set_id && r.status !== 'rejected' && !have.has(r.id));
+  const added = fresh
+    .filter((r) => r.mode === 'test')
+    .map((r) => ({ id: r.id, setId: r.set_id!, score: r.score, total: r.max_score, at: Date.parse(r.completed_at), right: r.correct, wrong: r.wrong, ms: r.duration_ms }));
+  const tests = [...s.tests, ...added].sort((a, b) => b.at - a.at).slice(0, 200);
+  const matches = [
+    ...s.matches,
+    ...fresh.filter((r) => r.mode === 'match').map((r) => ({ id: r.id, setId: r.set_id!, ms: r.duration_ms, at: Date.parse(r.completed_at), name: s.profile.name, pairs: r.pairs ?? 6 })),
+  ]
+    .sort((a, b) => b.at - a.at)
+    .slice(0, 300);
+  const sets = s.sets.map((x) => {
+    if (x.lastTest != null) return x;
+    const last = tests.find((t) => t.setId === x.id);
+    return last && last.total > 0 ? { ...x, lastTest: Math.round((last.score / last.total) * 100) } : x;
+  });
+  const attempts = [...new Set([...s.synced.attempts, ...rows.map((r) => r.id)])].slice(-600);
+  return { tests, matches, sets, synced: { ...s.synced, attempts } };
+}

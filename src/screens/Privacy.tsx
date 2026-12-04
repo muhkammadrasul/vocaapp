@@ -1,0 +1,54 @@
+import { back } from '../lib/router';
+import { useStore } from '../lib/store';
+import { PageHeader } from '../components/ui';
+
+/** Matn dasturning haqiqiy ishlashiga mos bo'lishi shart: yangi ma'lumot yig'ilsa, shu yer ham yangilanadi */
+const TEXT = {
+  uz: {
+    title: 'Maxfiylik',
+    updated: 'Yangilangan: 2026-yil 4-dekabr',
+    parts: [
+      ['Hisobsiz foydalanish', 'To‘plamlar va natijalar faqat shu brauzerda saqlanadi va serverga yuborilmaydi. Brauzer ma’lumoti tozalansa, ular yo‘qoladi.'],
+      ['Hisob ochsangiz nima saqlanadi', 'Email, ism, foydalanuvchi nomi, o‘zingiz kiritgan bio va profil rasmi, to‘plamlar, kartalar, papkalar, o‘rganish natijalari. Parol shifrlangan ko‘rinishda saqlanadi, uni hech kim ko‘ra olmaydi.'],
+      ['Google orqali kirish', 'Google bizga ismingiz, emailingiz va profil rasmingiz manzilini beradi. Google parolingiz bizga kelmaydi.'],
+      ['Qayerda saqlanadi', 'Baza va fayllar Supabase xizmatida (Seul), sayt Vercel xizmatida. Bu xizmatlar texnik jurnallar (masalan, IP manzil) yuritishi mumkin.'],
+      ['Kim ko‘radi', 'Shaxsiy to‘plamlar va natijalarni faqat siz ko‘rasiz; dastur egasi va administratorlar texnik xizmat uchun bazaga kira oladi. “Ommaviy” deb belgilagan to‘plamingiz va foydalanuvchi nomingiz hammaga ko‘rinadi.'],
+      ['Reklama va sotish', 'Reklama va kuzatuv vositalari yo‘q. Ma’lumotingiz sotilmaydi.'],
+      ['Nusxa olish va o‘chirish', 'Profil’dagi “Zaxira nusxani eksport qilish” orqali to‘plam va natijalaringizni yuklab olasiz. Profil’da hisobni o‘chirishni so‘rashingiz mumkin: 30 kun ichida bekor qilsa bo‘ladi, keyin ma’lumot o‘chiriladi. Xavfsizlik yozuvlari va zaxira nusxalar cheklangan muddat saqlanishi mumkin.'],
+      ['Savollar', 'Savol yoki shikoyat bo‘lsa, havolani sizga bergan dastur egasiga murojaat qiling.'],
+    ],
+  },
+  en: {
+    title: 'Privacy',
+    updated: 'Updated: 4 December 2026',
+    parts: [
+      ['Using without an account', 'Sets and results stay in this browser only and are not sent to a server. Clearing browser data removes them.'],
+      ['What an account stores', 'Email, name, username, the bio and photo you add, sets, cards, folders and study results. Passwords are stored hashed; nobody can read them.'],
+      ['Google sign-in', 'Google gives us your name, email and profile picture address. We never receive your Google password.'],
+      ['Where it is stored', 'The database and files are on Supabase (Seoul), the website is on Vercel. These services may keep technical logs such as IP addresses.'],
+      ['Who can see it', 'Only you see your private sets and results; the app owner and administrators can access the database for maintenance. Sets you mark “Public” and your username are visible to everyone.'],
+      ['Ads and selling', 'No ads or tracking tools. Your data is not sold.'],
+      ['Export and deletion', 'Use “Export backup” in Profile to download your sets and results. In Profile you can request account deletion: you can cancel within 30 days, after which the data is deleted. Security records and backups may be kept for a limited time.'],
+      ['Questions', 'For questions or complaints, contact the app owner who shared the link with you.'],
+    ],
+  },
+};
+
+export default function Privacy() {
+  const lang = useStore((s) => s.lang);
+  const x = TEXT[lang] ?? TEXT.en;
+  return (
+    <section className="pb-32">
+      <PageHeader title={x.title} onBack={() => back()} />
+      <div className="space-y-3 px-5">
+        {x.parts.map(([h, p]) => (
+          <div key={h} className="rounded-3xl bg-s1 p-5">
+            <h2 className="mb-1.5 text-[19px] font-bold">{h}</h2>
+            <p className="text-[16px] leading-relaxed text-mute">{p}</p>
+          </div>
+        ))}
+        <p className="py-2 text-center text-[13px] text-mute">{x.updated}</p>
+      </div>
+    </section>
+  );
+}
