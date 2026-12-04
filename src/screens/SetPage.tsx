@@ -7,6 +7,8 @@ import { isArchived, isDraft, isVirtual, levelLabel } from '../lib/library';
 import { canSpeak, cardStatus, setCounts } from '../lib/study';
 import { ActionSheet, Avatar, confirmDialog, Empty, Icon, ModeIcon, PageHeader, promptDialog, Ring, toast, SheetItem } from '../components/ui';
 import Leaderboard from '../components/Leaderboard';
+import { REPORT_TYPES, reportSet } from '../lib/admin';
+import { authMessage, cloudEnabled } from '../lib/cloud';
 
 export default function SetPage({ id }: { id: string }) {
   const t = useT();
@@ -21,7 +23,7 @@ export default function SetPage({ id }: { id: string }) {
   const [flipped, setFlipped] = useState<Record<string, boolean>>({});
   const [slide, setSlide] = useState(0);
   const [alpha, setAlpha] = useState(false);
-  const [menu, setMenu] = useState<'none' | 'more' | 'folder' | 'shortcut'>('none');
+  const [menu, setMenu] = useState<'none' | 'more' | 'folder' | 'shortcut' | 'report'>('none');
 
   useEffect(() => {
     if (set) touchOpened(id);
@@ -112,6 +114,7 @@ export default function SetPage({ id }: { id: string }) {
             ]
           : []),
         resetItem,
+        ...(set.external && cloudEnabled && !me.guest ? [{ label: t('Report'), icon: 'x' as const, onClick: () => setMenu('report') }] : []),
         { label: t('Remove from library'), icon: 'trash', danger: true, onClick: () => { removeExternal(id); nav('library', undefined, undefined, true); } },
       ];
 
@@ -323,6 +326,20 @@ export default function SetPage({ id }: { id: string }) {
         </>
       )}
 
+      {menu === 'report' && (
+        <ActionSheet
+          onClose={() => setMenu('none')}
+          items={REPORT_TYPES.map(([type, label]): SheetItem => ({
+            label: t(label),
+            onClick: () => {
+              reportSet(id, type).then(
+                () => toast(t('Report sent')),
+                (e) => toast(t(authMessage(e)))
+              );
+            },
+          }))}
+        />
+      )}
       {menu === 'more' && <ActionSheet items={more} onClose={() => setMenu('none')} />}
       {menu === 'folder' && <ActionSheet items={folderItems} onClose={() => setMenu('none')} />}
       {menu === 'shortcut' && <ActionSheet items={shortcutItems} onClose={() => setMenu('none')} />}

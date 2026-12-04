@@ -14,7 +14,7 @@ import { uid } from './study';
 export const cloudEnabled: boolean = !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 let client: Promise<any> | null = null;
-function sb(): Promise<any> {
+export function sb(): Promise<any> {
   if (!cloudEnabled) return Promise.reject(new Error('Cloud sync is not configured'));
   client ??= import('@supabase/supabase-js').then(
     ({ createClient }) =>
@@ -28,7 +28,7 @@ function sb(): Promise<any> {
   );
   return client;
 }
-const must = (r: any) => {
+export const must = (r: any) => {
   if (r.error) throw r.error;
   return r.data;
 };

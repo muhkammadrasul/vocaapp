@@ -1,0 +1,92 @@
+/** Admin panel so'rovlari. Ruxsatni baza tekshiradi (admin roli + 2 bosqichli tekshiruv); bu yer faqat ko'rsatadi. */
+import { cloudEnabled, sb, must } from './cloud';
+import { getState } from './store';
+
+export type AdminState = 'none' | 'needs2fa' | 'ok';
+
+export async function adminState(): Promise<AdminState> {
+  if (!cloudEnabled || getState().profile.guest) return 'none';
+  const c = await sb();
+  const roles = must(await c.from('user_roles').select('role').eq('user_id', getState().profile.id).eq('role', 'admin').eq('status', 'active'));
+  if (!roles.length) return 'none';
+  const { data } = await c.auth.mfa.getAuthenticatorAssuranceLevel();
+  return data?.currentLevel === 'aal2' ? 'ok' : 'needs2fa';
+}
+
+export interface AdminUser {
+  id: string;
+  username: string;
+  full_name: string;
+  created_at: string;
+  suspended_at: string | null;
+  deletion_requested_at: string | null;
+}
+export interface Report {
+  id: string;
+  type: string;
+  details: string;
+  created_at: string;
+  set_id: string;
+  study_sets: { title: string; visibility: string; blocked_at: string | null } | null;
+}
+export interface AdminData {
+  counts: { users: number; sets: number; publicSets: number };
+  users: AdminUser[];
+  reports: Report[];
+  teachers: { user_id: string; name: string }[];
+}
+
+export async function loadAdmin(): Promise<AdminData> {
+  const c = await sb();
+  const count = async (q: any) => {
+    const r = await q;
+    if (r.error) throw r.error;
+    return r.count ?? 0;
+  };
+  const head = (table: string) => c.from(table).select('id', { count: 'exact', head: true });
+  const users: AdminUser[] = must(await c.from('profiles').select('id,username,full_name,created_at,suspended_at,deletion_requested_at').order('created_at', { ascending: false }).limit(200));
+  const reports: Report[] = must(await c.from('moderation_reports').select('id,type,details,created_at,set_id,study_sets(title,visibility,blocked_at)').eq('status', 'open').order('created_at').limit(100));
+  const pending: { user_id: string }[] = must(await c.from('user_roles').select('user_id').eq('role', 'teacher').eq('status', 'pending'));
+  const names = new Map(users.map((u) => [u.id, u.full_name || u.username]));
+  return {
+    counts: { users: await count(head('profiles')), sets: await count(head('study_sets')), publicSets: await count(head('study_sets').eq('visibility', 'public')) },
+    users,
+    reports,
+    teachers: pending.map((p) => ({ user_id: p.user_id, name: names.get(p.user_id) ?? p.user_id })),
+  };
+}
+
+/** Hech narsa o'zgarmasa ham xato: ruxsat qoidasi jim o'tkazib yubormasin */
+const changed = (rows: unknown[]) => {
+  if (!rows.length) throw new Error('not allowed');
+};
+export async function setSuspended(user: string, suspended: boolean) {
+  const c = await sb();
+  must(await c.rpc('admin_set_suspended', { p_user: user, p_suspended: suspended }));
+}
+export async function decideTeacher(user: string, approve: boolean) {
+  const c = await sb();
+  changed(must(await c.from('user_roles').update({ status: approve ? 'active' : 'rejected' }).eq('user_id', user).eq('role', 'teacher').select('user_id')));
+}
+export async function closeReport(id: string, status: 'resolved' | 'dismissed') {
+  const c = await sb();
+  changed(must(await c.from('moderation_reports').update({ status }).eq('id', id).select('id')));
+}
+export async function blockSet(id: string, blocked: boolean) {
+  const c = await sb();
+  changed(must(await c.from('study_sets').update({ blocked_at: blocked ? new Date().toISOString() : null }).eq('id', id).select('id')));
+}
+
+export const REPORT_TYPES = [
+  ['inappropriate', 'Inappropriate content'],
+  ['spam', 'Spam'],
+  ['copyright', 'Copyright violation'],
+  ['misleading', 'Incorrect or misleading'],
+  ['harassment', 'Harassment or abuse'],
+] as const;
+
+export async function reportSet(setId: string, type: string) {
+  const c = await sb();
+  const r = await c.from('moderation_reports').insert({ reporter_id: getState().profile.id, set_id: setId, type });
+  if (r.error && r.error.code !== '23505') throw r.error;
+}

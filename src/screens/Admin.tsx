@@ -1,0 +1,148 @@
+import { useEffect, useState } from 'react';
+import { adminState, AdminData, AdminState, blockSet, closeReport, decideTeacher, loadAdmin, REPORT_TYPES, setSuspended } from '../lib/admin';
+import { authMessage } from '../lib/cloud';
+import { back, nav } from '../lib/router';
+import { useStore } from '../lib/store';
+import { useT } from '../lib/i18n';
+import { confirmDialog, Empty, PageHeader, toast } from '../components/ui';
+
+type Tab = 'reports' | 'users' | 'teachers';
+
+export default function Admin() {
+  const t = useT();
+  const me = useStore((s) => s.profile);
+  const [state, setState] = useState<AdminState | null>(null);
+  const [data, setData] = useState<AdminData | null>(null);
+  const [tab, setTab] = useState<Tab>('reports');
+  const [error, setError] = useState('');
+
+  const load = async () => {
+    try {
+      const s = await adminState();
+      setState(s);
+      if (s === 'ok') setData(await loadAdmin());
+      setError('');
+    } catch (e) {
+      setError(t(authMessage(e)));
+    }
+  };
+  useEffect(() => {
+    void load();
+  }, [me.id]);
+
+  const act = async (fn: () => Promise<void>, ask?: string) => {
+    if (ask && !(await confirmDialog(ask, t('Confirm'), true))) return;
+    try {
+      await fn();
+      toast(t('Saved'));
+      await load();
+    } catch (e) {
+      toast(t(authMessage(e)));
+    }
+  };
+
+  const card = 'rounded-3xl bg-s1 p-4';
+  return (
+    <section className="pb-32">
+      <PageHeader title={t('Admin panel')} onBack={() => back('profile')} />
+      <div className="space-y-4 px-5">
+        {error && <p className="text-bad">{error}</p>}
+        {state === 'none' && <Empty title={t('No access')} />}
+        {state === 'needs2fa' && (
+          <Empty title={t('Two-step verification is required')} sub={t('Turn it on in Profile, then sign out and sign in with the code.')} action={<button className="btn-sm" onClick={() => nav('profile')}>{t('Profile')}</button>} />
+        )}
+        {state === 'ok' && data && (
+          <>
+            <div className="flex gap-3">
+              {(
+                [
+                  [t('Users'), data.counts.users],
+                  [t('Sets'), data.counts.sets],
+                  [t('Public sets'), data.counts.publicSets],
+                ] as const
+              ).map(([label, n]) => (
+                <div key={label} className="flex-1 rounded-2xl bg-s2 p-4 text-center">
+                  <div className="text-[26px] font-extrabold">{n}</div>
+                  <div className="text-[13px] text-mute">{label}</div>
+                </div>
+              ))}
+            </div>
+            <div className="flex rounded-full bg-s1 p-1" role="tablist">
+              {(
+                [
+                  ['reports', t('Reports'), data.reports.length],
+                  ['users', t('Users'), 0],
+                  ['teachers', t('Teachers'), data.teachers.length],
+                ] as const
+              ).map(([k, label, n]) => (
+                <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`flex-1 rounded-full py-2.5 text-[15px] font-semibold ${tab === k ? 'bg-brand' : 'text-mute'}`}>
+                  {label}
+                  {n > 0 && ` (${n})`}
+                </button>
+              ))}
+            </div>
+
+            {tab === 'reports' &&
+              (data.reports.length === 0 ? (
+                <Empty title={t('Nothing here yet')} />
+              ) : (
+                data.reports.map((r) => {
+                  const blocked = !!r.study_sets?.blocked_at;
+                  return (
+                    <div key={r.id} className={card}>
+                      <b className="block text-[18px]">{r.study_sets?.title || '—'}</b>
+                      <span className="text-[14px] text-mute">
+                        {t(REPORT_TYPES.find((x) => x[0] === r.type)?.[1] ?? r.type)} · {new Date(r.created_at).toLocaleDateString()}
+                      </span>
+                      {r.details && <p className="mt-1 text-[15px]">{r.details}</p>}
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <button className="btn-sm-sec" onClick={() => nav('set', r.set_id)}>{t('Open')}</button>
+                        <button className="btn-sm-sec !text-bad" onClick={() => act(() => blockSet(r.set_id, !blocked), blocked ? undefined : t('Remove this set from public access?'))}>
+                          {blocked ? t('Unblock') : t('Block')}
+                        </button>
+                        <button className="btn-sm" onClick={() => act(() => closeReport(r.id, 'resolved'))}>{t('Resolved')}</button>
+                        <button className="btn-sm-sec" onClick={() => act(() => closeReport(r.id, 'dismissed'))}>{t('Dismiss')}</button>
+                      </div>
+                    </div>
+                  );
+                })
+              ))}
+
+            {tab === 'users' &&
+              data.users.map((u) => (
+                <div key={u.id} className={`${card} flex items-center gap-3`}>
+                  <div className="min-w-0 flex-1">
+                    <b className="block truncate text-[17px]">{u.full_name || u.username}</b>
+                    <span className="block truncate text-[14px] text-mute">
+                      @{u.username} · {new Date(u.created_at).toLocaleDateString()}
+                    </span>
+                    {u.suspended_at && <span className="text-[13px] font-bold text-bad">{t('Suspended')}</span>}
+                    {u.deletion_requested_at && <span className="text-[13px] font-bold text-warn">{t('Deletion requested')}</span>}
+                  </div>
+                  {u.id !== me.id && (
+                    <button className="btn-sm-sec shrink-0" onClick={() => act(() => setSuspended(u.id, !u.suspended_at), u.suspended_at ? undefined : t('Suspend this user? They will not be able to save anything.'))}>
+                      {u.suspended_at ? t('Reactivate') : t('Suspend')}
+                    </button>
+                  )}
+                </div>
+              ))}
+
+            {tab === 'teachers' &&
+              (data.teachers.length === 0 ? (
+                <Empty title={t('Nothing here yet')} />
+              ) : (
+                data.teachers.map((x) => (
+                  <div key={x.user_id} className={`${card} flex items-center gap-2`}>
+                    <b className="min-w-0 flex-1 truncate text-[17px]">{x.name}</b>
+                    <button className="btn-sm" onClick={() => act(() => decideTeacher(x.user_id, true))}>{t('Approve')}</button>
+                    <button className="btn-sm-sec" onClick={() => act(() => decideTeacher(x.user_id, false))}>{t('Reject')}</button>
+                  </div>
+                ))
+              ))}
+          </>
+        )}
+        {state === null && !error && <p className="text-mute">…</p>}
+      </div>
+    </section>
+  );
+}

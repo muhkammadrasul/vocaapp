@@ -351,3 +351,20 @@ describe('2 bosqichli tekshiruv', () => {
     assert.ok((await rows(ali, `select * from public.profiles where id = $1`, [ali])).length === 1);
   });
 });
+
+describe('moderatsiya', () => {
+  test('bloklangan to‘plamni egasi qayta ommaviy qila olmaydi; bloklashni faqat admin qiladi', async () => {
+    const s = await makeSet(ali, { visibility: 'public' });
+    await assert.rejects(run(ali, `update public.study_sets set blocked_at = now() where id = $1`, [s.id]), /administrator/);
+    assert.equal(await run(admin, `update public.study_sets set blocked_at = now() where id = $1`, [s.id], 'aal2'), 1);
+    assert.equal(await count(vali, `select * from public.study_sets where id = $1`, [s.id]), 0);
+    await run(ali, `update public.study_sets set visibility = 'public' where id = $1`, [s.id]);
+    assert.equal((await root_(`select visibility from public.study_sets where id = $1`, [s.id]))[0].visibility, 'private');
+    await assert.rejects(run(ali, `update public.study_sets set blocked_at = null where id = $1`, [s.id]), /administrator/);
+    await run(admin, `update public.study_sets set blocked_at = null where id = $1`, [s.id], 'aal2');
+    await run(ali, `update public.study_sets set visibility = 'public' where id = $1`, [s.id]);
+    assert.equal(await count(vali, `select * from public.study_sets where id = $1`, [s.id]), 1);
+    // admin paneli so'raydigan ma'lumot: ikki bosqichsiz admin ham ko'rmaydi
+    assert.equal(await count(admin, `select * from public.profiles where id = $1`, [ali]), 0);
+  });
+});
