@@ -368,3 +368,30 @@ describe('moderatsiya', () => {
     assert.equal(await count(admin, `select * from public.profiles where id = $1`, [ali]), 0);
   });
 });
+
+describe('foydalanuvchi nomi bilan ulashish', () => {
+  test('faqat egasi ulashadi; qabul qiluvchi ko‘radi, boshqalar ko‘rmaydi; olib tashlansa yopiladi', async () => {
+    const owner = await user('sh-owner@example.com', { username: 'sh_owner' });
+    const friend = await user('sh-friend@example.com', { username: 'sh_friend' });
+    const other = await user('sh-other@example.com', { username: 'sh_other' });
+    const s = await makeSet(owner);
+    const share = (who: string, name: string, copy = false) => rows(who, `select public.share_set($1, $2, $3)`, [s.id, name, copy]);
+    const sees = (who: string) => count(who, `select * from public.study_sets where id = $1`, [s.id]);
+    await assert.rejects(share(other, 'sh_other'), /not allowed/);
+    await share(owner, 'yoq_odam');
+    await share(owner, '@SH_Friend');
+    assert.equal(await sees(friend), 1);
+    assert.equal(await sees(other), 0);
+    assert.equal(await sees(null as any), 0);
+    assert.deepEqual((await rows(owner, `select username, can_copy from public.set_shares($1)`, [s.id])), [{ username: 'sh_friend', can_copy: false }]);
+    assert.equal(await count(other, `select * from public.set_shares($1)`, [s.id]), 0);
+    assert.deepEqual(await rows(friend, `select owner_username, can_copy from public.shared_with_me()`), [{ owner_username: 'sh_owner', can_copy: false }]);
+    await assert.rejects(rows(friend, `select public.copy_set($1)`, [s.id]), /not allowed/);
+    await assert.rejects(share(friend, 'sh_other'), /not allowed/);
+    await denied(run(friend, `update public.study_sets set title = 'x' where id = $1`, [s.id]));
+    await share(owner, 'sh_friend', true);
+    await rows(friend, `select public.copy_set($1)`, [s.id]);
+    assert.equal(await run(owner, `delete from public.study_set_shares where set_id = $1 and user_id = $2`, [s.id, friend]), 1);
+    assert.equal(await sees(friend), 0);
+  });
+});

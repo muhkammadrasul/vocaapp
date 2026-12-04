@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { addFolder, addShortcut, deleteSet, duplicateSet, getState, moveToFolder, removeExternal, say, setStatus, resetProgress, toggleFavorite, toggleStar, touchOpened, useStore } from '../lib/store';
+import { addFolder, addShortcut, deleteSet, duplicateSet, getState, moveToFolder, removeExternal, saveExternal, say, setStatus, resetProgress, toggleFavorite, toggleStar, touchOpened, useStore } from '../lib/store';
 import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
 import { useSet, useStarred } from '../lib/hooks';
@@ -7,6 +7,9 @@ import { isArchived, isDraft, isVirtual, levelLabel } from '../lib/library';
 import { canSpeak, cardStatus, setCounts } from '../lib/study';
 import { ActionSheet, Avatar, confirmDialog, Empty, Icon, ModeIcon, PageHeader, promptDialog, Ring, toast, SheetItem } from '../components/ui';
 import Leaderboard from '../components/Leaderboard';
+import ShareSheet from '../components/ShareSheet';
+import { copyLink, openRemoteSet } from '../lib/share';
+import { getPreview } from '../lib/preview';
 import { REPORT_TYPES, reportSet } from '../lib/admin';
 import { authMessage, cloudEnabled } from '../lib/cloud';
 
@@ -23,12 +26,25 @@ export default function SetPage({ id }: { id: string }) {
   const [flipped, setFlipped] = useState<Record<string, boolean>>({});
   const [slide, setSlide] = useState(0);
   const [alpha, setAlpha] = useState(false);
-  const [menu, setMenu] = useState<'none' | 'more' | 'folder' | 'shortcut' | 'report'>('none');
+  const [menu, setMenu] = useState<'none' | 'more' | 'folder' | 'shortcut' | 'report' | 'people'>('none');
 
   useEffect(() => {
     if (set) touchOpened(id);
   }, [id]);
 
+  // qurilmada yo'q: havola yoki ulashish orqali ochilgan bo'lishi mumkin
+  const [loading, setLoading] = useState(!set && cloudEnabled);
+  useEffect(() => {
+    if (set || !cloudEnabled) return setLoading(false);
+    let live = true;
+    setLoading(true);
+    openRemoteSet(id).catch(() => false).then(() => live && setLoading(false));
+    return () => {
+      live = false;
+    };
+  }, [id, me.id]);
+
+  if (!set && loading) return <p className="py-20 text-center text-mute">…</p>;
   if (!set)
     return (
       <>
@@ -38,6 +54,7 @@ export default function SetPage({ id }: { id: string }) {
     );
 
   const virtual = isVirtual(id); // qiyin yoki yulduzchali so'zlar: boshqaruv amallari yo'q
+  const preview = getPreview(id) !== undefined && !getState().sets.some((x) => x.id === id);
   const own = !virtual && set.ownerId === me.id && !set.external;
   const canCopy = own || set.allowCopy !== false;
   const n = set.cards.length;
@@ -62,12 +79,20 @@ export default function SetPage({ id }: { id: string }) {
   };
 
   const share = async () => {
-    const text = set.cards.map((c) => `${c.term} - ${c.def}`).join('\n');
-    if (!navigator.share) return exportText();
-    try {
-      await navigator.share({ title: set.title, text: `${set.title}\n${text}` });
-    } catch {
-      /* foydalanuvchi ulashishni bekor qildi */
+    const r = await copyLink(id, set.title);
+    if (r === 'copied') toast(t('Link copied'));
+    else if (r === 'failed') toast(t('Copy failed'));
+  };
+  const canSharePeople = own && cloudEnabled && !me.guest;
+  const shareItems: SheetItem[] = [
+    ...(set.isPublic && cloudEnabled && (preview || !me.guest) ? [{ label: t('Share link'), icon: 'arrow' as const, onClick: () => void share() }] : []),
+    ...(canSharePeople ? [{ label: t('Share with a person'), icon: 'user' as const, onClick: () => setMenu('people') }] : []),
+  ];
+  const copyItem = () => {
+    const nid = duplicateSet(id);
+    if (nid) {
+      toast(t('Copied to your sets'));
+      nav('set', nid);
     }
   };
   const resetItem: SheetItem = {
@@ -90,7 +115,7 @@ export default function SetPage({ id }: { id: string }) {
         isArchived(set)
           ? { label: t('Unarchive'), icon: 'restart' as const, onClick: () => { setStatus(id, undefined); toast(t('Restored')); } }
           : { label: t('Archive'), icon: 'down' as const, onClick: () => { setStatus(id, 'archived'); toast(t('Archived')); } },
-        { label: t('Share'), icon: 'arrow', onClick: share },
+        ...shareItems,
         { label: t('Copy terms'), icon: 'copy', onClick: exportText },
         resetItem,
         {
@@ -106,7 +131,15 @@ export default function SetPage({ id }: { id: string }) {
           },
         },
       ]
+    : preview
+    ? [
+        ...(canCopy ? [{ label: t('Make my own copy'), icon: 'copy' as const, onClick: copyItem }] : []),
+        ...shareItems,
+        ...(!me.guest && set.isPublic ? [{ label: t('Report'), icon: 'x' as const, onClick: () => setMenu('report') }] : []),
+        resetItem,
+      ]
     : [
+        ...shareItems,
         ...(canCopy
           ? [
               { label: t('Make my own copy'), icon: 'copy' as const, onClick: () => { const nid = duplicateSet(id); if (nid) { toast(t('Copied to your sets')); nav('set', nid); } } },
@@ -156,14 +189,22 @@ export default function SetPage({ id }: { id: string }) {
         right={
           virtual ? undefined : (
             <div className="flex">
-              {set.external && (
+              {set.external && !preview && (
                 <button className="ib" aria-label={t('Saved')} onClick={() => toast(t('Saved in your library'))}>
                   <Icon n="bookmarkF" s={26} />
                 </button>
               )}
+              {preview ? (
+                set.isPublic && (
+                  <button className="btn-sm self-center" onClick={() => { saveExternal(set); toast(t('Saved to your library')); }}>
+                    {t('Save')}
+                  </button>
+                )
+              ) : (
               <button className={`ib ${favorite ? 'text-gold' : ''}`} aria-label={t('Favorite')} aria-pressed={favorite} onClick={() => toggleFavorite(id)}>
                 <Icon n={favorite ? 'starF' : 'star'} s={26} />
               </button>
+              )}
               <button className="ib" aria-label={t('More')} onClick={() => setMenu('more')}>
                 <Icon n="more" s={26} />
               </button>
@@ -340,6 +381,7 @@ export default function SetPage({ id }: { id: string }) {
           }))}
         />
       )}
+      {menu === 'people' && <ShareSheet setId={id} onClose={() => setMenu('none')} />}
       {menu === 'more' && <ActionSheet items={more} onClose={() => setMenu('none')} />}
       {menu === 'folder' && <ActionSheet items={folderItems} onClose={() => setMenu('none')} />}
       {menu === 'shortcut' && <ActionSheet items={shortcutItems} onClose={() => setMenu('none')} />}

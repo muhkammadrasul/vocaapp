@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { addFolder, deleteFolder, purgeSet, removeShortcut, restoreSet, saveExternal, setStatus, useStore } from '../lib/store';
 import { back, nav } from '../lib/router';
 import { useT } from '../lib/i18n';
-import { searchPublic } from '../lib/cloud';
+import { authMessage, cloudEnabled, searchPublic } from '../lib/cloud';
+import { sharedWithMe } from '../lib/share';
 import { isActive, autoGroups, isArchived, isDraft, matchesQuery, SortBy, sortSets, trashDaysLeft, virtualCards } from '../lib/library';
 import type { StudySet } from '../types';
 import { confirmDialog, Empty, Icon, IconName, PageHeader, promptDialog, SetThumb, toast } from '../components/ui';
@@ -43,7 +44,7 @@ function WordsRow({ id, title, icon, count }: { id: string; title: string; icon:
   );
 }
 
-type Tab = 'sets' | 'recent' | 'favorites' | 'folders' | 'saved';
+type Tab = 'shared' | 'sets' | 'recent' | 'favorites' | 'folders' | 'saved';
 type View = Tab | 'archived' | 'trash';
 
 export default function Library() {
@@ -82,6 +83,7 @@ export default function Library() {
     ['favorites', t('Favorites')],
     ['folders', t('Folders')],
     ['saved', t('Saved')],
+    ...(cloudEnabled ? ([['shared', t('Shared with me')]] as [Tab, string][]) : []),
   ];
   const listView = view === 'sets' || view === 'recent' || view === 'favorites' || view === 'saved';
 
@@ -213,6 +215,7 @@ export default function Library() {
         </>
       )}
 
+      {view === 'shared' && <SharedWithMe />}
       {view === 'folders' && (
         <div className="px-5">
           <button
@@ -314,6 +317,34 @@ export default function Library() {
         </div>
       )}
     </section>
+  );
+}
+
+/** Boshqalar menga ulashgan to'plamlar (internet kerak) */
+function SharedWithMe() {
+  const t = useT();
+  const guest = useStore((x) => x.profile.guest);
+  const [rows, setRows] = useState<{ id: string; title: string; owner: string }[] | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!guest) sharedWithMe().then(setRows, (e) => setError(t(authMessage(e))));
+  }, [guest]);
+  if (guest) return <Empty title={t('Sign in to see shared sets')} action={<button className="btn-sm" onClick={() => nav('auth')}>{t('Sign in')}</button>} />;
+  if (error) return <p className="px-5 text-center text-bad">{error}</p>;
+  if (!rows) return <p className="py-10 text-center text-mute">…</p>;
+  if (!rows.length) return <Empty title={t('Nothing here yet')} />;
+  return (
+    <div className="md:grid md:grid-cols-2 xl:grid-cols-3">
+      {rows.map((x) => (
+        <button key={x.id} onClick={() => nav('set', x.id)} className="flex w-full items-center gap-4 px-5 py-3 text-left active:opacity-70">
+          <SetThumb />
+          <span className="min-w-0">
+            <b className="block truncate text-[19px]">{x.title}</b>
+            <span className="text-[15px] text-mute">@{x.owner}</span>
+          </span>
+        </button>
+      ))}
+    </div>
   );
 }
 

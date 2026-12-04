@@ -472,4 +472,13 @@ export const UZ: Record<string, string> = {
   "Sign in again": "Qayta kirish",
   "Your words on this device are kept.": "Shu qurilmadagi so‘zlaringiz saqlanib qoladi.",
   "Your sign-in has expired. Sign in again.": "Kirish muddati tugagan. Qayta kiring.",
+  "Share with a person": "Odam bilan ulashish",
+  "Shared": "Ulashildi",
+  "User not found": "Bunday foydalanuvchi topilmadi",
+  "may copy": "nusxa olishi mumkin",
+  "Remove": "Olib tashlash",
+  "Share link": "Havolani ulashish",
+  "Link copied": "Havola nusxalandi",
+  "Shared with me": "Menga ulashilgan",
+  "Sign in to see shared sets": "Ulashilgan to‘plamlarni ko‘rish uchun kiring",
 };
