@@ -4,14 +4,14 @@ Holat: 1–5-qadamlar bajarildi (2026-12-04). Sayt: https://vocaapp-swart.vercel
 Ombor (yopiq): https://github.com/muhkammadrasul/vocaapp (`main`).
 6-qadam qisman: telefonda kirildi va to'plamlar ko'rindi (foydalanuvchi tasdiqladi). Bosh ekranga o'rnatish,
 internetsiz ochilishi, ovoz va barmoq bilan surish hali tasdiqlanmagan.
-Ish `vocaapp-bosqich-1` shoxida davom etadi; `main` ni yuklash = nashr qilish, faqat ruxsat bilan.
+Ish `vocaapp-bosqich-1` shoxida davom etadi; `main` ni yuklash = nashr qilish. Tekshiruvdan o'tgan o'zgarish so'ramasdan chiqariladi (29-qarordan keyingi tanlov); Supabase SQL va sozlamalari bunga kirmaydi.
 Logotip manbasi: `docs/brand/vocaapp-logo.png` (PDF'dan olingan); ikonkalar `public/` da.
 
 ## Tanlangan yo'l (foydalanuvchi, 2026-12-04)
 - Birinchi bosqichda faqat o'zim ishlataman.
 - Kod: yopiq (private) GitHub ombori; sayt: Vercel.
 - Joylashdan oldin nom VocaApp, PDF g'oyasi bo'yicha logotip (avval ko'rsatiladi).
-- Saytga o'zgarish faqat ruxsat bilan chiqadi (`git push` = nashr qilish).
+- Saytga chiqarish: tekshiruvdan o'tgan o'zgarish avtomatik (`git push` = nashr qilish).
 
 ## Qadamlar
 

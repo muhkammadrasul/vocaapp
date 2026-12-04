@@ -76,3 +76,4 @@ Rus tili uchun shrift: Outfit'da kirill harflari yo'q (9-bosqichdan oldin hal qi
 ## Moslashuvchan joylashuv (2026-12-04, foydalanuvchi tanlovi)
 Planshet va kompyuterda menyu chap tomonda (768px dan belgilar, 1100px dan nomlari bilan), ro'yxatlar 2–3 ustunda,
 o'rganish ekranlari o'rtada. Telefon ko'rinishi o'zgarmagan. Dizayn va ranglar saqlangan.
+30. (28-qaror o'rniga) Tekshiruvdan o'tgan o'zgarishlar saytga so'ramasdan chiqariladi.
