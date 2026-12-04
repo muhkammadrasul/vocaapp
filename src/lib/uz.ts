@@ -425,4 +425,7 @@ export const UZ: Record<string, string> = {
   "Log in": "Kirish",
   "Flashcard set": "Kartochkalar to‘plami",
   "Folder created": "Papka yaratildi",
+  "Personal info": "Shaxsiy ma’lumot",
+  "Preferences": "Afzalliklar",
+  "About": "Dastur haqida",
 };
