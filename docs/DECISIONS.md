@@ -86,3 +86,4 @@ o'rganish ekranlari o'rtada. Telefon ko'rinishi o'zgarmagan. Dizayn va ranglar s
 30. (28-qaror o'rniga) Tekshiruvdan o'tgan o'zgarishlar saytga so'ramasdan chiqariladi.
 31. (25-qaror o'rniga) Dastur boshqa odamlarga ham ulashiladi; har bir o'zgarishda ularning ma'lumoti va maxfiyligi hisobga olinadi.
 32. PDF'ning qolgani qism-qism, to'xtamasdan qilinadi (faqat foydalanuvchi qarori kerak joyda so'raladi). Tartib: hisob va kamchiliklar birinchi.
+38. 2 bosqichli tekshiruv: autentifikator ilovasi (TOTP). Ilova yoqolsa, tiklash: SQL orqali auth.mfa_factors dan omilni o'chirish (zaxira kodlar yo'q).
