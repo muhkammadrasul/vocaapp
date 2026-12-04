@@ -1,4 +1,4 @@
-# StudyCards
+# VocaApp
 
 Mobile-first flashcard study app (Next.js + React + TypeScript + Tailwind). Works offline; add a Supabase project to get accounts and sync.
 Being turned into **VocaApp**: see `docs/PLAN.md` and `docs/DECISIONS.md`.

@@ -1,11 +1,11 @@
 // Internetsiz ishlash: ilova sahifalari va ularning fayllari oldindan saqlanadi.
 // Sahifalar bo'sh qobiq (ma'lumot qurilmada), shuning uchun /set?id=... uchun ham bitta saqlangan /set yetadi.
-const CACHE = 'studycards-v3';
+const CACHE = 'vocaapp-v4';
 const ROUTES = [
   '/', '/create', '/edit', '/set', '/library', '/search', '/profile', '/auth/sign-in', '/auth/reset',
   '/study/flashcards', '/study/learn', '/study/test', '/study/match',
 ];
-const FILES = ['/manifest.webmanifest', '/icon.svg'];
+const FILES = ['/manifest.webmanifest', '/favicon-48.png', '/icon-192.png', '/apple-touch-icon.png'];
 
 async function precache() {
   const cache = await caches.open(CACHE);

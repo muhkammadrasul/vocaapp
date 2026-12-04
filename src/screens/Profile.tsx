@@ -129,7 +129,7 @@ export default function Profile() {
       const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'studycards-backup.json';
+      a.download = 'vocaapp-backup.json';
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
     } catch {
@@ -274,7 +274,7 @@ export default function Profile() {
             {t('Erase local data')}
           </button>}
         </div>
-        <p className="pb-4 text-center text-[13px] text-mute">StudyCards 1.0</p>
+        <p className="pb-4 text-center text-[13px] text-mute">VocaApp 1.0</p>
       </div>
     </section>
   );
