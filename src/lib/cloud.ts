@@ -78,6 +78,21 @@ export async function signIn(email: string, password: string) {
   const c = await sb();
   await onSession(must(await c.auth.signInWithPassword({ email, password })).session);
 }
+/** Supabase'da Google yoqilmagan bo'lsa, tugma ko'rsatilmaydi */
+export async function googleEnabled(): Promise<boolean> {
+  if (!cloudEnabled) return false;
+  try {
+    const r = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string } });
+    return r.ok && !!(await r.json()).external?.google;
+  } catch {
+    return false;
+  }
+}
+/** Google sahifasiga o'tadi; qaytganda sessiyani Supabase o'zi o'qiydi */
+export async function signInGoogle() {
+  const c = await sb();
+  must(await c.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: here('/auth/sign-in') } }));
+}
 export async function sendReset(email: string) {
   const c = await sb();
   must(await c.auth.resetPasswordForEmail(email, { redirectTo: here('/auth/reset') }));
