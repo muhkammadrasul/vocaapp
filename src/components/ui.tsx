@@ -119,16 +119,22 @@ export function Ring({ p, size, sw, color, track = '#3b3e72', children }: { p: n
   );
 }
 
-export function Avatar({ name, color, size = 44, onClick }: { name: string; color: string; size?: number; onClick?: () => void }) {
+export function Avatar({ name, color, size = 44, onClick, photo }: { name: string; color: string; size?: number; onClick?: () => void; photo?: string }) {
+  // rasm yuklanmasa (internet yo'q, o'chirilgan) harf ko'rsatiladi
+  const [failed, setFailed] = useState('');
   const Tag: any = onClick ? 'button' : 'div';
   return (
     <Tag
       onClick={onClick}
       aria-label={onClick ? 'Profile' : undefined}
-      className="grid shrink-0 place-items-center rounded-full font-bold text-white"
+      className="grid shrink-0 place-items-center overflow-hidden rounded-full font-bold text-white"
       style={{ width: size, height: size, background: `linear-gradient(135deg, ${color}, #a64cff)`, fontSize: size * 0.42 }}
     >
-      {(name || '?').trim().charAt(0).toUpperCase()}
+      {photo && failed !== photo ? (
+        <img src={photo} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" onError={() => setFailed(photo)} />
+      ) : (
+        (name || '?').trim().charAt(0).toUpperCase()
+      )}
     </Tag>
   );
 }
