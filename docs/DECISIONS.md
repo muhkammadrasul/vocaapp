@@ -64,6 +64,13 @@ sinxronlanadi (ziddiyat tanlash oynasi va to'liq offline keyin).
 28. Saytga o'zgarish faqat ruxsat bilan chiqadi.
 29. Ilova belgisi oq fonda (B variant).
 
+## Foydalanuvchi tasdiqlagan (2026-12-04, keyingi qismlar)
+33. PDF'dagi hamma narsa birin-ketin: hisob, ulashish, internetsiz rejim, admin, sinflar, reyting va xabarlar, o'yinlar, rus tili.
+34. Shaxsiy to'plam foydalanuvchi nomi bo'yicha ulashiladi; havola faqat ommaviy to'plamlar uchun.
+35. Admin faqat foydalanuvchining o'zi (2 bosqichli tekshiruv bilan).
+36. O'yinlarning yetishmayotgan qoidalarini Claude taklif qiladi, foydalanuvchi tasdiqlaydi.
+37. Rus tili uchun kirill matnga o'xshash qo'shimcha shrift; inglizcha va o'zbekcha ko'rinish o'zgarmaydi.
+
 ## Ishlash tartibi
 Hozirgi ekranlar qayta bezatilmaydi. Har bosqichdan oldin reja, noaniq narsalar bo'yicha tanlab yuboriladigan savollar
 (takliflar bilan), oxirida hisobot va tasdiq.

@@ -116,14 +116,16 @@ export async function hasSession() {
 }
 
 /** Chiqishdan oldin hammasi yuborilganmi */
-export async function signOut(force = false): Promise<boolean> {
+export async function signOut(force = false, everywhere = false): Promise<boolean> {
   await sync();
   if (!force && getState().syncError) return false;
   try {
     const c = await sb();
-    await c.auth.signOut({ scope: 'local' });
-  } catch {
-    /* internetsiz ham qurilmadan chiqiladi */
+    const { error } = await c.auth.signOut({ scope: everywhere ? 'global' : 'local' });
+    if (everywhere && error) throw error;
+  } catch (e) {
+    // boshqa qurilmalarni chiqarib bo'lmasa, buni yashirmaymiz; oddiy chiqish internetsiz ham ishlaydi
+    if (everywhere) throw e;
   }
   resetLocal();
   return true;
