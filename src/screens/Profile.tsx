@@ -167,7 +167,7 @@ function DeleteAccount() {
       }}
     >
       <h2 className="text-[20px] font-bold text-bad">{t('Delete account')}</h2>
-      <p className="text-[15px] text-mute">{t('After 30 days your data is permanently deleted. Export a backup first if you need it.')}</p>
+      <p className="text-[15px] text-mute">{t('After 30 days your data is permanently deleted.')}</p>
       <SwitchRow label={t('Delete my public sets too')} on={deletePublic} onChange={setDeletePublic} cls="py-1" />
       {withPassword && <input className="inp !bg-bg !py-3" type="password" required placeholder={t('Password')} aria-label={t('Password')} value={pw} autoComplete="current-password" onChange={(e) => setPw(e.target.value)} />}
       {hasCode && <input className="inp !bg-bg !py-3" required inputMode="numeric" maxLength={6} placeholder={t('Code')} aria-label={t('Code')} value={code} onChange={(e) => setCode(e.target.value)} />}
@@ -391,9 +391,6 @@ export default function Profile() {
           ))}
 
 
-        <Group title={t('Settings')}>
-          <Row label={t('Settings')} value={t('Account, preferences, help')} onClick={() => nav('settings')} />
-        </Group>
       </div>
     </section>
   );
@@ -423,24 +420,6 @@ export function Settings() {
   }, []);
 
 
-  const exportData = () => {
-    const s = getState();
-    const json = JSON.stringify({ exportedAt: new Date().toISOString(), sets: s.sets, progress: s.progress, tests: s.tests, matches: s.matches }, null, 2);
-    try {
-      const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'vocaapp-backup.json';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-    } catch {
-      /* fall back to clipboard */
-    }
-    navigator.clipboard?.writeText(json).then(
-      () => toast(t('Backup copied to clipboard')),
-      () => toast(t('Backup downloaded'))
-    );
-  };
 
   return (
     <section className="pb-32">
@@ -530,9 +509,6 @@ export function Settings() {
               {t('Install app')}
             </button>
           )}
-          <button className="btn-sec" onClick={exportData}>
-            {t('Export backup')}
-          </button>
           {!me.guest && (
             <button
               className="btn-sec"
