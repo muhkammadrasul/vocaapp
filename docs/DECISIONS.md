@@ -105,3 +105,5 @@ o'rganish ekranlari o'rtada. Telefon ko'rinishi o'zgarmagan. Dizayn va ranglar s
 56. Sinxronlash serverdan barcha qatorlarni 1000 talab sahifalab oladi. Qurilma xotirasiga yozib bo'lmasa, tepada ogohlantirish chiqadi.
 57. Sozlamalar pastida "Taklif yoki shikoyat": xabar faqat adminga boradi (Admin panel, Shikoyatlar), soatiga 5 tagacha; hisob o'chsa xabarlar ham o'chadi. Skript: 20261205001000_feedback.sql.
 58. Foydalanuvchi qarori: kirish sahifasida "Mehmon sifatida kirish" bor (majburiy kirish bekor qilindi). Mehmon ma'lumoti qurilmada; keyin hisobga kirsa, hisobiga o'tadi.
+59. Kirish sahifasidagi APK havolasi olib tashlandi (Sozlamalarda qoladi), o'rnida ro'yxatdan o'tish afzalliklari. Mehmon uchun Profil sahifasida "Kirish" tugmasi.
+60. Admin panel, Tashriflar: ro'yxatdan o'tmaganlar orasida mehmon rejimidan foydalanganlar belgilanadi va yuqorida turadi. Skript: 20261205001100_guest_mode.sql.

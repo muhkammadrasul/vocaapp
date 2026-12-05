@@ -1,9 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { authMessage, cloudEnabled, googleEnabled, hasSession, passwordOk, sendReset, setPassword, signIn, signInGoogle, signUp, verifyResetCode } from '../lib/cloud';
+import { authMessage, cloudEnabled, enterGuestMode, googleEnabled, hasSession, passwordOk, sendReset, setPassword, signIn, signInGoogle, signUp, verifyResetCode } from '../lib/cloud';
 import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
-import ApkLink from '../components/ApkLink';
-import { setLang, update, useStore } from '../lib/store';
+import { setLang, useStore } from '../lib/store';
 import { Icon, PageHeader, SwitchRow, toast } from '../components/ui';
 
 type Mode = 'welcome' | 'in' | 'up' | 'forgot' | 'reset';
@@ -145,7 +144,7 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
               <button
                 className="btn-sec"
                 onClick={() => {
-                  update(() => ({ guestMode: true }));
+                  enterGuestMode();
                   nav('home');
                 }}
               >
@@ -153,7 +152,6 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
               </button>
             )}
           </div>
-          {me.guest && <p className="mt-3 rounded-2xl bg-s1 px-4 py-3 text-[15px] leading-snug">{t('To keep your results and use them later, sign up. Guest data stays only on this device.')}</p>}
           {msg && (
             <p role="alert" className="mt-3 text-[15px] text-[#ffb3b3]">
               {msg}
@@ -165,7 +163,18 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
               {t('Log in')}
             </button>
           </p>
-          <ApkLink cls="mt-4 block text-[15px] text-mute underline" />
+          {me.guest && (
+            <div className="mt-6 rounded-3xl bg-s1 p-5 text-left">
+              <h2 className="text-[18px] font-bold">{t('Why sign up?')}</h2>
+              <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[15px] leading-snug">
+                <li>{t('Your sets and results are saved and not lost')}</li>
+                <li>{t('Continue on another phone or computer')}</li>
+                <li>{t('Share your sets with others')}</li>
+                <li>{t('Send suggestions and complaints')}</li>
+              </ul>
+              <p className="mt-3 text-[14px] text-mute">{t('Guest data stays only on this device.')}</p>
+            </div>
+          )}
         </div>
       </section>
     );

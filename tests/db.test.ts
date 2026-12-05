@@ -485,3 +485,17 @@ describe('taklif va shikoyat', () => {
     assert.equal((await rows(admin, `select * from public.admin_feedback()`)).filter((x) => x.email === 'fb@example.com').length, 4);
   });
 });
+
+describe('mehmon rejimi', () => {
+  test('mehmon rejimidagi qurilma admin ro‘yxatida belgilanadi, faqat kirish sahifasini ko‘rgani belgilanmaydi', async () => {
+    const guest = id();
+    const looker = id();
+    await rows(null as any, `select public.record_guest_mode($1, 'phone', 'uz')`, [guest]);
+    await rows(null as any, `select public.record_guest_visit($1, 'phone', 'uz')`, [looker]);
+    const list = await rows(admin, `select * from public.admin_guests()`);
+    assert.equal(list.find((x) => x.device === guest)?.guest_mode, true);
+    assert.equal(list.find((x) => x.device === looker)?.guest_mode, false);
+    await assert.rejects(rows(null as any, `select * from public.admin_guests()`), /permission denied/);
+    await assert.rejects(rows(ali, `select * from public.admin_guests()`), /not allowed/);
+  });
+});

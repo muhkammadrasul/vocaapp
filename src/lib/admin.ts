@@ -119,6 +119,8 @@ export interface Guest {
   first_visit: string;
   last_visit: string;
   times: string[];
+  /** mehmon rejimidan foydalangan; bazada skript ishga tushmagan bo'lsa yo'q */
+  guest_mode?: boolean;
 }
 export async function loadGuests(): Promise<Guest[]> {
   const c = await sb();
