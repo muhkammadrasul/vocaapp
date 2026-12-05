@@ -619,4 +619,5 @@ export const UZ: Record<string, string> = {
   "System": "Tizim",
   "Light": "Yorug'",
   "Dark": "Qorong'i",
+  "Suggestions and complaints": "Taklif va shikoyat",
 };

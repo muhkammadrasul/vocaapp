@@ -191,4 +191,5 @@ export const RU: Record<string, string> = {
   "System": "Система",
   "Light": "Светлая",
   "Dark": "Тёмная",
+  "Suggestions and complaints": "Предложения и жалобы",
 };
