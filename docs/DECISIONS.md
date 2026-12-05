@@ -93,3 +93,4 @@ o'rganish ekranlari o'rtada. Telefon ko'rinishi o'zgarmagan. Dizayn va ranglar s
 42. Email bilan ro'yxatdan o'tish yashirilgan (begonalarga tasdiqlash xati bormaydi); yangi odamlar Google orqali kiradi, emailli eski hisoblar "Kirish"dan.
 45. 43 va 44-qarorlar bekor qilindi: Profildagi "Sozlamalar" qatori, zaxira eksporti, "barcha qurilmalardan chiqish" va parol qatori qaytarildi.
 46. "Zaxira eksporti" va "barcha qurilmalardan chiqish" tugmalari yana olib tashlandi. Tanlangan rang profil rasmining hoshiyasi: bosh sahifa, Profil va Sozlamalarda.
+47. Muharrir: faqat Term va Definition ko'rinadi (qolgani "⋮" ichida), sozlamalar alohida oynada, bepul skanerlash (tesseract.js, foydalanuvchi ruxsati bilan o'rnatildi). Profil: sozlamalar, faollik, haftalik seriya.

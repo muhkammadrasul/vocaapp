@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { COLORS, currentStreak, getState, resetLocal, setLang, setPrefs, setProfile, useStore } from '../lib/store';
+import { COLORS, currentStreak, dayKey, getState, resetLocal, setLang, setPrefs, setProfile, useStore } from '../lib/store';
 import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
 import { Account, authMessage, avatarUrl, cancelDeletion, cloudEnabled, hasSession, mfaDisable, mfaEnroll, mfaFactor, mfaVerify, requestDeletion, usesPassword, loadAccount, passwordOk, pendingSets, saveAccount, setPassword, signOut, sync, uploadAvatar } from '../lib/cloud';
@@ -338,62 +338,90 @@ export default function Profile() {
     </div>
   );
 
+  const matches = useStore((s) => s.matches);
+  const [activity, setActivity] = useState(false);
+
+  // shu haftaning (yakshanbadan) kunlari: o'qilgan kunlar alanga bilan
+  const studied = new Set([...(streak.days ?? []), ...[...tests, ...matches].map((x) => dayKey(new Date(x.at)))]);
+  const count = currentStreak(streak);
+  if (count && streak.last) {
+    const [y, m, d] = streak.last.split('-').map(Number);
+    for (let k = 0; k < count; k++) studied.add(dayKey(new Date(y, m - 1, d - k)));
+  }
+  const week = Array.from({ length: 7 }, (_, k) => {
+    const day = new Date();
+    day.setDate(day.getDate() - day.getDay() + k);
+    return day;
+  });
+  const history = [
+    ...tests.map((x) => ({ id: x.id, at: x.at, set: x.setId, text: `Test · ${x.score}/${x.total}` })),
+    ...matches.map((x) => ({ id: x.id, at: x.at, set: x.setId, text: `Match · ${(x.ms / 1000).toFixed(1)}s` })),
+  ]
+    .sort((a, b) => b.at - a.at)
+    .slice(0, 10);
+
+  const big = 'flex w-full items-center gap-6 rounded-3xl border-2 border-line px-8 py-6 text-left text-[19px] font-semibold active:bg-s1';
+
   return (
     <section className="pb-32">
-      <PageHeader
-        title={t('Profile')}
-        onBack={() => back()}
-        right={
-          <button className="ib" aria-label={t('Settings')} onClick={() => nav('settings')}>
-            <Icon n="gear" s={26} />
-          </button>
-        }
-      />
+      <PageHeader title={t('Profile')} onBack={() => back()} />
       <div className="space-y-5 px-5">
-        <div className="flex items-center gap-4 rounded-3xl bg-s2 p-5">
-          <Avatar name={me.guest ? t('Guest') : me.name} color={me.color} photo={me.photo} ring size={64} />
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[22px] font-bold">{me.guest && me.name === 'Guest' ? t('Guest') : me.name}</div>
-            <div className="truncate text-[15px] text-mute">{me.guest ? t('Guest, data stays on this device') : me.email}</div>
+        <div className="flex flex-col items-center gap-3">
+          <Avatar name={me.guest ? t('Guest') : me.name} color={me.color} photo={me.photo} ring size={88} />
+          <div className="max-w-full truncate text-[24px] font-bold">{me.guest ? t('Guest') : me.name}</div>
+        </div>
+
+        <button className={big} aria-label={t('Settings')} onClick={() => nav('settings')}>
+          <Icon n="gear" s={32} cls="text-mute" />
+          {t('Your settings')}
+        </button>
+        <div className="overflow-hidden rounded-3xl border-2 border-line">
+          <button className="flex w-full items-center gap-6 px-8 py-6 text-left text-[19px] font-semibold active:bg-s1" aria-expanded={activity} onClick={() => setActivity((a) => !a)}>
+            <Icon n="restart" s={32} cls="text-mute" />
+            {t('Activity')}
+          </button>
+          {activity && (
+            <ul className="space-y-2 px-6 pb-5 text-[16px]">
+              {history.length === 0 && <li className="text-mute">{t('Nothing here yet')}</li>}
+              {history.map((h) => (
+                <li key={h.id} className="flex justify-between gap-3">
+                  <span className="min-w-0 truncate">{sets.find((x) => x.id === h.set)?.title ?? '—'}</span>
+                  <span className="shrink-0 text-mute">
+                    {h.text} · {new Date(h.at).toLocaleDateString()}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <h2 className="pt-2 text-[24px] font-bold">{t('Achievements')}</h2>
+        <div className="rounded-3xl border-2 border-line p-6 text-center">
+          <b className="block text-[24px]">{count ? t('{n}-day streak', { n: count }) : t('Start a streak')}</b>
+          <Icon n="flame" s={72} cls="mx-auto my-4 text-warn" />
+          <p className="text-[17px]">{studied.has(dayKey()) ? t('Study tomorrow to keep your streak going!') : t('Study today to keep your streak going!')}</p>
+          <div className="mt-5 grid grid-cols-7 gap-1 text-[14px]">
+            {week.map((day) => (
+              <span key={day.getDay()} className="font-bold text-mute">
+                {day.toLocaleDateString(lang === 'uz' ? 'uz-UZ' : 'en-US', { weekday: 'narrow' })}
+              </span>
+            ))}
+            {week.map((day) => {
+              const on = studied.has(dayKey(day));
+              return (
+                <span key={'d' + day.getDay()} className={`mx-auto grid h-9 w-9 place-items-center rounded-full font-bold ${on ? 'bg-warn text-bg' : 'bg-s2'} ${dayKey(day) === dayKey() ? 'ring-2 ring-white' : ''}`}>
+                  {day.getDate()}
+                </span>
+              );
+            })}
           </div>
-          {me.guest && <button
-            className="ib bg-s3"
-            aria-label={t('Edit name')}
-            onClick={async () => {
-              const n = await promptDialog(t('Display name'), '', me.name);
-              if (n) setProfile({ name: n });
-            }}
-          >
-            <Icon n="edit" s={20} />
-          </button>}
         </div>
 
         <div className="flex gap-3">
-          {stat(t('Day streak'), currentStreak(streak))}
           {stat(t('Terms known'), known)}
           {stat(t('Tests taken'), tests.length)}
           {stat(t('My sets'), mineN)}
         </div>
-
-        {me.guest &&
-          (cloudEnabled ? (
-            <div>
-              <button className="btn" onClick={() => nav('auth')}>
-                {t('Sign in / Sign up')}
-              </button>
-              <p className="px-3 pt-2 text-center text-[14px] text-mute">{t('So your words are saved and appear on all your devices.')}</p>
-            </div>
-          ) : (
-            <div className="rounded-3xl bg-s1 p-5 text-[16px] leading-relaxed text-mute">
-              <b className="mb-1 block text-[18px] text-white">{t('Cloud sync is off')}</b>
-              {t('Accounts and sync need a Supabase project. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to your .env and rebuild. Until then everything is saved in this browser.')}
-            </div>
-          ))}
-
-
-        <Group title={t('Settings')}>
-          <Row label={t('Settings')} value={t('Account, preferences, help')} onClick={() => nav('settings')} />
-        </Group>
       </div>
     </section>
   );
@@ -404,7 +432,7 @@ const HELP = [
   ['Does it work without internet?', 'Yes. Sets on this device can be studied offline and changes are sent when you are back online.'],
   ['How do I delete my account?', 'Use “Delete account” at the bottom of this page. You can cancel within 30 days.'],
 ] as const;
-const LICENSES = ['Next.js — MIT', 'React — MIT', 'Supabase JS — MIT', 'Tailwind CSS — MIT', 'Outfit font — SIL Open Font License 1.1'];
+const LICENSES = ['Next.js — MIT', 'React — MIT', 'Supabase JS — MIT', 'Tailwind CSS — MIT', 'Outfit font — SIL Open Font License 1.1', 'Tesseract.js — Apache 2.0'];
 
 export function Settings() {
   const t = useT();

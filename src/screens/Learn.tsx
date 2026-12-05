@@ -3,6 +3,7 @@ import { getState, recordLearn, say, setPrefs, useStore, recordStudy } from '../
 import { back, toSet } from '../lib/router';
 import { useT } from '../lib/i18n';
 import { useStudySet } from '../lib/hooks';
+import { sfx } from '../lib/sound';
 import { answerOf, canSpeak, Dir, isAnswerCorrect, mcOptions, promptOf } from '../lib/study';
 import { isMastered, LearnType, MASTERY, nextQueue, pickRound, typeBag } from '../lib/learn';
 import type { Card } from '../types';
@@ -62,6 +63,7 @@ export default function Learn({ id }: { id: string }) {
   function answer(ok: boolean, picked?: string) {
     if (!card || ans) return;
     const streak = recordLearn(card.id, ok);
+    sfx(ok ? 'good' : 'bad');
     setStats((s) => (ok ? { ...s, right: s.right + 1 } : { ...s, wrong: s.wrong + 1 }));
     setAns({ ok, picked, streak });
     if (ok) timer.current = setTimeout(() => next(true, streak), 850);

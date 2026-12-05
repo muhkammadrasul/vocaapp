@@ -94,6 +94,8 @@ export interface Profile {
 export interface Streak {
   last: string;
   count: number;
+  /** so'nggi o'qilgan kunlar (yutuqlar taqvimi) */
+  days?: string[];
 }
 
 export type Op =
