@@ -130,7 +130,7 @@ describe('shaxsiy to‘plam begonaga ko‘rinmaydi (qabul sharti)', () => {
     assert.equal(await count(null, `select * from public.study_sets where id = $1`, [s.id]), 1);
     assert.equal(await count(null, `select * from public.flashcards where set_id = $1`, [s.id]), 2);
     const creator = await rows(null, `select * from public.creators where id = $1`, [ali]);
-    assert.deepEqual(Object.keys(creator[0]).sort(), ['avatar_path', 'id', 'username']);
+    assert.deepEqual(Object.keys(creator[0]).sort(), ['avatar_path', 'id', 'photo', 'username']);
     for (const status of ['draft', 'archived', 'deleted']) {
       await run(ali, `update public.study_sets set status = $2 where id = $1`, [s.id, status]);
       assert.equal(await count(null, `select * from public.study_sets where id = $1`, [s.id]), 0, status);
@@ -434,5 +434,18 @@ describe('oldingi tashriflarni tiklash skripti', () => {
     await db.exec(sql);
     await db.exec(sql);
     assert.equal((await root_(`select * from public.visits where user_id = $1`, [who])).length, 3);
+  });
+});
+
+describe('muallif rasmi', () => {
+  test('ommaviy muallifning rasmi ko‘rinadi, yopiq to‘plam egasi ko‘rinmaydi, email yo‘q', async () => {
+    const pub = await user('ph-pub@example.com', { avatar_url: 'https://example.test/a.png' });
+    const priv = await user('ph-priv@example.com', { picture: 'https://example.test/b.png' });
+    await makeSet(pub, { visibility: 'public' });
+    await makeSet(priv);
+    const r = await rows(null as any, `select * from public.creators where id in ($1, $2)`, [pub, priv]);
+    assert.equal(r.length, 1);
+    assert.equal(r[0].photo, 'https://example.test/a.png');
+    assert.deepEqual(Object.keys(r[0]).sort(), ['avatar_path', 'id', 'photo', 'username']);
   });
 });

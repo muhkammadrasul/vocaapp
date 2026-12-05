@@ -257,7 +257,7 @@ export default function SetPage({ id }: { id: string }) {
         )}
         <h1 className="mb-3.5 text-[32px] font-bold leading-tight">{set.title}</h1>
         <div className="flex flex-wrap items-center gap-3 text-[18px] text-[#e3e6fb]">
-          <Avatar name={set.ownerName} color="#4255ff" size={36} photo={set.ownerId === me.id && !set.external ? me.photo : undefined} />
+          <Avatar name={set.ownerName.replace(/^@/, '')} color="#4255ff" size={36} photo={set.ownerId === me.id && !set.external ? me.photo : set.ownerPhoto} />
           <span>{own || virtual ? t('by you') : set.ownerName}</span>
           <span className="h-6 w-px bg-[#454a86]" />
           <span>{t('{n} terms', { n })}</span>

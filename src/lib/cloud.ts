@@ -469,6 +469,15 @@ export async function initCloud() {
 }
 
 // ---------- ommaviy to'plamlar ----------
+export interface Creator {
+  id: string;
+  username: string;
+  avatar_path: string | null;
+  photo?: string | null;
+}
+/** O'zi yuklagan rasm ustun, bo'lmasa Google'dagisi */
+export const creatorPhoto = (c?: Creator | null) => (c ? (avatarUrl(c.avatar_path) ?? c.photo ?? undefined) : undefined);
+
 export async function searchPublic(q: string): Promise<StudySet[]> {
   const term = q.trim().toLowerCase();
   if (!cloudEnabled) return communitySets().filter((x) => !term || x.title.toLowerCase().includes(term) || x.ownerName.toLowerCase().includes(term));
@@ -477,11 +486,11 @@ export async function searchPublic(q: string): Promise<StudySet[]> {
   if (term) query = query.ilike('title', `%${term.replace(/[%_]/g, '')}%`);
   const data: RemoteSet[] = must(await query);
   const owners = [...new Set(data.map((r) => r.owner_id).filter(Boolean))];
-  const creators = owners.length ? must(await c.from('creators').select('id,username').in('id', owners)) : [];
-  const names = new Map<string, string>(creators.map((x: { id: string; username: string }) => [x.id, x.username]));
+  const creators = owners.length ? must(await c.from('creators').select('*').in('id', owners)) : [];
+  const by = new Map<string, Creator>(creators.map((x: Creator) => [x.id, x]));
   return data
     .filter((r) => r.owner_id !== getState().profile.id)
-    .map((r) => ({ ...fromRemote(r, '@' + (names.get(r.owner_id) ?? 'user')), external: true, isPublic: true }));
+    .map((r) => ({ ...fromRemote(r, '@' + (by.get(r.owner_id)?.username ?? 'user')), ownerPhoto: creatorPhoto(by.get(r.owner_id)), external: true, isPublic: true }));
 }
 
 export interface LeaderRow {

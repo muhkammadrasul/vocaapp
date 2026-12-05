@@ -1,5 +1,5 @@
 /** Ulashish: ruxsatni baza tekshiradi (RLS va share_set funksiyalari) */
-import { cloudEnabled, downloadMedia, must, sb, sync } from './cloud';
+import { cloudEnabled, creatorPhoto, downloadMedia, must, sb, sync } from './cloud';
 import { getState } from './store';
 import { fromRemote, RemoteSet } from './sync';
 import { putPreview } from './preview';
@@ -15,10 +15,10 @@ export async function openRemoteSet(id: string): Promise<boolean> {
   if (!r || r.status !== 'published') return false;
   const mine = (await shared(c)).find((x) => x.set_id === id);
   const isPublic = r.visibility === 'public';
-  const creator = mine ? null : must(await c.from('creators').select('username').eq('id', r.owner_id).maybeSingle());
+  const creator = mine ? null : must(await c.from('creators').select('*').eq('id', r.owner_id).maybeSingle());
   const { media } = await downloadMedia(c, [r]);
   const set = fromRemote(r, '@' + (mine?.owner_username ?? creator?.username ?? 'user'), undefined, media);
-  putPreview({ ...set, external: true, isPublic, allowCopy: mine?.can_copy || (isPublic && r.allow_copy) });
+  putPreview({ ...set, ownerPhoto: creatorPhoto(creator), external: true, isPublic, allowCopy: mine?.can_copy || (isPublic && r.allow_copy) });
   return true;
 }
 
