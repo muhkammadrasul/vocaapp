@@ -3,7 +3,7 @@ import { authMessage, cloudEnabled, googleEnabled, hasSession, passwordOk, sendR
 import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
 import ApkLink from '../components/ApkLink';
-import { setLang, useStore } from '../lib/store';
+import { setLang, update, useStore } from '../lib/store';
 import { Icon, PageHeader, SwitchRow, toast } from '../components/ui';
 
 type Mode = 'welcome' | 'in' | 'up' | 'forgot' | 'reset';
@@ -141,7 +141,19 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
                 {t('Continue with Google')}
               </button>
             )}
+            {me.guest && (
+              <button
+                className="btn-sec"
+                onClick={() => {
+                  update(() => ({ guestMode: true }));
+                  nav('home');
+                }}
+              >
+                {t('Continue as guest')}
+              </button>
+            )}
           </div>
+          {me.guest && <p className="mt-3 text-[14px] text-mute">{t('Guest data stays only on this device.')}</p>}
           {msg && (
             <p role="alert" className="mt-3 text-[15px] text-[#ffb3b3]">
               {msg}

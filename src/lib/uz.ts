@@ -537,4 +537,6 @@ export const UZ: Record<string, string> = {
   "The administrator will see your name and email.": "Administrator ismingiz va emailingizni ko'radi.",
   "Sent. Thank you!": "Yuborildi. Rahmat!",
   "Send": "Yuborish",
+  "Continue as guest": "Mehmon sifatida kirish",
+  "Guest data stays only on this device.": "Mehmon ma'lumoti faqat shu qurilmada saqlanadi.",
 };
