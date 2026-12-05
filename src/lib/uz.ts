@@ -520,4 +520,5 @@ export const UZ: Record<string, string> = {
   "Untitled": "Nomsiz",
   "Delete draft": "Qoralamani o‘chirish",
   "Delete this draft?": "Bu qoralama o‘chirilsinmi?",
+  "Sign out of your account?": "Hisobdan chiqilsinmi?",
 };

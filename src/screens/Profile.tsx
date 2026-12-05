@@ -537,6 +537,7 @@ export function Settings() {
             <button
               className="btn-sec"
               onClick={async () => {
+                if (!(await confirmDialog(t('Sign out of your account?'), t('Sign out'), true))) return;
                 if (!(await signOut())) {
                   if (!(await confirmDialog(t('Some changes are not synced and will be lost. Sign out anyway?'), t('Sign out'), true))) return;
                   await signOut(true);
