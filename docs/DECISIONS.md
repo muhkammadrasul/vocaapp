@@ -101,3 +101,4 @@ o'rganish ekranlari o'rtada. Telefon ko'rinishi o'zgarmagan. Dizayn va ranglar s
 52. Rus tili qo'shildi (kirill uchun Jost shrifti). Admin panelda "Tashriflar": har hisob bitta tashrif buyuruvchi, tashriflar sana-vaqti bilan.
 53. Ommaviy to'plam muallifining profil rasmi hammaga ko'rinadi (21-qarorga qo'shimcha). Skript: 20261204000800_creator_photo.sql.
 54. Ro'yxatdan o'tmagan tashriflar ham yoziladi (tasodifiy qurilma kodi, turi, til, vaqt; IP va ism yo'q). Skript: 20261204000900_guest_visits.sql.
+55. Android ilovasi: PWABuilder (TWA), paket com.vocaapp.app, saytdan /vocaapp.apk orqali yuklab olinadi; sayt yangilansa ilovada ham yangilanadi. Imzo kaliti repoda saqlanmaydi.

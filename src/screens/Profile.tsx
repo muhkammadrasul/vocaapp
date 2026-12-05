@@ -4,6 +4,7 @@ import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
 import { Account, authMessage, cancelDeletion, cloudEnabled, hasSession, signedInWithPassword, requestDeletion, usesPassword, loadAccount, passwordOk, pendingSets, saveAccount, setPassword, signOut, sync } from '../lib/cloud';
 import { adminState } from '../lib/admin';
+import ApkLink from '../components/ApkLink';
 import { cardStatus } from '../lib/study';
 import { Avatar, confirmDialog, Icon, PageHeader, promptDialog, SwitchRow, toast } from '../components/ui';
 
@@ -400,6 +401,8 @@ export function Settings() {
             <SwitchRow label={t('Haptic feedback')} on={prefs.haptic} onChange={(v) => setPrefs({ haptic: v })} />
           </div>
         </Group>
+
+        <ApkLink cls="btn-sec block text-center" />
 
         <Group title={t('About')}>
           <Row label={t('Privacy policy')} onClick={() => nav('privacy')} />

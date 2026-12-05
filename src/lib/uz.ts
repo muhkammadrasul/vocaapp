@@ -528,4 +528,5 @@ export const UZ: Record<string, string> = {
   "Tablet": "Planshet",
   "Computer": "Kompyuter",
   "Not registered": "Ro‘yxatdan o‘tmaganlar",
+  "Download the Android app": "Android ilovasini yuklab olish",
 };
