@@ -146,9 +146,6 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
                 {t('Continue with Google')}
               </button>
             )}
-            <button className="w-full rounded-full bg-[#eef0ff] px-5 py-4 text-[18px] font-semibold text-brand active:brightness-95" onClick={() => go('up')}>
-              {t('Sign up with email')}
-            </button>
           </div>
           {msg && (
             <p role="alert" className="mt-3 text-[15px] text-[#ffb3b3]">
@@ -243,15 +240,6 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
           </div>
         ) : (
           <form onSubmit={submit} noValidate={false} className="space-y-3 rounded-3xl bg-s2 p-5">
-            {(mode === 'in' || mode === 'up') && (
-              <div className="flex rounded-full bg-s1 p-1" role="tablist">
-                {(['in', 'up'] as const).map((m) => (
-                  <button type="button" key={m} role="tab" aria-selected={mode === m} onClick={() => go(m)} className={`flex-1 rounded-full py-2.5 text-[16px] font-semibold ${mode === m ? 'bg-brand' : 'text-mute'}`}>
-                    {m === 'in' ? t('Sign in') : t('Sign up')}
-                  </button>
-                ))}
-              </div>
-            )}
             {mode === 'up' && (
               <>
                 <input className="inp" required placeholder={t('Full name')} aria-label={t('Full name')} value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" maxLength={120} />
