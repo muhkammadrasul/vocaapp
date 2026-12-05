@@ -109,3 +109,6 @@ o'rganish ekranlari o'rtada. Telefon ko'rinishi o'zgarmagan. Dizayn va ranglar s
 60. Admin panel, Tashriflar: ro'yxatdan o'tmaganlar orasida mehmon rejimidan foydalanganlar belgilanadi va yuqorida turadi. Skript: 20261205001100_guest_mode.sql.
 61. Admin panel: "Mehmon bo'lganlar" ro'yxatida faqat mehmon rejimiga kirganlar; qolgan hisobsiz qurilmalar "Faqat ochib ko'rganlar" tugmasi ostida.
 62. Foydalanuvchi qarori: mehmon bo'lgan qurilmadan keyin hisobga kirilsa, tashriflar hisobga biriktiriladi va adminga ko'rinadi. Maxfiylik matnida yozilgan; hisob o'chsa ular ham o'chadi. Skript: 20261205001200_guest_link.sql.
+63. Planshet va kompyuter: yuqori panel (menyu, qidiruv, "+", hisob) va chapdan ochiladigan menyu; telefonda pastki menyu qoladi, bandlar Sozlamalarda. Blast PDF qoidalari bo'yicha qaytarildi (Blocks yashirin). Guruhlar, sinflar va bildirishnomalar keyingi bosqichda: guruhni har kim, sinfni faqat tasdiqlangan o'qituvchi ochadi. Qadalgan jildlar hozircha shu qurilmada.
+64. Ovoz endi Kartochkalar va Test natijasida ham chalinadi, balandroq; Sozlamalarda sinab ko'rish tugmasi. Titrash faqat Android'da (iPhone va kompyuterda qurilma qo'llamaydi).
+65. Foydalanuvchi qarori: yangi menyu bandlari faqat planshet va kompyuterda. Telefonda Sozlamalardagi menyu yo'q; faqat Qoralamalar Profil sahifasida (63-qarorning telefon qismi bekor).

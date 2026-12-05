@@ -3,6 +3,7 @@ import { recordAnswer, saveTest, recordStudy } from '../lib/store';
 import { back, toSet } from '../lib/router';
 import { useT } from '../lib/i18n';
 import { useStudySet } from '../lib/hooks';
+import { sfx } from '../lib/sound';
 import { answerOf, blankSentence, buildTest, BuiltTest, isAnswerCorrect, maskWord, norm, POINTS, promptOf, TestConfig, TQ } from '../lib/study';
 import { Empty, PageHeader, Ring, SwitchRow, toast } from '../components/ui';
 
@@ -112,6 +113,8 @@ export default function Test({ id }: { id: string }) {
       wrongIds: items.filter((x) => !x.ok).map((x) => x.cardId),
     });
     setPhase('done');
+    // 60% va undan yuqori natijada tantanali ovoz
+    sfx(total && score / total >= 0.6 ? 'win' : 'bad');
     window.scrollTo(0, 0);
   };
   submitRef.current = submit;

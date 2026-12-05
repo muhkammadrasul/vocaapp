@@ -3,6 +3,7 @@ import { markCard, say, setPrefs, toggleStar, useStore, recordStudy } from '../l
 import { back, nav, toHome, toSet } from '../lib/router';
 import { useT } from '../lib/i18n';
 import { useStarred, useStudySet } from '../lib/hooks';
+import { sfx } from '../lib/sound';
 import { canSpeak, shuffle } from '../lib/study';
 import type { Card } from '../types';
 import { Bar, Empty, Icon, PageHeader, Ring, Sheet, SwitchRow, toast } from '../components/ui';
@@ -85,6 +86,7 @@ export default function Flashcards({ id, extra }: { id: string; extra?: { ids?: 
     hist.current.push({ id: card.id, prev: marks[card.id] });
     if (res !== null) {
       markCard(card.id, res);
+      sfx(res ? 'good' : 'bad');
       setMarks(nextMarks);
       setBump(res);
       const tag = res ? tagOk.current : tagNo.current;

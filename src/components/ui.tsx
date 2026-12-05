@@ -5,6 +5,11 @@ import { addFolder, parkNewDraft } from '../lib/store';
 
 // ---------- icons ----------
 const P = {
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  cards: '<rect x="4" y="7" width="12" height="14" rx="2.5"/><path d="M8 3.5h8.5A3.5 3.5 0 0 1 20 7v10"/>',
+  grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><path d="m14 14 5 5M19 14l-5 5"/>',
+  list: '<path d="m4 6.5 1.5 1.5L8.5 5M4 12.5 5.5 14l3-3M4 18.5 5.5 20l3-3M12 6.5h8M12 12.5h8M12 18.5h8"/>',
+  pin: '<path d="M9 4h6l-1 6 3.5 3.5h-11L10 10zM12 13.5V21"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   back: '<path d="M19 12H5M11 5l-7 7 7 7"/>',
   x: '<path d="M5 5l14 14M19 5L5 19"/>',
@@ -328,36 +333,35 @@ export function ActionSheet({ items, onClose }: { items: SheetItem[]; onClose: (
 }
 
 // ---------- bottom nav ----------
+export async function createFolder(t: ReturnType<typeof useT>) {
+  const name = await promptDialog(t('Folder name'));
+  if (!name) return;
+  addFolder(name);
+  toast(t('Folder created'));
+  nav('library', undefined, { tab: 'folders' });
+}
+
 export function BottomNav() {
   const r = useRoute();
   const t = useT();
   const [creating, setCreating] = useState(false);
-  const newFolder = async () => {
-    const name = await promptDialog(t('Folder name'));
-    if (!name) return;
-    addFolder(name);
-    toast(t('Folder created'));
-    nav('library');
-  };
   const choices: { label: string; icon: IconName; go: () => void }[] = [
     { label: t('Flashcard set'), icon: 'plus', go: () => { parkNewDraft(); nav('edit'); } },
-    { label: t('Folder'), icon: 'folder', go: () => void newFolder() },
+    { label: t('Folder'), icon: 'folder', go: () => void createFolder(t) },
   ];
-  const items: { name: string; label: string; icon: IconName; go: () => void; on: boolean; wide?: boolean }[] = [
+  const items: { name: string; label: string; icon: IconName; go: () => void; on: boolean }[] = [
     { name: 'home', label: t('Home'), icon: 'home', go: () => nav('home'), on: r.name === 'home' },
     { name: 'create', label: t('Create'), icon: 'plus', go: () => setCreating(true), on: r.name === 'edit' && !r.id },
     { name: 'library', label: t('Library'), icon: 'folder', go: () => nav('library'), on: r.name === 'library' || r.name === 'search' },
     { name: 'profile', label: t('Profile'), icon: 'user', go: () => nav('profile'), on: r.name === 'profile' || r.name === 'auth' },
-    // keng ekrandagi yon menyuda; telefonda Kutubxona orqali kiriladi
-    { name: 'drafts', label: t('Drafts'), icon: 'edit', go: () => nav('drafts'), on: r.name === 'drafts', wide: true },
   ];
   return (
     <>
-    <nav className="fixed bottom-0 left-1/2 z-50 flex w-full max-w-[560px] -translate-x-1/2 border-t border-line bg-bg/95 px-2 pb-5 pt-2.5 backdrop-blur-md md:left-0 md:top-0 md:w-[96px] md:translate-x-0 md:flex-col md:gap-2 md:border-r md:border-t-0 md:pt-6 min-[1100px]:w-[232px] min-[1100px]:px-3" aria-label="Main">
+    <nav className="fixed bottom-0 left-1/2 z-50 flex w-full max-w-[560px] -translate-x-1/2 border-t border-line bg-bg/95 px-2 pb-5 pt-2.5 backdrop-blur-md md:hidden" aria-label="Main">
       {items.map((it) => (
-        <button key={it.name} onClick={it.go} aria-label={it.label} aria-current={it.on ? 'page' : undefined} className={`${it.wide ? 'hidden md:flex' : 'flex'} flex-1 flex-col items-center gap-0.5 py-1 md:flex-none md:rounded-2xl md:py-3 md:hover:bg-s1 min-[1100px]:flex-row min-[1100px]:gap-4 min-[1100px]:px-4 ${it.on ? 'text-white md:bg-s1' : 'text-[#8e97c8]'}`}>
+        <button key={it.name} onClick={it.go} aria-label={it.label} aria-current={it.on ? 'page' : undefined} className={`flex flex-1 flex-col items-center gap-0.5 py-1 ${it.on ? 'text-white' : 'text-[#8e97c8]'}`}>
           <Icon n={it.icon} s={28} />
-          <span className="text-[12px] font-medium min-[1100px]:text-[18px]">{it.label}</span>
+          <span className="text-[12px] font-medium">{it.label}</span>
         </button>
       ))}
     </nav>

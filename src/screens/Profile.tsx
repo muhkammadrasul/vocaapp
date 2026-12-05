@@ -6,6 +6,7 @@ import { Account, authMessage, cancelDeletion, cloudEnabled, hasSession, signedI
 import { adminState } from '../lib/admin';
 import ApkLink from '../components/ApkLink';
 import FeedbackBox from '../components/FeedbackBox';
+import { buzz, canVibrate, chime, sfx } from '../lib/sound';
 import { cardStatus } from '../lib/study';
 import { Avatar, confirmDialog, Icon, PageHeader, promptDialog, SwitchRow, toast } from '../components/ui';
 
@@ -292,6 +293,10 @@ export default function Profile() {
           <Icon n="gear" s={32} cls="text-mute" />
           {t('Your settings')}
         </button>
+        <button className={`${big} md:hidden`} onClick={() => nav('drafts')}>
+          <Icon n="edit" s={32} cls="text-mute" />
+          {t('Drafts')}
+        </button>
         <div className="overflow-hidden rounded-3xl border-2 border-line">
           <button className="flex w-full items-center gap-6 px-8 py-6 text-left text-[19px] font-semibold active:bg-s1" aria-expanded={activity} onClick={() => setActivity((a) => !a)}>
             <Icon n="restart" s={32} cls="text-mute" />
@@ -407,10 +412,30 @@ export function Settings() {
             </div>
           </div>
           <div className="px-5 py-2">
-            <SwitchRow label={t('Sound effects')} on={prefs.sound} onChange={(v) => setPrefs({ sound: v })} />
+            <SwitchRow
+              label={t('Sound effects')}
+              on={prefs.sound}
+              onChange={(v) => {
+                setPrefs({ sound: v });
+                if (v) chime('win');
+              }}
+            />
           </div>
           <div className="px-5 py-2">
-            <SwitchRow label={t('Haptic feedback')} on={prefs.haptic} onChange={(v) => setPrefs({ haptic: v })} />
+            <SwitchRow
+              label={t('Haptic feedback')}
+              on={prefs.haptic}
+              onChange={(v) => {
+                setPrefs({ haptic: v });
+                if (v) buzz('bad');
+              }}
+            />
+            {!canVibrate() && <p className="pb-2 text-[13px] text-mute">{t('Vibration works only on Android phones.')}</p>}
+          </div>
+          <div className="px-5 py-3">
+            <button className="btn-sec !py-3 !text-[16px]" disabled={!prefs.sound && !prefs.haptic} onClick={() => sfx('win')}>
+              {t('Test sound and vibration')}
+            </button>
           </div>
         </Group>
 

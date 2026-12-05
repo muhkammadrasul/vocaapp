@@ -8,6 +8,7 @@ import { useT } from '@/lib/i18n';
 import Auth from '@/screens/Auth';
 import { initPwa } from '@/lib/pwa';
 import { bindRouter, syncLocation, useRoute } from '@/lib/router';
+import TopBar from './TopBar';
 import { BottomNav, DialogHost, ToastHost } from './ui';
 
 const noSubscribe = () => () => {};
@@ -55,14 +56,17 @@ function Frame({ children }: { children: ReactNode }) {
   const closed = cloudEnabled && guest && !guestMode;
   const locked = closed && !['auth', 'reset', 'privacy'].includes(r.name);
 
-  const showNav = !closed && (['home', 'library', 'search', 'profile', 'auth', 'reset', 'privacy', 'admin', 'settings', 'drafts'].includes(r.name) || (r.name === 'edit' && !r.id));
+  const showNav = !closed && (['home', 'library', 'search', 'profile', 'auth', 'reset', 'privacy', 'admin', 'settings', 'drafts', 'games', 'activity', 'tests'].includes(r.name) || (r.name === 'edit' && !r.id));
+  // planshet va kompyuterda yuqori panel; mashq va tahrirlash ekranlarida chalg'itmaydi
+  const showTop = !closed && !['flash', 'learn', 'test', 'match', 'blast', 'edit'].includes(r.name);
   return (
-    <div className={showNav ? 'shell with-nav' : 'shell'} data-route={locked ? 'auth' : r.name}>
+    <div className={`shell ${showNav ? 'with-nav' : ''} ${showTop ? 'with-top' : ''}`} data-route={locked ? 'auth' : r.name}>
       {saveFailed && (
-        <p role="alert" className="sticky top-0 z-50 bg-[#7a2331] px-4 py-3 text-[15px] leading-snug">
+        <p role="alert" className="sticky top-0 z-50 md:top-[72px] bg-[#7a2331] px-4 py-3 text-[15px] leading-snug">
           {t('Device storage is full: new changes may be lost. Stay online until they sync, and remove some pictures.')}
         </p>
       )}
+      {showTop && <TopBar />}
       <main key={r.key} className="view">
         {locked ? <Auth start="signin" /> : children}
       </main>
