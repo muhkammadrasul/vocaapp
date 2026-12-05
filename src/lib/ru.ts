@@ -111,4 +111,6 @@ export const RU: Record<string, string> = {
   "Send suggestions and complaints": "Можно отправлять предложения и жалобы",
   "Guests": "Гости",
   "Only opened the app": "Только открывали",
+  "Registered later": "Позже зарегистрировался",
+  "Signed in later": "Позже вошёл в аккаунт",
 };

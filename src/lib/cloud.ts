@@ -456,6 +456,19 @@ async function recordGuestVisit() {
   }
 }
 
+/** Shu qurilmada avval hisobsiz foydalanilgan bo'lsa, o'sha tashriflar hisobga biriktiriladi */
+async function linkGuest() {
+  if (getState().profile.guest) return;
+  try {
+    const device = localStorage.getItem('vocaapp-device');
+    if (!device || !isUuid(device)) return;
+    // biriktirilgach kod o'chiriladi: shu qurilmada keyin mehmon bo'lgan boshqa odam aralashib ketmasin
+    if (!(await (await sb()).rpc('link_guest_device', { p_device: device })).error) localStorage.removeItem('vocaapp-device');
+  } catch {
+    /* internet yo'q: keyingi safar */
+  }
+}
+
 export function enterGuestMode() {
   update(() => ({ guestMode: true }));
   void recordGuestVisit();
@@ -483,7 +496,7 @@ export async function initCloud() {
     const c = await sb();
     c.auth.onAuthStateChange((ev: string, sess: any) => {
       // Supabase hodisasi ichida to'g'ridan-to'g'ri so'rov yuborib bo'lmaydi
-      if (sess && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) setTimeout(() => void onSession(sess).then(() => sync()).then(recordVisit), 0);
+      if (sess && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) setTimeout(() => void onSession(sess).then(() => sync()).then(recordVisit).then(linkGuest), 0);
     });
     window.addEventListener('online', () => void sync());
     // ilovaga qaytilganda ham tashrif yoziladi (server 30 daqiqada bittadan ortiq yozmaydi)

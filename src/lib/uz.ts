@@ -545,4 +545,6 @@ export const UZ: Record<string, string> = {
   "Send suggestions and complaints": "Taklif va shikoyat yubora olasiz",
   "Guests": "Mehmon bo‘lganlar",
   "Only opened the app": "Faqat ochib ko‘rganlar",
+  "Registered later": "Keyin ro‘yxatdan o‘tgan",
+  "Signed in later": "Keyin hisobiga kirgan",
 };

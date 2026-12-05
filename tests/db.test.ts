@@ -499,3 +499,21 @@ describe('mehmon rejimi', () => {
     await assert.rejects(rows(ali, `select * from public.admin_guests()`), /not allowed/);
   });
 });
+
+describe('mehmondan hisobga', () => {
+  test('keyin kirilganda tashriflar birinchi hisobga biriktiriladi; hisob o‘chsa ular ham o‘chadi', async () => {
+    const device = id();
+    await rows(null as any, `select public.record_guest_mode($1, 'phone', 'uz')`, [device]);
+    await root_(`update public.guest_visits set visited_at = now() - interval '1 day' where device = $1`, [device]);
+    await assert.rejects(rows(null as any, `select public.link_guest_device($1)`, [device]), /permission denied/);
+    const who = await user('later@example.com');
+    await rows(who, `select public.link_guest_device($1)`, [device]);
+    const other = await user('later-other@example.com');
+    await rows(other, `select public.link_guest_device($1)`, [device]);
+    const g = (await rows(admin, `select * from public.admin_guests()`)).find((x) => x.device === device);
+    assert.equal(g?.email, 'later@example.com');
+    assert.ok(g?.registered_at > g?.first_visit);
+    await root_(`delete from auth.users where id = $1`, [who]);
+    assert.equal((await root_(`select * from public.guest_visits where device = $1`, [device])).length, 0);
+  });
+});
