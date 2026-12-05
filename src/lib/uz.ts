@@ -529,4 +529,5 @@ export const UZ: Record<string, string> = {
   "Computer": "Kompyuter",
   "Not registered": "Ro‘yxatdan o‘tmaganlar",
   "Download the Android app": "Android ilovasini yuklab olish",
+  "Device storage is full: new changes may be lost. Stay online until they sync, and remove some pictures.": "Telefon xotirasi to'ldi: yangi o'zgarishlar yo'qolishi mumkin. Sinxronlanguncha internetni o'chirmang va ba'zi rasmlarni olib tashlang.",
 };

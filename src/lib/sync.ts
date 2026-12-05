@@ -374,3 +374,14 @@ export function mergeAttempts(s: AppState, rows: AttemptRow[]): Partial<AppState
   const attempts = [...new Set([...s.synced.attempts, ...rows.map((r) => r.id)])].slice(-600);
   return { tests, matches, sets, synced: { ...s.synced, attempts } };
 }
+
+/** Server bir so'rovda ko'pi bilan 1000 qator beradi: qolganini ham sahifalab oladi */
+export async function allRows<T = any>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>, size = 1000): Promise<T[]> {
+  const out: T[] = [];
+  for (;;) {
+    const { data, error } = await page(out.length, out.length + size - 1);
+    if (error) throw error;
+    out.push(...(data ?? []));
+    if ((data?.length ?? 0) < size) return out;
+  }
+}

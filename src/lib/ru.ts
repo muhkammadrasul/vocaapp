@@ -95,4 +95,5 @@ export const RU: Record<string, string> = {
   "Computer": "Компьютер",
   "Not registered": "Без регистрации",
   "Download the Android app": "Скачать приложение для Android",
+  "Device storage is full: new changes may be lost. Stay online until they sync, and remove some pictures.": "Память устройства заполнена: новые изменения могут потеряться. Не отключайте интернет до синхронизации и удалите часть картинок.",
 };
