@@ -10,11 +10,12 @@ type Tab = 'visits' | 'reports' | 'users' | 'teachers';
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
 
-/** Ro'yxatdan o'tmasdan kirganlar: har qurilma alohida, kimligi noma'lum */
+/** Hisobsiz qurilmalar: mehmon rejimidagilar alohida, faqat ochib ko'rganlar yig'ilgan holda. Kimligi noma'lum */
 function Guests() {
   const t = useT();
   const [list, setList] = useState<Guest[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [others, setOthers] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -22,41 +23,48 @@ function Guests() {
   }, []);
 
   const names = { phone: t('Phone'), tablet: t('Tablet'), computer: t('Computer') };
+  const guests = list?.filter((x) => x.guest_mode) ?? [];
+  const lookers = list?.filter((x) => !x.guest_mode) ?? [];
+  const row = (x: Guest) => (
+    <div key={x.device} className="rounded-3xl bg-s1">
+      <button className="flex w-full items-center gap-3 p-4 text-left" aria-expanded={open === x.device} onClick={() => setOpen(open === x.device ? null : x.device)}>
+        <span className="min-w-0 flex-1">
+          <b className="block truncate text-[17px]">
+            {names[x.kind]} · #{x.device.slice(0, 4)}
+          </b>
+          <span className="block text-[13px] text-mute">
+            {t('Language')}: {x.lang}
+          </span>
+          <span className="block text-[13px] text-mute">
+            {t('Last visit')}: {when(x.last_visit)}
+          </span>
+        </span>
+        <span className="grid h-11 min-w-11 place-items-center rounded-full bg-s3 px-2 text-[17px] font-bold">{Number(x.visits)}</span>
+      </button>
+      {open === x.device && (
+        <ul className="space-y-1 px-5 pb-4 text-right text-[15px]">
+          {x.times.map((at) => (
+            <li key={at}>{when(at)}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
   return (
     <>
       <h2 className="pt-3 text-[20px] font-bold">
-        {t('Not registered')}
-        {list && ` (${list.length})`}
+        {t('Guests')}
+        {list && ` (${guests.length})`}
       </h2>
       {error && <p className="text-bad">{error}</p>}
-      {list?.some((x) => x.guest_mode) && <p className="text-[15px] text-mute">{t('In guest mode: {n}', { n: list.filter((x) => x.guest_mode).length })}</p>}
-      {list?.length === 0 && <p className="text-mute">{t('Nothing here yet')}</p>}
-      {list?.map((x) => (
-        <div key={x.device} className="rounded-3xl bg-s1">
-          <button className="flex w-full items-center gap-3 p-4 text-left" aria-expanded={open === x.device} onClick={() => setOpen(open === x.device ? null : x.device)}>
-            <span className="min-w-0 flex-1">
-              <b className="block truncate text-[17px]">
-                {names[x.kind]} · #{x.device.slice(0, 4)}
-              </b>
-              {x.guest_mode && <span className="my-1 inline-block rounded-full bg-brand px-3 py-0.5 text-[13px] font-semibold">{t('Guest mode')}</span>}
-              <span className="block text-[13px] text-mute">
-                {t('Language')}: {x.lang}
-              </span>
-              <span className="block text-[13px] text-mute">
-                {t('Last visit')}: {when(x.last_visit)}
-              </span>
-            </span>
-            <span className="grid h-11 min-w-11 place-items-center rounded-full bg-s3 px-2 text-[17px] font-bold">{Number(x.visits)}</span>
-          </button>
-          {open === x.device && (
-            <ul className="space-y-1 px-5 pb-4 text-right text-[15px]">
-              {x.times.map((at) => (
-                <li key={at}>{when(at)}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      ))}
+      {list && guests.length === 0 && <p className="text-mute">{t('Nothing here yet')}</p>}
+      {guests.map(row)}
+      {lookers.length > 0 && (
+        <button className="btn-sec !py-3 !text-[15px]" aria-expanded={others} onClick={() => setOthers(!others)}>
+          {t('Only opened the app')} ({lookers.length})
+        </button>
+      )}
+      {others && lookers.map(row)}
     </>
   );
 }

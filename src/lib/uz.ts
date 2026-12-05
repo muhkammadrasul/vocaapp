@@ -527,7 +527,6 @@ export const UZ: Record<string, string> = {
   "Phone": "Telefon",
   "Tablet": "Planshet",
   "Computer": "Kompyuter",
-  "Not registered": "Ro‘yxatdan o‘tmaganlar",
   "Download the Android app": "Android ilovasini yuklab olish",
   "Device storage is full: new changes may be lost. Stay online until they sync, and remove some pictures.": "Telefon xotirasi to'ldi: yangi o'zgarishlar yo'qolishi mumkin. Sinxronlanguncha internetni o'chirmang va ba'zi rasmlarni olib tashlang.",
   "Complaint": "Shikoyat",
@@ -544,6 +543,6 @@ export const UZ: Record<string, string> = {
   "Continue on another phone or computer": "Boshqa telefon yoki kompyuterda davom ettirasiz",
   "Share your sets with others": "To'plamlaringizni boshqalar bilan ulashasiz",
   "Send suggestions and complaints": "Taklif va shikoyat yubora olasiz",
-  "Guest mode": "Mehmon rejimi",
-  "In guest mode: {n}": "Mehmon rejimida: {n}",
+  "Guests": "Mehmon bo‘lganlar",
+  "Only opened the app": "Faqat ochib ko‘rganlar",
 };
