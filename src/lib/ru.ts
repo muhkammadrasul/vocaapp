@@ -93,7 +93,6 @@ export const RU: Record<string, string> = {
   "Phone": "Телефон",
   "Tablet": "Планшет",
   "Computer": "Компьютер",
-  "Not registered": "Без регистрации",
   "Download the Android app": "Скачать приложение для Android",
   "Device storage is full: new changes may be lost. Stay online until they sync, and remove some pictures.": "Память устройства заполнена: новые изменения могут потеряться. Не отключайте интернет до синхронизации и удалите часть картинок.",
   "Complaint": "Жалоба",
@@ -110,6 +109,6 @@ export const RU: Record<string, string> = {
   "Continue on another phone or computer": "Можно продолжить на другом телефоне или компьютере",
   "Share your sets with others": "Можно делиться своими наборами",
   "Send suggestions and complaints": "Можно отправлять предложения и жалобы",
-  "Guest mode": "Гостевой режим",
-  "In guest mode: {n}": "В гостевом режиме: {n}",
+  "Guests": "Гости",
+  "Only opened the app": "Только открывали",
 };

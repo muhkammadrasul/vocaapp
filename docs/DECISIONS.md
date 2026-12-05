@@ -107,3 +107,4 @@ o'rganish ekranlari o'rtada. Telefon ko'rinishi o'zgarmagan. Dizayn va ranglar s
 58. Foydalanuvchi qarori: kirish sahifasida "Mehmon sifatida kirish" bor (majburiy kirish bekor qilindi). Mehmon ma'lumoti qurilmada; keyin hisobga kirsa, hisobiga o'tadi.
 59. Kirish sahifasidagi APK havolasi olib tashlandi (Sozlamalarda qoladi), o'rnida ro'yxatdan o'tish afzalliklari. Mehmon uchun Profil sahifasida "Kirish" tugmasi.
 60. Admin panel, Tashriflar: ro'yxatdan o'tmaganlar orasida mehmon rejimidan foydalanganlar belgilanadi va yuqorida turadi. Skript: 20261205001100_guest_mode.sql.
+61. Admin panel: "Mehmon bo'lganlar" ro'yxatida faqat mehmon rejimiga kirganlar; qolgan hisobsiz qurilmalar "Faqat ochib ko'rganlar" tugmasi ostida.
