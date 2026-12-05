@@ -4,7 +4,8 @@ import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
 import { Account, authMessage, cancelDeletion, cloudEnabled, hasSession, signedInWithPassword, requestDeletion, usesPassword, loadAccount, passwordOk, pendingSets, saveAccount, setPassword, signOut, sync, needsRecentSignIn, signInGoogle } from '../lib/cloud';
 import { adminState } from '../lib/admin';
-import ApkLink from '../components/ApkLink';
+import { enablePush, disablePush, pushState, type PushState } from '../lib/push';
+import { refreshUnread, useUnread } from '../lib/groups';
 import FeedbackBox from '../components/FeedbackBox';
 import { buzz, canVibrate, chime, sfx } from '../lib/sound';
 import { cardStatus } from '../lib/study';
@@ -111,6 +112,47 @@ function DeleteAccount() {
         {t('Cancel')}
       </button>
     </form>
+  );
+}
+
+/** Ilova yopiq bo'lganda ham xabar olish */
+function PushRow() {
+  const t = useT();
+  const [state, setState] = useState<PushState | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    pushState().then(setState, () => setState('unsupported'));
+  }, []);
+  const notes: Partial<Record<PushState, string>> = {
+    denied: t('Notifications are blocked. Allow them for VocaApp in your browser or phone settings, then try again.'),
+    install: t('On iPhone, first add VocaApp to the Home Screen (Share → Add to Home Screen), then turn this on there.'),
+    unsupported: t('This browser cannot show notifications.'),
+  };
+  return (
+    <div className="px-5 py-2">
+      <SwitchRow
+        label={t('Push notifications')}
+        on={state === 'on'}
+        onChange={async (v) => {
+          if (busy) return;
+          setBusy(true);
+          try {
+            if (v) {
+              const s = await enablePush();
+              setState(s);
+              if (s === 'on') toast(t('Notifications are on'));
+            } else {
+              await disablePush();
+              setState('off');
+            }
+          } catch (e) {
+            toast(t(authMessage(e)));
+          }
+          setBusy(false);
+        }}
+      />
+      <p className="pb-2 text-[14px] text-mute">{(state && notes[state]) || t('Get notified even when the app is closed: shared sets, group news, announcements and a daily review reminder.')}</p>
+    </div>
   );
 }
 
@@ -245,6 +287,8 @@ function AccountSettings() {
 
 export default function Profile() {
   const t = useT();
+  const unread = useUnread();
+  useEffect(() => void refreshUnread(true), []);
   const me = useStore((s) => s.profile);
   const lang = useStore((s) => s.lang);
   const streak = useStore((s) => s.streak);
@@ -327,6 +371,12 @@ export default function Profile() {
             </ul>
           )}
         </div>
+        {/* telefonda: kompyuterdagi yon menyudagi "Bildirishnomalar" */}
+        <button className={`${big} md:hidden`} onClick={() => nav('notices')}>
+          <Icon n="bell" s={32} cls="text-mute" />
+          <span className="flex-1">{t('Notifications')}</span>
+          {unread > 0 && <b className="grid h-7 min-w-7 place-items-center rounded-full bg-bad px-2 text-[14px]">{unread > 99 ? '99+' : unread}</b>}
+        </button>
 
         <h2 className="pt-2 text-[24px] font-bold">{t('Achievements')}</h2>
         <div className="rounded-3xl border-2 border-line p-6 text-center">
@@ -412,6 +462,7 @@ export function Settings() {
         </Group>
 
         <Group title={t('Preferences')}>
+          {!me.guest && cloudEnabled && <PushRow />}
           <div className="space-y-3 px-5 py-4">
             <b className="block text-[18px] font-semibold">{t('Language')}</b>
             <div className="flex rounded-full bg-s1 p-1" role="radiogroup">
@@ -476,8 +527,6 @@ export function Settings() {
             </div>
           </div>
         </Group>
-
-        <ApkLink cls="btn-sec block text-center" />
 
         <Group title={t('About')}>
           <Row label={t('Privacy policy')} onClick={() => nav('privacy')} />

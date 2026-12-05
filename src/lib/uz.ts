@@ -623,4 +623,10 @@ export const UZ: Record<string, string> = {
   "First confirm it is you: sign in with the same Google account again, then return to Settings and delete within 10 minutes.": "Avval bu siz ekaningizni tasdiqlang: o'sha Google akkaunt bilan qayta kiring, keyin Sozlamalarga qaytib, 10 daqiqa ichida o'chiring.",
   "Confirm with Google": "Google orqali tasdiqlash",
   "Signing out…": "Chiqilyapti…",
+  "Push notifications": "Push bildirishnomalar",
+  "Notifications are on": "Bildirishnomalar yoqildi",
+  "Notifications are blocked. Allow them for VocaApp in your browser or phone settings, then try again.": "Bildirishnomalar taqiqlangan. Telefon yoki brauzer sozlamalarida VocaApp'ga ruxsat bering va qayta urinib ko'ring.",
+  "On iPhone, first add VocaApp to the Home Screen (Share → Add to Home Screen), then turn this on there.": "iPhone'da avval VocaApp'ni bosh ekranga qo'shing (Ulashish → Bosh ekranga qo'shish), keyin shu yerda yoqing.",
+  "This browser cannot show notifications.": "Bu brauzer bildirishnoma ko'rsata olmaydi.",
+  "Get notified even when the app is closed: shared sets, group news, announcements and a daily review reminder.": "Ilova yopiq bo'lsa ham xabar keladi: ulashilgan to'plamlar, guruh yangiliklari, e'lonlar va har kuni takrorlash eslatmasi.",
 };
