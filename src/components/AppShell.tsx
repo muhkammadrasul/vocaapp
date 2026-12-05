@@ -9,6 +9,7 @@ import Auth from '@/screens/Auth';
 import { initPwa } from '@/lib/pwa';
 import { bindRouter, syncLocation, useRoute } from '@/lib/router';
 import TopBar from './TopBar';
+import { applyTheme } from '@/lib/theme';
 import { JOIN_KEY } from '@/lib/groups';
 import { nav } from '@/lib/router';
 import { BottomNav, DialogHost, ToastHost } from './ui';
@@ -50,6 +51,15 @@ function Frame({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => bindRouter(router), [router]);
+  const theme = useStore((s) => s.prefs.theme);
+  useEffect(() => {
+    applyTheme(theme);
+    if (theme !== 'system') return;
+    const m = matchMedia('(prefers-color-scheme: light)');
+    const change = () => applyTheme(theme);
+    m.addEventListener('change', change);
+    return () => m.removeEventListener('change', change);
+  }, [theme]);
   useEffect(() => syncLocation(query ? `${pathname}?${query}` : pathname), [pathname, query]);
 
   // Hisobga kirmaguncha yoki mehmon rejimi tanlanmaguncha faqat kirish sahifasi (maxfiylik matni va parol tiklash ochiq qoladi)
@@ -73,7 +83,7 @@ function Frame({ children }: { children: ReactNode }) {
   return (
     <div className={`shell ${showNav ? 'with-nav' : ''} ${showTop ? 'with-top' : ''}`} data-route={locked ? 'auth' : r.name}>
       {saveFailed && (
-        <p role="alert" className="sticky top-0 z-50 md:top-[72px] bg-[#7a2331] px-4 py-3 text-[15px] leading-snug">
+        <p role="alert" className="sticky top-0 z-50 md:top-[72px] bg-[#7a2331] text-white px-4 py-3 text-[15px] leading-snug">
           {t('Device storage is full: new changes may be lost. Stay online until they sync, and remove some pictures.')}
         </p>
       )}

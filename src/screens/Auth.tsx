@@ -130,7 +130,7 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
           </h1>
           <p className="mt-5 text-[15px] text-mute">
             {t('By signing up, you accept the')}{' '}
-            <button className="font-bold text-white" onClick={() => nav('privacy')}>
+            <button className="font-bold text-fg" onClick={() => nav('privacy')}>
               {t('Privacy policy')}
             </button>
           </p>
@@ -153,7 +153,7 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
             )}
           </div>
           {msg && (
-            <p role="alert" className="mt-3 text-[15px] text-[#ffb3b3]">
+            <p role="alert" className="mt-3 text-[15px] text-bad">
               {msg}
             </p>
           )}
@@ -188,7 +188,7 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
       <div className="px-5">
         {!cloudEnabled ? (
           <div className="rounded-3xl bg-s1 p-5 text-[16px] leading-relaxed text-mute">
-            <b className="mb-1 block text-[18px] text-white">{t('Cloud sync is off')}</b>
+            <b className="mb-1 block text-[18px] text-fg">{t('Cloud sync is off')}</b>
             {t('Accounts and sync need a Supabase project. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to your .env and rebuild. Until then everything is saved in this browser.')}
           </div>
         ) : !signedOut && mode !== 'reset' && mode !== 'forgot' ? (
@@ -241,7 +241,7 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
               </>
             )}
             {msg && (
-              <p role="alert" className="text-[15px] text-[#ffb3b3]">
+              <p role="alert" className="text-[15px] text-bad">
                 {msg}
               </p>
             )}

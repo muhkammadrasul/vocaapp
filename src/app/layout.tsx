@@ -3,6 +3,7 @@ import { Jost, Outfit } from 'next/font/google';
 import type { ReactNode } from 'react';
 import AppShell from '@/components/AppShell';
 import '../index.css';
+import { THEME_SCRIPT } from '@/lib/theme';
 
 // Shrift yig'ish paytida yuklab olinadi va ilova bilan birga beriladi (internetsiz ham ishlaydi)
 // adjustFontFallback o'chiq: aks holda "Outfit Fallback" (Arial) kirill harflarini o'zi chizib, keyingi shriftga yetmaydi
@@ -34,8 +35,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="uz" className={`${outfit.variable} ${cyrillic.variable}`}>
+    <html lang="uz" className={`${outfit.variable} ${cyrillic.variable}`} suppressHydrationWarning>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <AppShell>{children}</AppShell>
       </body>
     </html>

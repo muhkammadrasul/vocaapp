@@ -178,7 +178,7 @@ export default function SetPage({ id }: { id: string }) {
         <span className="text-[20px] font-bold">{c}</span>
       </Ring>
       <span className="flex-1">{label}</span>
-      <Icon n="arrow" cls="text-[#cfd3f5]" />
+      <Icon n="arrow" cls="text-fg2" />
     </button>
   );
 
@@ -235,13 +235,13 @@ export default function SetPage({ id }: { id: string }) {
                 </div>
               ))}
             </div>
-            <button className="absolute bottom-4 right-9 z-[2] text-[#d5d9f5]" aria-label={t('Flashcards')} onClick={() => nav('flash', id)}>
+            <button className="absolute bottom-4 right-9 z-[2] text-fg2" aria-label={t('Flashcards')} onClick={() => nav('flash', id)}>
               <Icon n="expand" s={26} />
             </button>
           </div>
           <div className="mb-5 mt-3 flex justify-center gap-2.5" aria-hidden="true">
             {Array.from({ length: dots }, (_, i) => (
-              <i key={i} className={`h-2.5 w-2.5 rounded-full ${i === slide ? 'bg-brand2' : 'bg-[#4a4d85]'}`} />
+              <i key={i} className={`h-2.5 w-2.5 rounded-full ${i === slide ? 'bg-brand2' : 'bg-s3'}`} />
             ))}
           </div>
         </>
@@ -256,10 +256,10 @@ export default function SetPage({ id }: { id: string }) {
           </div>
         )}
         <h1 className="mb-3.5 text-[32px] font-bold leading-tight">{set.title}</h1>
-        <div className="flex flex-wrap items-center gap-3 text-[18px] text-[#e3e6fb]">
+        <div className="flex flex-wrap items-center gap-3 text-[18px] text-fg2">
           <Avatar name={set.ownerName.replace(/^@/, '')} color="#4255ff" size={36} photo={set.ownerId === me.id && !set.external ? me.photo : set.ownerPhoto} />
           <span>{own || virtual ? t('by you') : set.ownerName}</span>
-          <span className="h-6 w-px bg-[#454a86]" />
+          <span className="h-6 w-px bg-s3" />
           <span>{t('{n} terms', { n })}</span>
           {!virtual && (
             <span className="flex items-center gap-1 text-[15px] text-mute">
@@ -311,7 +311,7 @@ export default function SetPage({ id }: { id: string }) {
 
           <div className="px-[18px] pt-8">
             <h3 className="mb-2.5 text-[24px] font-bold">{t('Your Progress')}</h3>
-            <p className="mb-5 text-[17px] leading-relaxed text-[#d7dcf5]">{t('Your progress is based on how you answered each term in Flashcards, Learn and Test. Games are not counted.')}</p>
+            <p className="mb-5 text-[17px] leading-relaxed text-fg2">{t('Your progress is based on how you answered each term in Flashcards, Learn and Test. Games are not counted.')}</p>
             {row(t('Not studied'), counts.new, '#7a88ff', 'new')}
             {row(t('Still learning'), counts.learning, '#ff8a3d', 'learning')}
             {row(t('Mastered'), counts.know, '#2ed39b', 'know')}

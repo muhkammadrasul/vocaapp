@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { AppState, Card, Folder, Lang, MatchScore, Op, Prefs, Profile, StudySet, TestResult, Streak } from '../types';
 import { seedSets } from './seed';
+import { getPreview } from './preview';
 import { learnAnswer } from './learn';
 import { isExpired, isVirtual } from './library';
 import { applyAnswer, speak, uid } from './study';
@@ -15,6 +16,8 @@ export const DEFAULT_PREFS: Prefs = {
   showExample: false,
   speed: 1,
   sound: true, haptic: true,
+  theme: 'dark',
+  offline: true,
   learnShuffle: true,
   learnAudio: true,
   learnProgress: true,
@@ -223,6 +226,9 @@ export function toggleFavorite(id: string) {
 
 export function recordStudy(id: string) {
   if (isVirtual(id)) return;
+  // ulashilgan yoki guruh to'plami: internetsiz ham ochilishi uchun kutubxonaga saqlanadi
+  const preview = getPreview(id);
+  if (preview && state.prefs.offline) saveExternal(preview);
   update((s) => ({ studies: { ...s.studies, [id]: (s.studies[id] ?? 0) + 1 } }));
 }
 

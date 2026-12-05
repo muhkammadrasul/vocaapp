@@ -223,8 +223,8 @@ export default function Editor({ id, extra }: { id?: string; extra?: { bulk?: bo
   const filled = draft.cards.filter((c) => c.term.trim() && c.def.trim()).length;
   const duplicates = new Set(duplicateTerms(draft.cards).map((x) => x.toLowerCase()));
   const removedList = (draft.removed ?? []).filter((c) => !draft.cards.some((x) => x.id === c.id));
-  const line = 'w-full border-0 border-b-2 border-[#d9dcf0] bg-transparent py-2 text-[18px] text-white outline-none placeholder:text-mute/60 focus:border-brand2';
-  const caption = 'mt-1 block text-[13px] font-bold uppercase tracking-wider text-[#e3e6fb]';
+  const line = 'w-full border-0 border-b-2 border-fg2 bg-transparent py-2 text-[18px] text-fg outline-none placeholder:text-mute/60 focus:border-brand2';
+  const caption = 'mt-1 block text-[13px] font-bold uppercase tracking-wider text-fg2';
   const groupTitle = 'px-5 pb-2 pt-5 text-[13px] font-bold uppercase tracking-wider text-mute';
   const group = 'divide-y divide-line bg-s2';
   const optionRow = 'flex items-center justify-between gap-3 px-5 py-4 text-[18px]';

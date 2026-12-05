@@ -83,7 +83,7 @@ export default function TopBar() {
             onChange={(e) => setQ(e.target.value)}
             placeholder={t('Search')}
             aria-label={t('Search')}
-            className="w-full rounded-xl bg-s1 py-3 pl-12 pr-4 text-[16px] text-white outline-none placeholder:text-mute focus:ring-2 focus:ring-brand2"
+            className="w-full rounded-xl bg-s1 py-3 pl-12 pr-4 text-[16px] text-fg outline-none placeholder:text-mute focus:ring-2 focus:ring-brand2"
           />
         </form>
         <div className="relative shrink-0">

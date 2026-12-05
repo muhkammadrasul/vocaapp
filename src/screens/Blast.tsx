@@ -205,7 +205,7 @@ export default function Blast({ id }: { id: string }) {
           {promptOf(round.card, round.dir)}
         </div>
       )}
-      <div ref={area} className="relative mx-4 mb-6 min-h-0 flex-1 overflow-hidden rounded-3xl border border-line bg-gradient-to-b from-[#12124a] to-[#0a092d]">
+      <div ref={area} className="relative mx-4 mb-6 min-h-0 flex-1 overflow-hidden rounded-3xl border border-line bg-gradient-to-b from-s1 to-bg">
         {round?.bubbles.map((b) => {
           const isRight = b.card.id === round.card.id;
           return (
@@ -220,7 +220,7 @@ export default function Blast({ id }: { id: string }) {
                 ['--h' as string]: `${h}px`,
                 visibility: hidden.includes(b.card.id) ? 'hidden' : 'visible',
               }}
-              className="absolute top-0 grid min-h-[56px] place-items-center break-words rounded-2xl border-2 border-brand2 bg-[#2a2d78] p-1.5 text-center text-[16px] font-semibold leading-tight shadow-lg active:scale-95"
+              className="absolute top-0 grid min-h-[56px] place-items-center break-words rounded-2xl border-2 border-brand2 bg-sel p-1.5 text-center text-[16px] font-semibold leading-tight shadow-lg active:scale-95"
             >
               {answerOf(b.card, round.dir)}
             </button>

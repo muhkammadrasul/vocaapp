@@ -183,4 +183,12 @@ export const RU: Record<string, string> = {
   "Write an announcement": "Написать объявление",
   "Send this announcement to all users? It cannot be taken back.": "Отправить объявление всем пользователям? Отменить будет нельзя.",
   "Sent to {n} users": "Отправлено пользователям: {n}",
+  "Offline studying": "Учёба без интернета",
+  "Save sets for offline studying": "Сохранять наборы для офлайна",
+  "Shared and group sets you study are saved on this device. Your own sets always work offline.": "Изученные общие и групповые наборы сохраняются на этом устройстве. Ваши наборы всегда работают без интернета.",
+  "Appearance": "Оформление",
+  "Theme": "Тема",
+  "System": "Система",
+  "Light": "Светлая",
+  "Dark": "Тёмная",
 };

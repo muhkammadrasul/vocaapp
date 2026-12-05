@@ -49,7 +49,7 @@ const P = {
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
   lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   cardsBig:
-    '<rect x="8" y="9" width="17" height="24" rx="4" transform="rotate(-14 16 21) scale(0.6)" stroke="#59e0ff" stroke-width="3.5"/>',
+    '<rect x="8" y="9" width="17" height="24" rx="4" transform="rotate(-14 16 21) scale(0.6)" style="stroke:rgb(var(--glyph))" stroke-width="3.5"/>',
 };
 export type IconName = keyof typeof P;
 
@@ -73,8 +73,8 @@ export function Icon({ n, s = 24, cls = '' }: { n: IconName; s?: number; cls?: s
 
 export const CardsGlyph = () => (
   <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-    <rect x="8" y="9" width="17" height="24" rx="4" transform="rotate(-14 16 21)" stroke="#59e0ff" strokeWidth="3.5" />
-    <path d="M27 11.5c3.5.5 5.5 3 5 6.5" stroke="#59e0ff" strokeWidth="3" strokeLinecap="round" />
+    <rect x="8" y="9" width="17" height="24" rx="4" transform="rotate(-14 16 21)" style={{ stroke: 'rgb(var(--glyph))' }} strokeWidth="3.5" />
+    <path d="M27 11.5c3.5.5 5.5 3 5 6.5" style={{ stroke: 'rgb(var(--glyph))' }} strokeWidth="3" strokeLinecap="round" />
   </svg>
 );
 
@@ -104,13 +104,13 @@ export function ModeIcon({ n, size = 38 }: { n: keyof typeof MODE; size?: number
 }
 
 // ---------- small components ----------
-export function Ring({ p, size, sw, color, track = '#3b3e72', children }: { p: number; size: number; sw: number; color: string; track?: string; children?: ReactNode }) {
+export function Ring({ p, size, sw, color, track = 'rgb(var(--s3))', children }: { p: number; size: number; sw: number; color: string; track?: string; children?: ReactNode }) {
   const r = (size - sw) / 2;
   const c = 2 * Math.PI * r;
   return (
     <div className="relative grid place-items-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="absolute inset-0 -rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={track} strokeWidth={sw} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" style={{ stroke: track }} strokeWidth={sw} />
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -138,7 +138,7 @@ export function Avatar({ name, color, size = 44, onClick, photo, ring }: { name:
       onClick={onClick}
       aria-label={onClick ? 'Profile' : undefined}
       className="grid shrink-0 place-items-center overflow-hidden rounded-full font-bold text-white"
-      style={{ width: size, height: size, background: `linear-gradient(135deg, ${color}, #a64cff)`, fontSize: size * 0.42, ...(ring ? { boxShadow: `0 0 0 2px #0a092d, 0 0 0 5px ${color}` } : {}) }}
+      style={{ width: size, height: size, background: `linear-gradient(135deg, ${color}, #a64cff)`, fontSize: size * 0.42, ...(ring ? { boxShadow: `0 0 0 2px rgb(var(--bg)), 0 0 0 5px ${color}` } : {}) }}
     >
       {photo && failed !== photo ? (
         <img src={photo} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" onError={() => setFailed(photo)} />
@@ -167,7 +167,7 @@ export function PageHeader({ title, onBack, right }: { title?: ReactNode; onBack
 
 export function Bar({ p }: { p: number }) {
   return (
-    <div className="relative h-[5px] bg-[#2b2e63]">
+    <div className="relative h-[5px] bg-s2">
       <i className="absolute inset-y-0 left-0 rounded-r bg-brand2 transition-[width] duration-300" style={{ width: `${Math.max(0, Math.min(100, p))}%` }} />
     </div>
   );
@@ -236,7 +236,7 @@ export function ToastHost() {
     <div
       role="status"
       aria-live="polite"
-      className={`pointer-events-none fixed bottom-28 left-1/2 z-[100] max-w-[86vw] -translate-x-1/2 rounded-full bg-[#e9ebff] px-6 py-3 text-center font-semibold text-bg transition-all duration-200 ${
+      className={`pointer-events-none fixed bottom-28 left-1/2 z-[100] max-w-[86vw] -translate-x-1/2 rounded-full bg-fg px-6 py-3 text-center font-semibold text-bg transition-all duration-200 ${
         show ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
       }`}
     >
@@ -362,7 +362,7 @@ export function BottomNav() {
     <>
     <nav className="fixed bottom-0 left-1/2 z-50 flex w-full max-w-[560px] -translate-x-1/2 border-t border-line bg-bg/95 px-2 pb-5 pt-2.5 backdrop-blur-md md:hidden" aria-label="Main">
       {items.map((it) => (
-        <button key={it.name} onClick={it.go} aria-label={it.label} aria-current={it.on ? 'page' : undefined} className={`flex flex-1 flex-col items-center gap-0.5 py-1 ${it.on ? 'text-white' : 'text-[#8e97c8]'}`}>
+        <button key={it.name} onClick={it.go} aria-label={it.label} aria-current={it.on ? 'page' : undefined} className={`flex flex-1 flex-col items-center gap-0.5 py-1 ${it.on ? 'text-fg' : 'text-mute'}`}>
           <Icon n={it.icon} s={28} />
           <span className="text-[12px] font-medium">{it.label}</span>
         </button>

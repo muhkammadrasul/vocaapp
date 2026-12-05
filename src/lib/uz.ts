@@ -611,4 +611,12 @@ export const UZ: Record<string, string> = {
   "Write an announcement": "E'lon yozish",
   "Send this announcement to all users? It cannot be taken back.": "E'lon hamma foydalanuvchiga yuborilsinmi? Uni qaytarib olib bo'lmaydi.",
   "Sent to {n} users": "{n} ta foydalanuvchiga yuborildi",
+  "Offline studying": "Internetsiz o‘rganish",
+  "Save sets for offline studying": "To'plamlarni internetsiz uchun saqlash",
+  "Shared and group sets you study are saved on this device. Your own sets always work offline.": "Siz o'rgangan ulashilgan va guruh to'plamlari shu qurilmaga saqlanadi. O'z to'plamlaringiz doim internetsiz ishlaydi.",
+  "Appearance": "Ko'rinish",
+  "Theme": "Mavzu",
+  "System": "Tizim",
+  "Light": "Yorug'",
+  "Dark": "Qorong'i",
 };
