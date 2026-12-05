@@ -83,7 +83,7 @@ export default function Home() {
             className="w-full rounded-full border border-[#3c3fa8] bg-[#1f1f7a99] py-3 pl-12 pr-4 text-[17px] text-white outline-none placeholder:text-mute focus:border-brand2"
           />
         </form>
-        <Avatar name={me.guest ? t('Guest') : me.name} color={me.color} photo={me.photo} size={46} onClick={() => nav('profile')} />
+        <Avatar name={me.guest ? t('Guest') : me.name} color={me.color} photo={me.photo} ring size={46} onClick={() => nav('profile')} />
       </div>
 
       {count > 0 && (

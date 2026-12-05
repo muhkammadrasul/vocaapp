@@ -494,4 +494,5 @@ export const UZ: Record<string, string> = {
   "Use “Delete account” at the bottom of this page. You can cancel within 30 days.": "Shu sahifa pastidagi “Hisobni o‘chirish” orqali. 30 kun ichida bekor qilsa bo‘ladi.",
   "In your account, with a copy on this device, so they appear on your other devices.": "Hisobingizda saqlanadi, nusxasi shu qurilmada ham turadi, shuning uchun boshqa qurilmalarda chiqadi.",
   "After 30 days your data is permanently deleted.": "30 kundan keyin ma’lumotingiz butunlay o‘chiriladi.",
+  "Photo border color": "Rasm hoshiyasi rangi",
 };
