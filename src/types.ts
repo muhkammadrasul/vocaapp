@@ -121,6 +121,9 @@ export interface Prefs {
   sound: boolean;
   /** to'g'ri/xato javobda titrash (qo'llaydigan telefonlarda) */
   haptic: boolean;
+  theme: 'system' | 'light' | 'dark';
+  /** ulashilgan va guruh to'plamlarini o'rganganda qurilmaga saqlash */
+  offline: boolean;
   learnShuffle: boolean;
   learnAudio: boolean;
   learnProgress: boolean;

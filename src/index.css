@@ -2,10 +2,79 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  color-scheme: dark;
+  --bg: 10 9 45;
+  --s1: 27 28 75;
+  --s2: 46 48 86;
+  --s3: 59 62 114;
+  --line: 49 52 104;
+  --brand: 66 85 255;
+  --brand2: 122 136 255;
+  --gold: 255 205 31;
+  --ok: 24 174 121;
+  --okl: 46 211 155;
+  --warn: 255 138 61;
+  --bad: 255 93 93;
+  --mute: 168 177 212;
+  --fg: 255 255 255;
+  --fg2: 221 225 247;
+  --page: 4 4 26;
+  --card: 34 35 70;
+  --track: 88 98 131;
+  --sel: 42 45 120;
+  --goodbg: 12 61 47;
+  --badbg: 74 27 42;
+  --warnbg: 74 74 42;
+  --hero: 20 18 95;
+  --herocard: 31 31 122;
+  --heroline: 60 63 168;
+  --glyph: 89 224 255;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: 246 247 251;
+  --s1: 255 255 255;
+  --s2: 233 235 247;
+  --s3: 211 215 238;
+  --line: 217 220 239;
+  --brand: 66 85 255;
+  --brand2: 51 70 224;
+  --gold: 143 106 0;
+  --ok: 15 138 95;
+  --okl: 11 122 83;
+  --warn: 189 82 10;
+  --bad: 201 42 55;
+  --mute: 88 95 131;
+  --fg: 20 20 58;
+  --fg2: 43 45 85;
+  --page: 233 235 244;
+  --card: 255 255 255;
+  --track: 180 186 216;
+  --sel: 223 227 255;
+  --goodbg: 216 245 232;
+  --badbg: 253 226 228;
+  --warnbg: 253 240 207;
+  --hero: 227 230 255;
+  --herocard: 255 255 255;
+  --heroline: 200 205 240;
+  --glyph: 51 70 224;
+}
+
+/* rangli fon ustidagi matn ikkala mavzuda ham oq; text-* klasslari bundan ustun */
+@layer base {
+  .bg-brand,
+  .bg-ok,
+  .bg-bad,
+  .bg-warn {
+    color: #fff;
+  }
+}
+
 html,
 body {
-  background: #04041a;
-  color: #fff;
+  background: rgb(var(--page));
+  color: rgb(var(--fg));
   font-family: var(--font-outfit), var(--font-cyrillic), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
@@ -32,31 +101,31 @@ select {
     @apply w-full rounded-full bg-brand px-5 py-4 text-[18px] font-semibold text-white transition active:brightness-90 disabled:opacity-50;
   }
   .btn-sec {
-    @apply w-full rounded-full bg-s2 px-5 py-4 text-[18px] font-semibold text-white transition active:brightness-90;
+    @apply w-full rounded-full bg-s2 px-5 py-4 text-[18px] font-semibold text-fg transition active:brightness-90;
   }
   .btn-sm {
     @apply rounded-full bg-brand px-4 py-2 text-[15px] font-semibold text-white active:brightness-90;
   }
   .btn-sm-sec {
-    @apply rounded-full bg-s2 px-4 py-2 text-[15px] font-semibold text-white active:brightness-90;
+    @apply rounded-full bg-s2 px-4 py-2 text-[15px] font-semibold text-fg active:brightness-90;
   }
   .ib {
-    @apply grid h-11 w-11 place-items-center rounded-full text-white active:bg-s2;
+    @apply grid h-11 w-11 place-items-center rounded-full text-fg active:bg-s2;
   }
   .inp {
-    @apply w-full rounded-2xl border-2 border-s3 bg-s1 px-4 py-3.5 text-[18px] text-white outline-none transition placeholder:text-mute/60 focus:border-brand2;
+    @apply w-full rounded-2xl border-2 border-s3 bg-s1 px-4 py-3.5 text-[18px] text-fg outline-none transition placeholder:text-mute/60 focus:border-brand2;
   }
   .opt {
-    @apply w-full rounded-2xl border-2 border-[#586283] bg-transparent px-[18px] py-4 text-left text-[19px] transition active:scale-[0.99];
+    @apply w-full rounded-2xl border-2 border-track bg-transparent px-[18px] py-4 text-left text-[19px] transition active:scale-[0.99];
   }
   .opt.sel {
-    @apply border-brand2 bg-[#2a2d78];
+    @apply border-brand2 bg-sel;
   }
   .opt.good {
-    @apply border-ok bg-[#0c3d2f];
+    @apply border-ok bg-goodbg;
   }
   .opt.bad {
-    @apply border-bad bg-[#4a1b2a];
+    @apply border-bad bg-badbg;
     animation: shake 0.35s;
   }
   .panel {
@@ -168,7 +237,7 @@ select {
   }
   /* bosh sahifadagi rangli fon butun kenglikka */
   .shell[data-route='home'] {
-    background-image: linear-gradient(180deg, #14125f 0, #0a092d 340px);
+    background-image: linear-gradient(180deg, rgb(var(--hero)) 0, rgb(var(--bg)) 340px);
     background-repeat: no-repeat;
   }
   .shell[data-route='home'] > main > section {

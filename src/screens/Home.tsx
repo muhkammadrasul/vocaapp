@@ -60,7 +60,7 @@ export default function Home() {
   const pill = doneToday ? t('{n}-day streak', { n: count }) : t('{n}-day streak · {h}h {m}m left', { n: count, h: lh, m: lm });
 
   return (
-    <section className="pb-32" style={{ background: 'linear-gradient(180deg,#14125f 0,#0a092d 340px)' }}>
+    <section className="pb-32" style={{ background: 'linear-gradient(180deg,rgb(var(--hero)) 0,rgb(var(--bg)) 340px)' }}>
       <div className="flex items-center gap-3 px-5 pb-2.5 pt-[18px] md:hidden">
         <form
           role="search"
@@ -80,21 +80,21 @@ export default function Home() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('Search')}
             aria-label={t('Search')}
-            className="w-full rounded-full border border-[#3c3fa8] bg-[#1f1f7a99] py-3 pl-12 pr-4 text-[17px] text-white outline-none placeholder:text-mute focus:border-brand2"
+            className="w-full rounded-full border border-heroline bg-herocard/60 py-3 pl-12 pr-4 text-[17px] text-fg outline-none placeholder:text-mute focus:border-brand2"
           />
         </form>
         <Avatar name={me.guest ? t('Guest') : me.name} color={me.color} photo={me.photo} ring size={46} onClick={() => nav('profile')} />
       </div>
 
       {count > 0 && (
-        <button onClick={() => nav('profile')} className="mx-5 mt-1 flex w-[calc(100%-40px)] items-center justify-center gap-2 py-1 text-[15px] font-bold text-[#e8f66b]">
+        <button onClick={() => nav('profile')} className="mx-5 mt-1 flex w-[calc(100%-40px)] items-center justify-center gap-2 py-1 text-[15px] font-bold text-gold">
           <Icon n="flame" s={20} cls="shrink-0 text-warn" />
           <span className="truncate">{pill}</span>
         </button>
       )}
 
       {due && (
-        <button onClick={() => nav('learn', due.id)} className="mx-5 mt-4 flex w-[calc(100%-40px)] items-center gap-4 rounded-3xl border border-[#3c3fa8] bg-[#1f1f7a99] p-4 text-left">
+        <button onClick={() => nav('learn', due.id)} className="mx-5 mt-4 flex w-[calc(100%-40px)] items-center gap-4 rounded-3xl border border-heroline bg-herocard/60 p-4 text-left">
           <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand text-[20px] font-bold">{due.n}</span>
           <span className="flex-1">
             <b className="block text-[18px]">{t('{n} cards due for review', { n: due.n })}</b>
@@ -121,11 +121,11 @@ export default function Home() {
                 tabIndex={0}
                 onKeyDown={(e) => e.key === 'Enter' && nav('set', s.id)}
                 onClick={() => nav('set', s.id)}
-                className="flex min-h-[230px] w-full shrink-0 md:w-[calc(50%-6px)] xl:w-[calc((100%-24px)/3)] cursor-pointer snap-start flex-col justify-between rounded-[28px] border border-[#3a3d73] bg-s2 p-6"
+                className="flex min-h-[230px] w-full shrink-0 md:w-[calc(50%-6px)] xl:w-[calc((100%-24px)/3)] cursor-pointer snap-start flex-col justify-between rounded-[28px] border border-line bg-s2 p-6"
               >
                 <div>
                   <h3 className="pr-6 text-[26px] font-bold leading-tight">{s.title}</h3>
-                  <p className="mt-2.5 text-[18px] text-[#d7dcf5]">{s.lastTest != null ? t('You got {n}% on your last test', { n: s.lastTest }) : t("You haven't taken a test yet")}</p>
+                  <p className="mt-2.5 text-[18px] text-fg2">{s.lastTest != null ? t('You got {n}% on your last test', { n: s.lastTest }) : t("You haven't taken a test yet")}</p>
                 </div>
                 <button
                   className="btn"
@@ -141,7 +141,7 @@ export default function Home() {
           </div>
           <div className="mb-9 mt-5 flex justify-center gap-2.5 md:invisible" aria-hidden="true">
             {jb.map((_, i) => (
-              <i key={i} className={`h-3 w-3 rounded-full transition ${i === slide ? 'bg-[#d9dcff]' : 'bg-[#4a4d85]'}`} />
+              <i key={i} className={`h-3 w-3 rounded-full transition ${i === slide ? 'bg-fg2' : 'bg-s3'}`} />
             ))}
           </div>
         </>

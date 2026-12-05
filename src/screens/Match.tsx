@@ -228,7 +228,7 @@ export default function Match({ id }: { id: string }) {
             onClick={() => tap(i)}
             style={tl.state === 'bad' ? { animation: 'shake .35s' } : undefined}
             className={`grid min-h-[112px] place-items-center break-words rounded-[18px] border-2 p-2 text-center text-[19px] font-medium leading-tight transition duration-200 active:scale-[0.97] ${
-              tl.gone ? 'pointer-events-none scale-50 opacity-0' : tl.state === 'sel' ? 'border-gold bg-[#4a4a2a]' : tl.state === 'bad' ? 'border-bad bg-[#4a1b2a]' : 'border-[#444880] bg-s2'
+              tl.gone ? 'pointer-events-none scale-50 opacity-0' : tl.state === 'sel' ? 'border-gold bg-warnbg' : tl.state === 'bad' ? 'border-bad bg-badbg' : 'border-s3 bg-s2'
             }`}
           >
             {tl.text}

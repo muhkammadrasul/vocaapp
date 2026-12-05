@@ -130,7 +130,7 @@ export default function Blocks({ id }: { id: string }) {
           {left}s
         </div>
         <div className="text-[18px] text-mute">
-          {t('Tower')}: <b className="text-white">{tower}</b>
+          {t('Tower')}: <b className="text-fg">{tower}</b>
         </div>
       </div>
       {q && (
@@ -150,7 +150,7 @@ export default function Blocks({ id }: { id: string }) {
           </div>
         </div>
       )}
-      <div className="mx-5 mt-5 flex h-[230px] items-end justify-center overflow-hidden rounded-3xl border border-line bg-gradient-to-b from-[#12124a] to-[#0a092d] pb-2" aria-hidden="true">
+      <div className="mx-5 mt-5 flex h-[230px] items-end justify-center overflow-hidden rounded-3xl border border-line bg-gradient-to-b from-s1 to-bg pb-2" aria-hidden="true">
         <div className="flex w-32 flex-col-reverse">
           {Array.from({ length: tower }, (_, i) => (
             <div key={i} style={{ height: bh, background: COLORS[i % COLORS.length], marginInline: (i % 3) * 2 - 2 }} className="rounded-md border border-black/20" />

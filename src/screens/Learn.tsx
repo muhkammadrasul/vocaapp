@@ -163,11 +163,11 @@ export default function Learn({ id }: { id: string }) {
         <div className="flex items-center gap-2 px-4 pt-1">
           <span className="grid h-9 min-w-9 place-items-center rounded-full bg-ok px-1 text-[15px] font-bold">{roundDone}</span>
           {[0, 1, 2, 3].map((k) => (
-            <span key={k} className="h-3 flex-1 overflow-hidden rounded-full bg-[#586283]" aria-hidden="true">
+            <span key={k} className="h-3 flex-1 overflow-hidden rounded-full bg-track" aria-hidden="true">
               <i className="block h-full bg-okl transition-all" style={{ width: `${Math.max(0, Math.min(1, roundPct / 25 - k)) * 100}%` }} />
             </span>
           ))}
-          <span className="grid h-9 min-w-9 place-items-center rounded-full bg-[#586283] px-1 text-[15px] font-bold">{session.length}</span>
+          <span className="grid h-9 min-w-9 place-items-center rounded-full bg-track px-1 text-[15px] font-bold">{session.length}</span>
           <p className="sr-only">{t('Mastered {a} of {b} in this round', { a: roundDone, b: session.length })}</p>
         </div>
       )}
@@ -182,7 +182,7 @@ export default function Learn({ id }: { id: string }) {
           </div>
           {card.image && <img src={card.image} alt="" className="mb-3 max-h-36 rounded-2xl" />}
           <h2 className="mb-10 text-[26px] font-medium leading-snug">{promptOf(card, dir)}</h2>
-          <small className="mb-3 block text-[17px] font-bold text-[#d7dcf5]">{label}</small>
+          <small className="mb-3 block text-[17px] font-bold text-fg2">{label}</small>
 
           {useMc ? (
             <div className="flex flex-col gap-2.5">
@@ -249,7 +249,7 @@ export default function Learn({ id }: { id: string }) {
             </p>
           )}
           {ans && !ans.ok && (
-            <div className="mt-4 rounded-2xl bg-[#0c3d2f] p-4" role="alert">
+            <div className="mt-4 rounded-2xl bg-goodbg p-4" role="alert">
               <div className="text-[14px] text-okl">{t('Correct answer')}</div>
               <div className="text-[20px] font-semibold">{right}</div>
             </div>

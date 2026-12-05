@@ -392,6 +392,13 @@ export function Settings() {
           </button>
         )}
 
+        <Group title={t('Offline studying')}>
+          <div className="px-5 py-2">
+            <SwitchRow label={t('Save sets for offline studying')} on={prefs.offline} onChange={(v) => setPrefs({ offline: v })} />
+            <p className="pb-2 text-[14px] text-mute">{t('Shared and group sets you study are saved on this device. Your own sets always work offline.')}</p>
+          </div>
+        </Group>
+
         <Group title={t('Preferences')}>
           <div className="space-y-3 px-5 py-4">
             <b className="block text-[18px] font-semibold">{t('Language')}</b>
@@ -407,7 +414,7 @@ export function Settings() {
             <b className="block text-[18px] font-semibold">{t('Photo border color')}</b>
             <div className="flex gap-2" role="radiogroup" aria-label={t('Photo border color')}>
               {COLORS.map((c) => (
-                <button key={c} role="radio" aria-checked={me.color === c} aria-label={c} onClick={() => setProfile({ color: c })} className={`h-9 flex-1 rounded-full border-2 ${me.color === c ? 'border-white' : 'border-transparent'}`} style={{ background: c }} />
+                <button key={c} role="radio" aria-checked={me.color === c} aria-label={c} onClick={() => setProfile({ color: c })} className={`h-9 flex-1 rounded-full border-2 ${me.color === c ? 'border-fg' : 'border-transparent'}`} style={{ background: c }} />
               ))}
             </div>
           </div>
@@ -439,6 +446,25 @@ export function Settings() {
           </div>
         </Group>
 
+        <Group title={t('Appearance')}>
+          <div className="space-y-3 px-5 py-4">
+            <b className="block text-[18px] font-semibold">{t('Theme')}</b>
+            <div className="flex rounded-full bg-s1 p-1" role="radiogroup" aria-label={t('Theme')}>
+              {(
+                [
+                  ['system', 'System'],
+                  ['light', 'Light'],
+                  ['dark', 'Dark'],
+                ] as const
+              ).map(([k, label]) => (
+                <button key={k} role="radio" aria-checked={prefs.theme === k} onClick={() => setPrefs({ theme: k })} className={`flex-1 whitespace-nowrap rounded-full px-2 py-2.5 text-[15px] font-semibold ${prefs.theme === k ? 'bg-brand' : 'text-mute'}`}>
+                  {t(label)}
+                </button>
+              ))}
+            </div>
+          </div>
+        </Group>
+
         <ApkLink cls="btn-sec block text-center" />
 
         <Group title={t('About')}>
@@ -447,7 +473,7 @@ export function Settings() {
             <div className="space-y-3 text-[15px] leading-relaxed text-mute">
               {HELP.map(([q, a]) => (
                 <div key={q}>
-                  <b className="block text-white">{t(q)}</b>
+                  <b className="block text-fg">{t(q)}</b>
                   {t(a)}
                 </div>
               ))}

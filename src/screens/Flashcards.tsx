@@ -202,7 +202,7 @@ export default function Flashcards({ id, extra }: { id: string; extra?: { ids?: 
             <div className="min-w-0 flex-1 space-y-2.5">
               {pill(t('Know'), ok, 'bg-okl')}
               {pill(t('Still learning'), no, 'bg-warn')}
-              {pill(t('Terms left'), deck.length - marked, 'bg-[#d9dcf0]')}
+              {pill(t('Terms left'), deck.length - marked, 'bg-fg2')}
             </div>
           </div>
           <button className="mx-auto mt-6 block text-[17px] font-semibold text-brand2" onClick={undo}>
@@ -269,7 +269,7 @@ export default function Flashcards({ id, extra }: { id: string; extra?: { ids?: 
         <Bar p={((repeating ? i - deck.length : i) / (repeating ? repeat.length : deck.length)) * 100} />
       </div>
       <div className="flex justify-between pb-4">
-        <button onClick={() => advance(false, -1)} className={`grid h-12 min-w-[84px] place-items-center rounded-r-full border-[2.5px] border-l-0 text-[24px] font-bold ${bump === false ? 'border-warn bg-warn text-bg' : 'border-[#c75b14] bg-[#c75b1422] text-[#ff9c55]'}`} aria-label={t('Still learning')}>
+        <button onClick={() => advance(false, -1)} className={`grid h-12 min-w-[84px] place-items-center rounded-r-full border-[2.5px] border-l-0 text-[24px] font-bold ${bump === false ? 'border-warn bg-warn text-bg' : 'border-[#c75b14] bg-[#c75b1422] text-warn'}`} aria-label={t('Still learning')}>
           {bump === false ? '+1' : no}
         </button>
         <div className="self-center text-center text-[13px] leading-tight text-mute">
@@ -282,7 +282,7 @@ export default function Flashcards({ id, extra }: { id: string; extra?: { ids?: 
       </div>
 
       <div className="relative mx-3.5 min-h-0 flex-1">
-        <div className="absolute inset-x-0 bottom-3.5 top-0 translate-y-2.5 scale-[0.94] rounded-[34px] bg-[#24254d]" />
+        <div className="absolute inset-x-0 bottom-3.5 top-0 translate-y-2.5 scale-[0.94] rounded-[34px] bg-card" />
         <div
           ref={cur}
           className="flip3d absolute inset-x-0 bottom-3.5 top-0 cursor-grab rounded-[34px] active:cursor-grabbing"
@@ -313,7 +313,7 @@ export default function Flashcards({ id, extra }: { id: string; extra?: { ids?: 
             {[front, backTxt].map((txt, k) => (
               <div
                 key={k}
-                className={`flip-face ${k ? 'flip-back' : ''} grid place-items-center rounded-[34px] border border-[#444880] bg-gradient-to-b from-[#383a68] to-[#2b2d57] px-7 py-14 text-center shadow-[0_14px_40px_#00000066]`}
+                className={`flip-face ${k ? 'flip-back' : ''} grid place-items-center rounded-[34px] border border-s3 bg-gradient-to-b from-s2 to-card px-7 py-14 text-center shadow-[0_14px_40px_#00000066]`}
                 aria-hidden={(k === 1) !== flipped}
               >
                 <div>
@@ -324,31 +324,31 @@ export default function Flashcards({ id, extra }: { id: string; extra?: { ids?: 
               </div>
             ))}
           </div>
-          <div ref={tagNo} className="pointer-events-none absolute inset-0 z-[4] grid place-items-center rounded-[34px] border-[3px] border-warn bg-[#222346] text-[30px] font-extrabold text-warn opacity-0">
+          <div ref={tagNo} className="pointer-events-none absolute inset-0 z-[4] grid place-items-center rounded-[34px] border-[3px] border-warn bg-card text-[30px] font-extrabold text-warn opacity-0">
             {t('Still learning')}
           </div>
-          <div ref={tagOk} className="pointer-events-none absolute inset-0 z-[4] grid place-items-center rounded-[34px] border-[3px] border-okl bg-[#222346] text-[30px] font-extrabold text-okl opacity-0">
+          <div ref={tagOk} className="pointer-events-none absolute inset-0 z-[4] grid place-items-center rounded-[34px] border-[3px] border-okl bg-card text-[30px] font-extrabold text-okl opacity-0">
             {t('Know')}
           </div>
           {audio && (
-            <button className="absolute left-4 top-5 z-[3] grid h-11 w-11 place-items-center rounded-full text-[#e0e4ff]" aria-label={t('Listen')} onClick={() => say(card.term, set.termLang)}>
+            <button className="absolute left-4 top-5 z-[3] grid h-11 w-11 place-items-center rounded-full text-fg2" aria-label={t('Listen')} onClick={() => say(card.term, set.termLang)}>
               <Icon n="spk" s={26} />
             </button>
           )}
-          <button className={`absolute right-4 top-5 z-[3] grid h-11 w-11 place-items-center rounded-full ${starred ? 'text-gold' : 'text-[#e0e4ff]'}`} aria-label={t('Star')} aria-pressed={starred} onClick={() => toggleStar(id, card.id)}>
+          <button className={`absolute right-4 top-5 z-[3] grid h-11 w-11 place-items-center rounded-full ${starred ? 'text-gold' : 'text-fg2'}`} aria-label={t('Star')} aria-pressed={starred} onClick={() => toggleStar(id, card.id)}>
             <Icon n={starred ? 'starF' : 'star'} s={28} />
           </button>
         </div>
       </div>
 
       <footer className="flex items-center justify-between gap-3 px-4 pb-5 pt-1">
-        <button className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full text-[#e0e4ff] active:bg-s2" aria-label={t('Undo')} onClick={undo}>
+        <button className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full text-fg2 active:bg-s2" aria-label={t('Undo')} onClick={undo}>
           <Icon n="undo" s={28} />
         </button>
         <p className="text-center text-[15px] leading-tight text-mute">
           {i > 0 ? t('Tap the gear to customize') : flipped ? t('Swipe right to mark “Know”') : t('Swipe left to mark “Still learning”')}
         </p>
-        <button className={`grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full ${play ? 'bg-s2 text-white' : 'text-[#e0e4ff]'} active:bg-s2`} aria-label={play ? t('Pause autoplay') : t('Autoplay')} aria-pressed={play} onClick={() => setPlay((p) => !p)}>
+        <button className={`grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full ${play ? 'bg-s2 text-fg' : 'text-fg2'} active:bg-s2`} aria-label={play ? t('Pause autoplay') : t('Autoplay')} aria-pressed={play} onClick={() => setPlay((p) => !p)}>
           <Icon n={play ? 'pause' : 'play'} s={26} />
         </button>
       </footer>
