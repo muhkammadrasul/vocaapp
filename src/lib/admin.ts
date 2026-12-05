@@ -106,3 +106,17 @@ export async function loadUserVisits(user: string): Promise<string[]> {
   const c = await sb();
   return (must(await c.rpc('admin_user_visits', { p_user: user })) as { visited_at: string }[]).map((x) => x.visited_at);
 }
+
+export interface Guest {
+  device: string;
+  kind: 'phone' | 'tablet' | 'computer';
+  lang: string;
+  visits: number;
+  first_visit: string;
+  last_visit: string;
+  times: string[];
+}
+export async function loadGuests(): Promise<Guest[]> {
+  const c = await sb();
+  return must(await c.rpc('admin_guests'));
+}
