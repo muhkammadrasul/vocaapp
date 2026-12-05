@@ -212,6 +212,12 @@ export async function cancelDeletion() {
   void sync();
 }
 
+/** Joriy kirish parol bilanmi (Google orqali kirilgan bo'lsa false) */
+export async function signedInWithPassword() {
+  const c = await sb();
+  const { data } = await c.auth.mfa.getAuthenticatorAssuranceLevel();
+  return !!data?.currentAuthenticationMethods?.some((m: { method: string } | string) => (typeof m === 'string' ? m : m.method) === 'password');
+}
 export async function loadAccount(): Promise<Account> {
   const c = await sb();
   return must(
