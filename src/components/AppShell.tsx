@@ -49,11 +49,13 @@ function Frame({ children }: { children: ReactNode }) {
   useEffect(() => bindRouter(router), [router]);
   useEffect(() => syncLocation(query ? `${pathname}?${query}` : pathname), [pathname, query]);
 
-  // Hisobga kirmaguncha faqat kirish sahifasi (maxfiylik matni va parol tiklash ochiq qoladi)
+  // Hisobga kirmaguncha yoki mehmon rejimi tanlanmaguncha faqat kirish sahifasi (maxfiylik matni va parol tiklash ochiq qoladi)
   const guest = useStore((s) => s.profile.guest);
-  const locked = cloudEnabled && guest && !['auth', 'reset', 'privacy'].includes(r.name);
+  const guestMode = useStore((s) => !!s.guestMode);
+  const closed = cloudEnabled && guest && !guestMode;
+  const locked = closed && !['auth', 'reset', 'privacy'].includes(r.name);
 
-  const showNav = !(cloudEnabled && guest) && (['home', 'library', 'search', 'profile', 'auth', 'reset', 'privacy', 'admin', 'settings', 'drafts'].includes(r.name) || (r.name === 'edit' && !r.id));
+  const showNav = !closed && (['home', 'library', 'search', 'profile', 'auth', 'reset', 'privacy', 'admin', 'settings', 'drafts'].includes(r.name) || (r.name === 'edit' && !r.id));
   return (
     <div className={showNav ? 'shell with-nav' : 'shell'} data-route={locked ? 'auth' : r.name}>
       {saveFailed && (

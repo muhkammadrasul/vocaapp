@@ -375,6 +375,11 @@ export function Settings() {
           </div>
         </div>
         {!me.guest && cloudEnabled && <AccountSettings />}
+        {me.guest && cloudEnabled && (
+          <button className="btn" onClick={() => nav('auth')}>
+            {t('Sign in')}
+          </button>
+        )}
 
         <Group title={t('Preferences')}>
           <div className="space-y-3 px-5 py-4">

@@ -141,6 +141,8 @@ export interface AppState {
   synced: SyncMarks;
   /** oxirgi sinxron xatosi (tarjima kaliti), bo'sh = hammasi joyida */
   syncError: string;
+  /** kirmasdan, mehmon sifatida foydalanishni tanlagan */
+  guestMode?: boolean;
   profile: Profile;
   prefs: Prefs;
   lang: Lang;

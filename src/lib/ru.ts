@@ -103,4 +103,6 @@ export const RU: Record<string, string> = {
   "The administrator will see your name and email.": "Администратор увидит ваше имя и email.",
   "Sent. Thank you!": "Отправлено. Спасибо!",
   "Send": "Отправить",
+  "Continue as guest": "Продолжить как гость",
+  "Guest data stays only on this device.": "Данные гостя хранятся только на этом устройстве.",
 };

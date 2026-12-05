@@ -8,7 +8,7 @@ const TEXT = {
     title: 'Maxfiylik',
     updated: 'Yangilangan: 2026-yil 5-dekabr',
     parts: [
-      ['Hisob talab qilinadi', 'Dasturdan foydalanish uchun hisobga kirish kerak. Qurilmangizda ish nusxasi ham saqlanadi, shuning uchun kirgandan keyin internetsiz ishlaydi.'],
+      ['Hisob va mehmon rejimi', 'Hisob bilan kirsangiz, ma’lumot serverda ham saqlanadi. Mehmon sifatida kirsangiz, to‘plamlaringiz faqat shu qurilmada qoladi: ilova o‘chirilsa yoki brauzer tozalansa, yo‘qoladi.'],
       ['Hisob ochsangiz nima saqlanadi', 'Email, ism, foydalanuvchi nomi, o‘zingiz kiritgan bio va profil rasmi, to‘plamlar, kartalar va ularning rasmlari, papkalar, o‘rganish natijalari. Parol shifrlangan ko‘rinishda saqlanadi, uni hech kim ko‘ra olmaydi.'],
       ['Google orqali kirish', 'Google bizga ismingiz, emailingiz va profil rasmingiz manzilini beradi. Google parolingiz bizga kelmaydi.'],
       ['Hujjat skanerlash', 'Skanerlangan rasm qurilmangizda o‘qiladi va serverga yuborilmaydi. Til fayllari jsDelivr xizmatidan yuklanadi.'],
@@ -25,7 +25,7 @@ const TEXT = {
     title: 'Конфиденциальность',
     updated: 'Обновлено: 5 декабря 2026 г.',
     parts: [
-      ['Нужен аккаунт', 'Чтобы пользоваться приложением, нужно войти. Рабочая копия хранится и на устройстве, поэтому после входа всё работает без интернета.'],
+      ['Аккаунт и гостевой режим', 'С аккаунтом данные хранятся и на сервере. В гостевом режиме наборы остаются только на этом устройстве и пропадут при удалении приложения или очистке браузера.'],
       ['Что хранит аккаунт', 'Email, имя, имя пользователя, сведения о себе, наборы, карточки и картинки к ним, папки и результаты. Пароли хранятся в зашифрованном виде.'],
       ['Вход через Google', 'Google передаёт нам ваше имя, email и адрес фото профиля. Пароль Google мы не получаем.'],
       ['Сканирование документов', 'Снимок читается на вашем устройстве и никуда не отправляется. Языковые файлы загружаются с jsDelivr.'],
@@ -42,7 +42,7 @@ const TEXT = {
     title: 'Privacy',
     updated: 'Updated: 5 December 2026',
     parts: [
-      ['An account is required', 'You need to sign in to use the app. A working copy is also kept on your device, so it works offline after you sign in.'],
+      ['Account and guest mode', 'With an account your data is also stored on the server. As a guest your sets stay only on this device and are lost if you remove the app or clear the browser.'],
       ['What an account stores', 'Email, name, username, the bio and photo you add, sets, cards and their pictures, folders and study results. Passwords are stored hashed; nobody can read them.'],
       ['Google sign-in', 'Google gives us your name, email and profile picture address. We never receive your Google password.'],
       ['Document scanning', 'The picture you scan is read on your device and is not uploaded. Language files are downloaded from jsDelivr.'],
