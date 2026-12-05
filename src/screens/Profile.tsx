@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { COLORS, currentStreak, dayKey, getState, resetLocal, setLang, setPrefs, setProfile, useStore } from '../lib/store';
 import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
-import { Account, authMessage, cancelDeletion, cloudEnabled, hasSession, signedInWithPassword, requestDeletion, usesPassword, loadAccount, passwordOk, pendingSets, saveAccount, setPassword, signOut, sync } from '../lib/cloud';
+import { Account, authMessage, cancelDeletion, cloudEnabled, hasSession, signedInWithPassword, requestDeletion, usesPassword, loadAccount, passwordOk, pendingSets, saveAccount, setPassword, signOut, sync, needsRecentSignIn, signInGoogle } from '../lib/cloud';
 import { adminState } from '../lib/admin';
 import ApkLink from '../components/ApkLink';
 import FeedbackBox from '../components/FeedbackBox';
@@ -53,6 +53,7 @@ function DeleteAccount() {
   const [deletePublic, setDeletePublic] = useState(true);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState(false);
+  const [stale, setStale] = useState(false);
   useEffect(() => {
     loadAccount().then((a) => setPending(!!a.deletion_requested_at), () => {});
   }, []);
@@ -65,6 +66,7 @@ function DeleteAccount() {
         onClick={() => {
           setOpen(true);
           void usesPassword().then(setWithPassword);
+          void needsRecentSignIn().then(setStale);
         }}
       >
         {t('Delete account')}
@@ -93,9 +95,18 @@ function DeleteAccount() {
       <p className="text-[15px] text-mute">{t('After 30 days your data is permanently deleted.')}</p>
       <SwitchRow label={t('Delete my public sets too')} on={deletePublic} onChange={setDeletePublic} cls="py-1" />
       {withPassword && <input className="inp !bg-bg !py-3" type="password" required placeholder={t('Password')} aria-label={t('Password')} value={pw} autoComplete="current-password" onChange={(e) => setPw(e.target.value)} />}
-      <button className="btn !bg-bad !py-3" disabled={busy}>
-        {t('Delete account')}
-      </button>
+      {stale ? (
+        <>
+          <p className="rounded-2xl bg-warnbg p-3 text-[15px]">{t('First confirm it is you: sign in with the same Google account again, then return to Settings and delete within 10 minutes.')}</p>
+          <button type="button" className="btn !py-3" onClick={() => signInGoogle().catch((err) => toast(t(authMessage(err))))}>
+            {t('Confirm with Google')}
+          </button>
+        </>
+      ) : (
+        <button className="btn !bg-bad !py-3" disabled={busy}>
+          {t('Delete account')}
+        </button>
+      )}
       <button type="button" className="btn-sec !py-3" onClick={() => setOpen(false)}>
         {t('Cancel')}
       </button>

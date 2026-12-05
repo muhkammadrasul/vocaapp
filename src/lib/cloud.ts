@@ -159,6 +159,13 @@ export async function requestDeletion(password: string, deletePublic: boolean) {
   await sync();
   must(await c.rpc('request_account_deletion', { p_delete_public_sets: deletePublic }));
 }
+/** Faqat Google bilan kiradigan hisob oxirgi 10 daqiqada kirmagan bo'lsa, o'chirishdan oldin qayta tasdiqlashi kerak */
+export async function needsRecentSignIn(): Promise<boolean> {
+  const c = await sb();
+  const u = must(await c.auth.getSession()).session?.user;
+  if (!u || u.app_metadata?.providers?.includes('email')) return false;
+  return !(Date.now() - Date.parse(u.last_sign_in_at ?? '') <= 600_000);
+}
 export async function cancelDeletion() {
   const c = await sb();
   must(await c.rpc('cancel_account_deletion'));

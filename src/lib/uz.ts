@@ -620,4 +620,6 @@ export const UZ: Record<string, string> = {
   "Light": "Yorug'",
   "Dark": "Qorong'i",
   "Suggestions and complaints": "Taklif va shikoyat",
+  "First confirm it is you: sign in with the same Google account again, then return to Settings and delete within 10 minutes.": "Avval bu siz ekaningizni tasdiqlang: o'sha Google akkaunt bilan qayta kiring, keyin Sozlamalarga qaytib, 10 daqiqa ichida o'chiring.",
+  "Confirm with Google": "Google orqali tasdiqlash",
 };
