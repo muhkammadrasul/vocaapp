@@ -1,16 +1,14 @@
-/** Admin panel so'rovlari. Ruxsatni baza tekshiradi (admin roli + 2 bosqichli tekshiruv); bu yer faqat ko'rsatadi. */
+/** Admin panel so'rovlari. Ruxsatni baza tekshiradi (admin roli); bu yer faqat ko'rsatadi. */
 import { cloudEnabled, sb, must } from './cloud';
 import { getState } from './store';
 
-export type AdminState = 'none' | 'needs2fa' | 'ok';
+export type AdminState = 'none' | 'ok';
 
 export async function adminState(): Promise<AdminState> {
   if (!cloudEnabled || getState().profile.guest) return 'none';
   const c = await sb();
   const roles = must(await c.from('user_roles').select('role').eq('user_id', getState().profile.id).eq('role', 'admin').eq('status', 'active'));
-  if (!roles.length) return 'none';
-  const { data } = await c.auth.mfa.getAuthenticatorAssuranceLevel();
-  return data?.currentLevel === 'aal2' ? 'ok' : 'needs2fa';
+  return roles.length ? 'ok' : 'none';
 }
 
 export interface AdminUser {

@@ -54,8 +54,6 @@ export function authMessage(e: unknown): string {
   if (/image (upload|download)/.test(m)) return 'Some pictures were not synced. Try again.';
   if (m.includes('session expired')) return 'Your sign-in has expired. Sign in again.';
   if (m.includes('too many attempts')) return 'Too many tries. Wait a minute and try again.';
-  if (m.includes('code required')) return 'Sign out, sign in again and enter the code';
-  if (m.includes('totp') || m.includes('mfa') || m.includes('aal2')) return 'The code is wrong or has expired';
   if (m.includes('sign in again')) return 'Sign out, sign in again, then delete within 10 minutes';
   if (m.includes('deletion requested')) return 'This account is scheduled for deletion';
   if (m.includes('invalid login')) return 'Wrong email or password';
@@ -89,51 +87,9 @@ export async function signUp(input: { email: string; password: string; username:
 export async function signIn(email: string, password: string) {
   const c = await sb();
   const session = must(await c.auth.signInWithPassword({ email, password })).session;
-  if (await needsCode()) return { needsCode: true };
   await onSession(session);
-  return { needsCode: false };
 }
 
-// ---------- 2 bosqichli tekshiruv (autentifikator ilovasi) ----------
-/** Sessiya bor, lekin kod hali kiritilmagan */
-export async function needsCode(): Promise<boolean> {
-  if (!cloudEnabled) return false;
-  const c = await sb();
-  const { data, error } = await c.auth.mfa.getAuthenticatorAssuranceLevel();
-  // aniqlab bo'lmasa kirishni to'smaymiz: baza qoidalari baribir kodsiz ma'lumot bermaydi
-  return !error && data?.nextLevel === 'aal2' && data.currentLevel !== 'aal2';
-}
-export async function mfaFactor(): Promise<string | null> {
-  const c = await sb();
-  return must(await c.auth.mfa.listFactors()).totp?.[0]?.id ?? null;
-}
-export async function mfaEnroll(): Promise<{ id: string; qr: string; secret: string }> {
-  const c = await sb();
-  // oxiriga yetkazilmagan urinishlar tozalanadi
-  for (const f of must(await c.auth.mfa.listFactors()).all) if (f.status !== 'verified') must(await c.auth.mfa.unenroll({ factorId: f.id }));
-  const d = must(await c.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'VocaApp' }));
-  return { id: d.id, qr: d.totp.qr_code, secret: d.totp.secret };
-}
-export async function mfaVerify(factorId: string, code: string) {
-  const c = await sb();
-  must(await c.auth.mfa.challengeAndVerify({ factorId, code: code.trim() }));
-}
-/** Kirish paytidagi kod: to'g'ri bo'lsa hisob ochiladi */
-export async function mfaSignIn(code: string) {
-  const id = await mfaFactor();
-  if (!id) throw new Error('session expired');
-  await mfaVerify(id, code);
-  const c = await sb();
-  await onSession(must(await c.auth.getSession()).session);
-}
-export async function mfaDisable(factorId: string) {
-  const c = await sb();
-  must(await c.auth.mfa.unenroll({ factorId }));
-}
-export async function abandonSignIn() {
-  const c = await sb();
-  await c.auth.signOut({ scope: 'local' });
-}
 /** Supabase'da Google yoqilmagan bo'lsa, tugma ko'rsatilmaydi */
 export async function googleEnabled(): Promise<boolean> {
   if (!cloudEnabled) return false;
@@ -194,15 +150,12 @@ export async function usesPassword(): Promise<boolean> {
  * Hisobni o'chirish so'rovi (30 kun ichida bekor qilsa bo'ladi). Avval kim ekani qayta tasdiqlanadi:
  * parol bilan, faqat Google bo'lsa oxirgi 10 daqiqada kirgan bo'lishi kerak.
  */
-export async function requestDeletion(password: string, deletePublic: boolean, code = '') {
+export async function requestDeletion(password: string, deletePublic: boolean) {
   const c = await sb();
   const u = must(await c.auth.getSession()).session?.user;
   if (!u) throw new Error('session expired');
   if (u.app_metadata?.providers?.includes('email')) must(await c.auth.signInWithPassword({ email: u.email, password }));
   else if (Date.now() - Date.parse(u.last_sign_in_at ?? '') > 600_000) throw new Error('sign in again');
-  // parol bilan qayta kirish sessiyani 1-darajaga tushiradi: kod yana tasdiqlanadi
-  const factor = await mfaFactor();
-  if (factor) await mfaVerify(factor, code);
   await sync();
   must(await c.rpc('request_account_deletion', { p_delete_public_sets: deletePublic }));
 }
@@ -248,8 +201,6 @@ function onSession(sess: any): Promise<void> {
   if (getState().profile.id === u.id) return Promise.resolve();
   sessionBusy ??= (async () => {
     try {
-      // kod kiritilmaguncha mehmon ma'lumoti hisobga ko'chirilmaydi
-      if (await needsCode()) return;
       const name: string = u.user_metadata?.full_name || u.user_metadata?.username || String(u.email ?? 'User').split('@')[0];
       const color = COLORS[Math.abs([...String(u.id)].reduce((a, ch) => a + ch.charCodeAt(0), 0)) % COLORS.length];
       const s = getState();
@@ -342,7 +293,6 @@ async function runSync() {
   const me = getState().profile.id;
   const { data: sess } = await c.auth.getSession();
   if (sess.session?.user.id !== me) throw new Error('session expired');
-  if (await needsCode()) throw new Error('code required');
 
   // o'chirish so'ralgan hisobga baza yozishga ruxsat bermaydi
   const prof = must(await c.from('profiles').select('deletion_requested_at,avatar_path,updated_at').eq('id', me).single());

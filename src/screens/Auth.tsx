@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { abandonSignIn, authMessage, cloudEnabled, mfaSignIn, needsCode, googleEnabled, hasSession, passwordOk, sendReset, setPassword, signIn, signInGoogle, signUp, verifyResetCode } from '../lib/cloud';
+import { authMessage, cloudEnabled, googleEnabled, hasSession, passwordOk, sendReset, setPassword, signIn, signInGoogle, signUp, verifyResetCode } from '../lib/cloud';
 import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
 import { setLang, useStore } from '../lib/store';
@@ -24,7 +24,6 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
   const [msg, setMsg] = useState('');
 
   const [google, setGoogle] = useState(false);
-  const [askCode, setAskCode] = useState(false);
   /** qurilmada hisob bor, lekin kirish muddati tugagan: ma'lumotni o'chirmasdan qayta kirish */
   const [expired, setExpired] = useState(false);
   useEffect(() => {
@@ -36,18 +35,13 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
   useEffect(() => {
     if (!cloudEnabled || me.guest || start === 'reset') return;
     let live = true;
-    void Promise.all([hasSession(), needsCode()]).then(([ok, code]) => {
-      if (live && ok && !code) nav('home', undefined, undefined, true);
+    void hasSession().then((ok) => {
+      if (live && ok) nav('home', undefined, undefined, true);
     });
     return () => {
       live = false;
     };
   }, [me.guest]);
-  const [otp, setOtp] = useState('');
-  // Google yoki tasdiqlash havolasidan qaytganda ham kod so'raladi
-  useEffect(() => {
-    void needsCode().then(setAskCode);
-  }, []);
   useEffect(() => {
     void googleEnabled().then(setGoogle);
     // Google'dan xato bilan qaytilgan bo'lsa
@@ -82,7 +76,7 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
     const mail = email.trim();
     if (mode === 'in')
       return run(async () => {
-        if ((await signIn(mail, pw)).needsCode) return setAskCode(true);
+        await signIn(mail, pw);
         setExpired(false);
         toast(t('Signed in'));
         toHome();
@@ -114,7 +108,7 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
   };
 
   // hisobsiz odam ko'radigan birinchi sahifa
-  if (cloudEnabled && mode === 'welcome' && signedOut && !askCode)
+  if (cloudEnabled && mode === 'welcome' && signedOut)
     return (
       <section className="flex min-h-[100dvh] flex-col px-4 pb-32">
         <div className="flex items-center justify-between py-3">
@@ -174,45 +168,6 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
             <b className="mb-1 block text-[18px] text-white">{t('Cloud sync is off')}</b>
             {t('Accounts and sync need a Supabase project. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to your .env and rebuild. Until then everything is saved in this browser.')}
           </div>
-        ) : askCode ? (
-          <form
-            className="space-y-3 rounded-3xl bg-s2 p-5"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void run(async () => {
-                await mfaSignIn(otp);
-                setAskCode(false);
-                setOtp('');
-                if (mode !== 'reset') {
-                  toast(t('Signed in'));
-                  toHome();
-                }
-              });
-            }}
-          >
-            <p className="text-[18px]">{t('Enter the 6-digit code from your authenticator app.')}</p>
-            <input className="inp" autoFocus required inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" aria-label={t('Code')} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} />
-            {msg && (
-              <p role="alert" className="text-[15px] text-[#ffb3b3]">
-                {msg}
-              </p>
-            )}
-            <button className="btn" disabled={busy || otp.length !== 6}>
-              {busy ? '…' : t('Confirm')}
-            </button>
-            <button
-              type="button"
-              className="btn-sec"
-              onClick={() =>
-                void run(async () => {
-                  await abandonSignIn();
-                  setAskCode(false);
-                })
-              }
-            >
-              {t('Cancel')}
-            </button>
-          </form>
         ) : !signedOut && mode !== 'reset' && mode !== 'forgot' ? (
           // tasdiqlash havolasidan kelganda ham shu holat: shakl o'rniga natija
           <div className="space-y-3 rounded-3xl bg-s2 p-5" role="status">

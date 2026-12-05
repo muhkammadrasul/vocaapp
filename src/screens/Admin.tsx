@@ -48,9 +48,6 @@ export default function Admin() {
       <div className="space-y-4 px-5">
         {error && <p className="text-bad">{error}</p>}
         {state === 'none' && <Empty title={t('No access')} />}
-        {state === 'needs2fa' && (
-          <Empty title={t('Two-step verification is required')} sub={t('Turn it on in Profile, then sign out and sign in with the code.')} action={<button className="btn-sm" onClick={() => nav('profile')}>{t('Profile')}</button>} />
-        )}
         {state === 'ok' && data && (
           <>
             <div className="flex gap-3">
