@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { adminState, closeFeedback, AdminData, AdminState, blockSet, closeReport, decideTeacher, loadAdmin, REPORT_TYPES, setSuspended, loadUserVisits, loadVisitors, type Visitor, loadGuests, type Guest } from '../lib/admin';
 import { authMessage } from '../lib/cloud';
+import { announce } from '../lib/groups';
 import { back, nav } from '../lib/router';
 import { useStore } from '../lib/store';
 import { useT } from '../lib/i18n';
@@ -149,6 +150,45 @@ function Visits() {
   );
 }
 
+/** Hamma foydalanuvchining "Bildirishnomalar" bo'limiga e'lon */
+function Announce() {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+
+  if (!open)
+    return (
+      <button className="btn-sec !py-3" onClick={() => setOpen(true)}>
+        {t('Write an announcement')}
+      </button>
+    );
+  return (
+    <form
+      className="space-y-3 rounded-3xl bg-s2 p-4"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!(await confirmDialog(t('Send this announcement to all users? It cannot be taken back.'), t('Send')))) return;
+        try {
+          const n = await announce(text.trim());
+          toast(t('Sent to {n} users', { n }));
+          setText('');
+          setOpen(false);
+        } catch (err) {
+          toast(t(authMessage(err)));
+        }
+      }}
+    >
+      <textarea className="inp min-h-28" required maxLength={500} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Write your message')} aria-label={t('Write your message')} />
+      <button className="btn" disabled={!text.trim()}>
+        {t('Send')}
+      </button>
+      <button type="button" className="btn-sec !bg-s1" onClick={() => setOpen(false)}>
+        {t('Cancel')}
+      </button>
+    </form>
+  );
+}
+
 export default function Admin() {
   const t = useT();
   const me = useStore((s) => s.profile);
@@ -205,6 +245,7 @@ export default function Admin() {
                 </div>
               ))}
             </div>
+            <Announce />
             <div className="flex rounded-full bg-s1 p-1" role="tablist">
               {(
                 [

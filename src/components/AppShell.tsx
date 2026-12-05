@@ -9,6 +9,8 @@ import Auth from '@/screens/Auth';
 import { initPwa } from '@/lib/pwa';
 import { bindRouter, syncLocation, useRoute } from '@/lib/router';
 import TopBar from './TopBar';
+import { JOIN_KEY } from '@/lib/groups';
+import { nav } from '@/lib/router';
 import { BottomNav, DialogHost, ToastHost } from './ui';
 
 const noSubscribe = () => () => {};
@@ -54,9 +56,18 @@ function Frame({ children }: { children: ReactNode }) {
   const guest = useStore((s) => s.profile.guest);
   const guestMode = useStore((s) => !!s.guestMode);
   const closed = cloudEnabled && guest && !guestMode;
+  // taklif havolasi: kod eslab qolinadi, kirgandan keyin guruhga qo'shilish sahifasi ochiladi
+  // birinchi chizishdayoq saqlanadi: ichki ekran uni o'qishidan oldin bo'lishi shart
+  useState(() => {
+    const code = new URLSearchParams(location.search).get('join');
+    if (code) localStorage.setItem(JOIN_KEY, code.slice(0, 8));
+  });
+  useEffect(() => {
+    if (!guest && localStorage.getItem(JOIN_KEY) && r.name !== 'groups' && r.name !== 'classes') nav('groups');
+  }, [guest]);
   const locked = closed && !['auth', 'reset', 'privacy'].includes(r.name);
 
-  const showNav = !closed && (['home', 'library', 'search', 'profile', 'auth', 'reset', 'privacy', 'admin', 'settings', 'drafts', 'games', 'activity', 'tests'].includes(r.name) || (r.name === 'edit' && !r.id));
+  const showNav = !closed && (['home', 'library', 'search', 'profile', 'auth', 'reset', 'privacy', 'admin', 'settings', 'drafts', 'games', 'activity', 'tests', 'groups', 'classes', 'group', 'notices'].includes(r.name) || (r.name === 'edit' && !r.id));
   // planshet va kompyuterda yuqori panel; mashq va tahrirlash ekranlarida chalg'itmaydi
   const showTop = !closed && !['flash', 'learn', 'test', 'match', 'blast', 'edit'].includes(r.name);
   return (

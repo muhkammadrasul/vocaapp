@@ -20,10 +20,14 @@ const PATHS: Record<string, string> = {
   activity: '/activity',
   tests: '/tests',
   blast: '/study/blast',
+  groups: '/groups',
+  classes: '/classes',
+  group: '/group',
+  notices: '/notifications',
 };
 const CREATE = '/create';
 /** To'plam sahifasida ?id=, qolganlarida ?set= (docs/ARCHITECTURE.md) */
-const paramOf = (name: string) => (name === 'set' ? 'id' : 'set');
+const paramOf = (name: string) => (name === 'set' || name === 'group' ? 'id' : 'set');
 
 export function hrefOf(name: string, id?: string): string {
   if (name === 'edit' && !id) return CREATE;

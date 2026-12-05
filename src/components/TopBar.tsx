@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { nav, useRoute } from '../lib/router';
 import { useT } from '../lib/i18n';
 import { parkNewDraft, useStore } from '../lib/store';
+import { refreshUnread, useUnread } from '../lib/groups';
 import { MenuItem, useMenu } from './menu';
 import { Avatar, createFolder, Icon, IconName } from './ui';
 
@@ -14,6 +15,8 @@ export default function TopBar() {
   const [open, setOpen] = useState(false);
   const [plus, setPlus] = useState(false);
   const [q, setQ] = useState('');
+  const unread = useUnread();
+  useEffect(() => void refreshUnread(), [r.key, me.id]);
 
   const close = () => {
     setOpen(false);
@@ -37,6 +40,7 @@ export default function TopBar() {
       },
     },
     { label: t('Folder'), icon: 'folder', go: () => void createFolder(t) },
+    { label: t('Study group'), icon: 'people', go: () => nav('groups', undefined, { create: true }) },
   ];
 
   const row = (it: MenuItem) => (
@@ -51,6 +55,7 @@ export default function TopBar() {
     >
       <Icon n={it.icon} s={24} cls="shrink-0" />
       <span className="min-w-0 truncate">{it.label}</span>
+      {!!it.badge && <b className="ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-bad px-1.5 text-[13px]">{it.badge > 99 ? '99+' : it.badge}</b>}
     </button>
   );
   const line = <hr className="my-3 shrink-0 border-line" />;
@@ -58,8 +63,9 @@ export default function TopBar() {
   return (
     <>
       <header className="fixed inset-x-0 top-0 z-[60] hidden h-[72px] items-center gap-4 bg-bg px-4 md:flex">
-        <button className="ib shrink-0" aria-label={t('Menu')} aria-expanded={open} onClick={() => setOpen(true)}>
+        <button className="ib relative shrink-0" aria-label={t('Menu')} aria-expanded={open} onClick={() => setOpen(true)}>
           <Icon n="menu" s={28} />
+          {unread > 0 && <i className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-bad" />}
         </button>
         <form
           role="search"
