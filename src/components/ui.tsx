@@ -8,6 +8,7 @@ const P = {
   people: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.4-4 2.8-6 6-6s5.600 2 6 6"/><path d="M16 5.200a3.200 3.200 0 0 1 0 5.800M17.500 14.300c2.100.700 3.300 2.600 3.500 5.700"/>',
   school: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.500V17c3.500 2.500 8.500 2.500 12 0v-5.500M22 9v6"/>',
   bell: '<path d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21h4"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.500h8M8 12.500h5"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   cards: '<rect x="4" y="7" width="12" height="14" rx="2.5"/><path d="M8 3.5h8.5A3.5 3.5 0 0 1 20 7v10"/>',
   grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><path d="m14 14 5 5M19 14l-5 5"/>',

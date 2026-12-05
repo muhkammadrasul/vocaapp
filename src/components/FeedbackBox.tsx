@@ -5,9 +5,11 @@ import { useT } from '../lib/i18n';
 import { toast } from './ui';
 
 /** Taklif va shikoyat: faqat administratorga boradi */
-export default function FeedbackBox() {
+/** `onClose` berilsa (menyudagi oyna) shakl darrov ochiq turadi va yopilganda oyna ketadi */
+export default function FeedbackBox({ onClose }: { onClose?: () => void } = {}) {
   const t = useT();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!onClose);
+  const close = () => (onClose ? onClose() : setOpen(false));
   const [kind, setKind] = useState<Feedback['kind']>('suggestion');
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -18,7 +20,7 @@ export default function FeedbackBox() {
     try {
       await sendFeedback(kind, text.trim());
       setText('');
-      setOpen(false);
+      close();
       toast(t('Sent. Thank you!'));
     } catch (err) {
       toast(t(authMessage(err)));
@@ -47,7 +49,7 @@ export default function FeedbackBox() {
       <button className="btn" disabled={busy || !text.trim()}>
         {busy ? '…' : t('Send')}
       </button>
-      <button type="button" className="btn-sec !bg-s1" onClick={() => setOpen(false)}>
+      <button type="button" className="btn-sec !bg-s1" onClick={close}>
         {t('Cancel')}
       </button>
     </form>

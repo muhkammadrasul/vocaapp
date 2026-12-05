@@ -3,6 +3,8 @@ import { nav, useRoute } from '../lib/router';
 import { useT } from '../lib/i18n';
 import { parkNewDraft, useStore } from '../lib/store';
 import { refreshUnread, useUnread } from '../lib/groups';
+import { cloudEnabled } from '../lib/cloud';
+import FeedbackBox from './FeedbackBox';
 import { MenuItem, useMenu } from './menu';
 import { Avatar, createFolder, Icon, IconName } from './ui';
 
@@ -15,6 +17,7 @@ export default function TopBar() {
   const [open, setOpen] = useState(false);
   const [plus, setPlus] = useState(false);
   const [q, setQ] = useState('');
+  const [feedback, setFeedback] = useState(false);
   const unread = useUnread();
   useEffect(() => void refreshUnread(), [r.key, me.id]);
 
@@ -115,6 +118,15 @@ export default function TopBar() {
         <Avatar name={me.guest ? t('Guest') : me.name} color={me.color} photo={me.photo} size={46} onClick={() => nav('profile')} />
       </header>
 
+      {feedback && (
+        <div className="fixed inset-0 z-[90] hidden items-center justify-center bg-black/55 p-4 md:flex" onClick={() => setFeedback(false)}>
+          <div role="dialog" aria-label={t('Suggestions and complaints')} className="w-full max-w-[520px] rounded-[28px] bg-s2" onClick={(e) => e.stopPropagation()}>
+            <h3 className="px-5 pt-5 text-[22px] font-bold">{t('Suggestions and complaints')}</h3>
+            <FeedbackBox onClose={() => setFeedback(false)} />
+          </div>
+        </div>
+      )}
+
       {open && (
         <div className="fixed inset-0 z-[70] hidden bg-black/50 md:block" onClick={() => setOpen(false)}>
           <aside aria-label={t('Menu')} className="flex h-full w-[300px] flex-col gap-1 overflow-y-auto border-r border-line bg-bg px-3 pb-6" style={{ animation: 'fadeIn .15s' }} onClick={(e) => e.stopPropagation()}>
@@ -140,6 +152,23 @@ export default function TopBar() {
               <Icon n="plus" s={24} />
               {t('New folder')}
             </button>
+            {cloudEnabled && (
+              <>
+                {line}
+                <button
+                  className="flex w-full shrink-0 items-center gap-4 rounded-xl px-4 py-3 text-left text-[16px] font-semibold hover:bg-s1"
+                  onClick={() => {
+                    setOpen(false);
+                    // xabar yuborish uchun hisob kerak
+                    if (me.guest) nav('auth');
+                    else setFeedback(true);
+                  }}
+                >
+                  <Icon n="chat" s={24} />
+                  {t('Suggestions and complaints')}
+                </button>
+              </>
+            )}
           </aside>
         </div>
       )}
