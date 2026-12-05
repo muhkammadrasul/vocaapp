@@ -328,9 +328,6 @@ export default function Profile() {
   const sets = useStore((s) => s.sets);
   const progress = useStore((s) => s.progress);
   const tests = useStore((s) => s.tests);
-  const queue = useStore(pendingSets);
-  const syncError = useStore((s) => s.syncError);
-  const lastSync = useStore((s) => s.lastSync);
   const known = sets.flatMap((s) => s.cards).filter((c) => cardStatus(progress[c.id]) === 'know').length;
   const mineN = sets.filter((s) => !s.external && s.ownerId === me.id).length;
 
@@ -393,26 +390,6 @@ export default function Profile() {
             </div>
           ))}
 
-        {!me.guest && cloudEnabled && (
-          <div className="rounded-3xl bg-s1 p-5">
-            <div className="mb-3 flex justify-between text-[16px]">
-              <span className="text-mute">{t('Pending changes')}</span>
-              <b>{queue}</b>
-            </div>
-            <div className="mb-3 flex justify-between text-[16px]">
-              <span className="text-mute">{t('Last sync')}</span>
-              <b>{lastSync ? new Date(lastSync).toLocaleTimeString() : '—'}</b>
-            </div>
-            {syncError && (
-              <p className="mb-3 text-[15px] text-bad" role="alert">
-                {t('Sync failed')}: {t(syncError)}
-              </p>
-            )}
-            <button className="btn-sec !py-3" onClick={() => { void sync(); toast(t('Syncing…')); }}>
-              {syncError ? t('Retry sync') : t('Sync now')}
-            </button>
-          </div>
-        )}
 
         <Group title={t('Settings')}>
           <Row label={t('Settings')} value={t('Account, preferences, help')} onClick={() => nav('settings')} />
@@ -434,6 +411,9 @@ export function Settings() {
   const me = useStore((s) => s.profile);
   const lang = useStore((s) => s.lang);
   const prefs = useStore((s) => s.prefs);
+  const queue = useStore(pendingSets);
+  const syncError = useStore((s) => s.syncError);
+  const lastSync = useStore((s) => s.lastSync);
   const [installEv, setInstallEv] = useState<any>((window as any).__bip ?? null);
 
   useEffect(() => {
@@ -467,6 +447,26 @@ export function Settings() {
       <PageHeader title={t('Settings')} onBack={() => back('profile')} />
       <div className="space-y-5 px-5">
         {!me.guest && cloudEnabled && <AccountSettings />}
+        {!me.guest && cloudEnabled && (
+          <div className="rounded-3xl bg-s1 p-5">
+            <div className="mb-3 flex justify-between text-[16px]">
+              <span className="text-mute">{t('Pending changes')}</span>
+              <b>{queue}</b>
+            </div>
+            <div className="mb-3 flex justify-between text-[16px]">
+              <span className="text-mute">{t('Last sync')}</span>
+              <b>{lastSync ? new Date(lastSync).toLocaleTimeString() : '—'}</b>
+            </div>
+            {syncError && (
+              <p className="mb-3 text-[15px] text-bad" role="alert">
+                {t('Sync failed')}: {t(syncError)}
+              </p>
+            )}
+            <button className="btn-sec !py-3" onClick={() => { void sync(); toast(t('Syncing…')); }}>
+              {syncError ? t('Retry sync') : t('Sync now')}
+            </button>
+          </div>
+        )}
 
         <Group title={t('Preferences')}>
           <div className="space-y-3 px-5 py-4">
