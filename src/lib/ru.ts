@@ -104,5 +104,5 @@ export const RU: Record<string, string> = {
   "Sent. Thank you!": "Отправлено. Спасибо!",
   "Send": "Отправить",
   "Continue as guest": "Продолжить как гость",
-  "Guest data stays only on this device.": "Данные гостя хранятся только на этом устройстве.",
+  "To keep your results and use them later, sign up. Guest data stays only on this device.": "Чтобы сохранить результаты и пользоваться ими дальше, зарегистрируйтесь. Данные гостя хранятся только на этом устройстве.",
 };

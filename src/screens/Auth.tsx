@@ -153,7 +153,7 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
               </button>
             )}
           </div>
-          {me.guest && <p className="mt-3 text-[14px] text-mute">{t('Guest data stays only on this device.')}</p>}
+          {me.guest && <p className="mt-3 rounded-2xl bg-s1 px-4 py-3 text-[15px] leading-snug">{t('To keep your results and use them later, sign up. Guest data stays only on this device.')}</p>}
           {msg && (
             <p role="alert" className="mt-3 text-[15px] text-[#ffb3b3]">
               {msg}

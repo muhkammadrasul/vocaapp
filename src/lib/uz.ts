@@ -538,5 +538,5 @@ export const UZ: Record<string, string> = {
   "Sent. Thank you!": "Yuborildi. Rahmat!",
   "Send": "Yuborish",
   "Continue as guest": "Mehmon sifatida kirish",
-  "Guest data stays only on this device.": "Mehmon ma'lumoti faqat shu qurilmada saqlanadi.",
+  "To keep your results and use them later, sign up. Guest data stays only on this device.": "Natijalaringiz saqlanib qolishini va keyin ham foydalanishni xohlasangiz, ro'yxatdan o'ting. Mehmon ma'lumoti faqat shu qurilmada saqlanadi.",
 };
