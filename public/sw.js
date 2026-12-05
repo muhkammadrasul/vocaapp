@@ -1,6 +1,6 @@
 // Internetsiz ishlash: ilova sahifalari va ularning fayllari oldindan saqlanadi.
 // Sahifalar bo'sh qobiq (ma'lumot qurilmada), shuning uchun /set?id=... uchun ham bitta saqlangan /set yetadi.
-const CACHE = 'vocaapp-v48';
+const CACHE = 'vocaapp-v49';
 const ROUTES = [
   '/', '/create', '/edit', '/set', '/library', '/search', '/profile', '/auth/sign-in', '/auth/reset', '/privacy', '/admin', '/settings', '/drafts', '/games', '/activity', '/tests', '/groups', '/classes', '/group', '/notifications',
   '/study/flashcards', '/study/learn', '/study/test', '/study/match', '/study/blast',

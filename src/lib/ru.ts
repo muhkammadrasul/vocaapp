@@ -192,4 +192,6 @@ export const RU: Record<string, string> = {
   "Light": "Светлая",
   "Dark": "Тёмная",
   "Suggestions and complaints": "Предложения и жалобы",
+  "First confirm it is you: sign in with the same Google account again, then return to Settings and delete within 10 minutes.": "Сначала подтвердите, что это вы: снова войдите в тот же Google-аккаунт, затем вернитесь в настройки и удалите в течение 10 минут.",
+  "Confirm with Google": "Подтвердить через Google",
 };
