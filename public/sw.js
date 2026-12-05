@@ -1,8 +1,8 @@
 // Internetsiz ishlash: ilova sahifalari va ularning fayllari oldindan saqlanadi.
 // Sahifalar bo'sh qobiq (ma'lumot qurilmada), shuning uchun /set?id=... uchun ham bitta saqlangan /set yetadi.
-const CACHE = 'vocaapp-v45';
+const CACHE = 'vocaapp-v46';
 const ROUTES = [
-  '/', '/create', '/edit', '/set', '/library', '/search', '/profile', '/auth/sign-in', '/auth/reset', '/privacy', '/admin', '/settings', '/drafts', '/games', '/activity', '/tests',
+  '/', '/create', '/edit', '/set', '/library', '/search', '/profile', '/auth/sign-in', '/auth/reset', '/privacy', '/admin', '/settings', '/drafts', '/games', '/activity', '/tests', '/groups', '/classes', '/group', '/notifications',
   '/study/flashcards', '/study/learn', '/study/test', '/study/match', '/study/blast',
 ];
 const FILES = ['/manifest.webmanifest', '/favicon-48.png', '/icon-192.png', '/apple-touch-icon.png'];

@@ -517,3 +517,100 @@ describe('mehmondan hisobga', () => {
     assert.equal((await root_(`select * from public.guest_visits where device = $1`, [device])).length, 0);
   });
 });
+
+describe('guruh va sinf', () => {
+  let boshliq = '', azo = '', begona = '';
+  let toplam: { id: string; cards: string[] };
+  let guruh = '', kod = '';
+  const sees = (who: string | null) => count(who, `select 1 from public.study_sets where id = $1`, [toplam.id]);
+  const cardsSeen = (who: string | null) => count(who, `select 1 from public.flashcards where set_id = $1`, [toplam.id]);
+  const notes = (who: string) => rows(who, `select * from public.my_notifications()`);
+
+  before(async () => {
+    boshliq = await user('g-boshliq@example.com');
+    azo = await user('g-azo@example.com');
+    begona = await user('g-begona@example.com');
+    toplam = await makeSet(boshliq);
+    guruh = (await rows(boshliq, `select public.create_group('Do‘stlar', 'group') as id`))[0].id;
+    kod = (await rows(boshliq, `select * from public.my_groups()`))[0].code;
+  });
+
+  test('a’zo qo‘shilgan to‘plamni ko‘radi va o‘rganadi, tahrirlay olmaydi; begona va mehmon ko‘rmaydi', async () => {
+    assert.equal((await rows(azo, `select public.join_group('YOQKOD00') as id`))[0].id, null);
+    assert.equal(await sees(azo), 0);
+    assert.equal((await rows(azo, `select public.join_group($1) as id`, [kod.toLowerCase()]))[0].id, guruh);
+    assert.equal(await sees(azo), 0);
+    await rows(boshliq, `select public.add_group_set($1, $2)`, [guruh, toplam.id]);
+    assert.equal(await sees(azo), 1);
+    assert.equal(await cardsSeen(azo), 2);
+    assert.equal((await rows(azo, `select public.can_study_set($1) as ok`, [toplam.id]))[0].ok, true);
+    assert.equal((await rows(azo, `select public.can_view_set($1) as ok`, [toplam.id]))[0].ok, true);
+    assert.ok((await rows(azo, `select public.group_set_owner($1) as n`, [toplam.id]))[0].n);
+    assert.equal(await sees(begona), 0);
+    assert.equal(await sees(null), 0);
+    assert.equal(await cardsSeen(begona), 0);
+    await denied(run(azo, `update public.study_sets set title = 'x' where id = $1`, [toplam.id]));
+    await assert.rejects(rows(azo, `select public.copy_set($1)`, [toplam.id]), /not allowed/);
+  });
+
+  test('boshqaning to‘plamini guruhga qo‘shib bo‘lmaydi; begona guruhni ko‘rmaydi; jadvallar yopiq', async () => {
+    await assert.rejects(rows(azo, `select public.add_group_set($1, $2)`, [guruh, toplam.id]), /not allowed/);
+    const mine = await makeSet(begona);
+    await assert.rejects(rows(begona, `select public.add_group_set($1, $2)`, [guruh, mine.id]), /not allowed/);
+    assert.equal((await rows(begona, `select * from public.group_people($1)`, [guruh])).length, 0);
+    assert.equal((await rows(begona, `select * from public.group_content($1)`, [guruh])).length, 0);
+    const seen = await rows(azo, `select * from public.group_people($1)`, [guruh]);
+    assert.equal(seen.length, 2);
+    assert.ok(seen.every((x) => x.user_id === null && x.full_name === null));
+    for (const table of ['study_groups', 'group_members', 'group_sets', 'notifications']) {
+      await assert.rejects(rows(azo, `select * from public.${table}`), /permission denied/);
+    }
+    await assert.rejects(rows(null, `select * from public.my_groups()`), /permission denied/);
+  });
+
+  test('bildirishnomalar: a’zo va to‘plam haqida; o‘qilgach hisob nolga tushadi', async () => {
+    assert.ok((await notes(boshliq)).some((n) => n.type === 'member' && n.group_id === guruh));
+    const [n] = (await notes(azo)).filter((x) => x.type === 'set');
+    assert.equal(n.set_id, toplam.id);
+    assert.ok(n.set_title);
+    assert.ok((await rows(azo, `select public.unread_count() as n`))[0].n >= 1);
+    await rows(azo, `select public.mark_notifications_read()`);
+    assert.equal((await rows(azo, `select public.unread_count() as n`))[0].n, 0);
+  });
+
+  test('chiqqan a’zo to‘plamni ko‘rmaydi; egasi chiqa olmaydi, o‘chira oladi', async () => {
+    await assert.rejects(rows(boshliq, `select public.leave_group($1)`, [guruh]), /not allowed/);
+    await assert.rejects(rows(azo, `select public.delete_group($1)`, [guruh]), /not allowed/);
+    await rows(azo, `select public.leave_group($1)`, [guruh]);
+    assert.equal(await sees(azo), 0);
+    await rows(boshliq, `select public.delete_group($1)`, [guruh]);
+    assert.equal((await rows(boshliq, `select * from public.my_groups()`)).length, 0);
+  });
+
+  test('sinfni faqat tasdiqlangan o‘qituvchi ochadi; o‘quvchi kodni ko‘rmaydi va to‘plam qo‘sha olmaydi', async () => {
+    const ustoz = await user('g-ustoz@example.com');
+    const shogird = await user('g-shogird@example.com');
+    await assert.rejects(rows(ustoz, `select public.create_group('7-A', 'class')`), /not allowed/);
+    await rows(ustoz, `select public.apply_teacher()`);
+    await assert.rejects(rows(ustoz, `select public.create_group('7-A', 'class')`), /not allowed/);
+    await root_(`update public.user_roles set status = 'active' where user_id = $1 and role = 'teacher'`, [ustoz]);
+    const sinf = (await rows(ustoz, `select public.create_group('7-A', 'class') as id`))[0].id;
+    const code = (await rows(ustoz, `select * from public.my_groups()`))[0].code;
+    await rows(shogird, `select public.join_group($1)`, [code]);
+    assert.equal((await rows(shogird, `select * from public.my_groups()`))[0].code, null);
+    const own = await makeSet(shogird);
+    await assert.rejects(rows(shogird, `select public.add_group_set($1, $2)`, [sinf, own.id]), /not allowed/);
+    const people = await rows(ustoz, `select * from public.group_people($1)`, [sinf]);
+    assert.ok(people.every((x) => x.user_id !== null));
+  });
+
+  test('ulashilganda xabar; e’lonni faqat admin yuboradi', async () => {
+    const kim = await user('g-kim@example.com', { username: 'gkimxon' });
+    const s = await makeSet(boshliq);
+    await rows(boshliq, `select public.share_set($1, 'gkimxon', false)`, [s.id]);
+    assert.equal((await notes(kim)).filter((n) => n.type === 'share' && n.set_id === s.id).length, 1);
+    await assert.rejects(rows(boshliq, `select public.admin_announce('salom')`), /not allowed/);
+    await rows(admin, `select public.admin_announce('Yangilik!')`);
+    assert.ok((await notes(kim)).some((n) => n.type === 'announcement' && n.message === 'Yangilik!'));
+  });
+});

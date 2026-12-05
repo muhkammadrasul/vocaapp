@@ -17,7 +17,9 @@ export async function openRemoteSet(id: string): Promise<boolean> {
   const isPublic = r.visibility === 'public';
   const creator = mine ? null : must(await c.from('creators').select('*').eq('id', r.owner_id).maybeSingle());
   const { media } = await downloadMedia(c, [r]);
-  const set = fromRemote(r, '@' + (mine?.owner_username ?? creator?.username ?? 'user'), undefined, media);
+  // guruh yoki sinf to'plami: muallif nomi alohida so'raladi
+  const viaGroup = mine || creator || getState().profile.guest ? null : (await c.rpc('group_set_owner', { p_set: id })).data;
+  const set = fromRemote(r, '@' + (mine?.owner_username ?? creator?.username ?? viaGroup ?? 'user'), undefined, media);
   putPreview({ ...set, ownerPhoto: creatorPhoto(creator), external: true, isPublic, allowCopy: mine?.can_copy || (isPublic && r.allow_copy) });
   return true;
 }
