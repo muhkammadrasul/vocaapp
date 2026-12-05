@@ -614,3 +614,75 @@ describe('guruh va sinf', () => {
     assert.ok((await notes(kim)).some((n) => n.type === 'announcement' && n.message === 'Yangilik!'));
   });
 });
+
+describe('push bildirishnomalar', () => {
+  let a = '', b = '';
+  const sub = (who: string, endpoint: string, lang = 'uz') =>
+    rows(who, `select public.save_push_subscription($1, 'p256', 'auth', $2)`, [endpoint, lang]);
+  const posts = async () => (await root_(`select body from net_test.calls order by id`)).map((r) => r.body);
+
+  before(async () => {
+    // pg_net o'rnida soxta funksiya: yuborilgan so'rovlarni yozib qo'yadi
+    await db.exec(`create schema if not exists net; create schema if not exists net_test;
+      create table if not exists net_test.calls (id serial primary key, url text, body jsonb, headers jsonb);
+      create or replace function net.http_post(url text, body jsonb, headers jsonb) returns bigint language sql as
+        $$ insert into net_test.calls (url, body, headers) values (url, body, headers) returning id $$;`);
+    await root_(`insert into private.push_config (url, secret) values ('https://example.test/api/push', repeat('s', 40)) on conflict (id) do update set url = excluded.url, secret = excluded.secret`);
+    a = await user('push-a@example.com', { username: 'pusha' });
+    b = await user('push-b@example.com', { username: 'pushb' });
+  });
+
+  test('obuna: faqat kirgan foydalanuvchi; jadval yopiq; boshqa hisobga o‘tadi', async () => {
+    await assert.rejects(rows(null as any, `select public.save_push_subscription('https://push.test/1', 'k', 'a', 'uz')`), /permission denied/);
+    await sub(a, 'https://push.test/1');
+    await assert.rejects(rows(a, `select * from public.push_subscriptions`), /permission denied/);
+    await sub(b, 'https://push.test/1', 'xx');
+    const r = await root_(`select user_id, lang from public.push_subscriptions where endpoint = 'https://push.test/1'`);
+    assert.equal(r[0].user_id, b);
+    assert.equal(r[0].lang, 'en');
+    await rows(a, `select public.delete_push_subscription('https://push.test/1')`);
+    assert.equal((await root_(`select 1 from public.push_subscriptions where endpoint = 'https://push.test/1'`)).length, 1);
+    await rows(b, `select public.delete_push_subscription('https://push.test/1')`);
+    assert.equal((await root_(`select 1 from public.push_subscriptions where endpoint = 'https://push.test/1'`)).length, 0);
+    await assert.rejects(sub(a, 'http://not-https.test/1'), /check/);
+  });
+
+  test('bildirishnoma yozilganda push serverga foydalanuvchi tilida yuboriladi; obunasizga yuborilmaydi', async () => {
+    await sub(a, 'https://push.test/a', 'uz');
+    const before = (await posts()).length;
+    const s = await makeSet(b);
+    await rows(b, `select public.share_set($1, 'pusha', false)`, [s.id]);
+    const sent = (await posts()).slice(before);
+    assert.equal(sent.length, 1);
+    const m = sent[0].messages[0];
+    assert.equal(m.endpoint, 'https://push.test/a');
+    assert.match(m.body, /@pushb sizga “To‘plam” to‘plamini ulashdi/);
+    assert.equal(m.url, '/set?id=' + s.id);
+    const h = (await root_(`select headers from net_test.calls order by id desc limit 1`))[0].headers;
+    assert.equal(h.Authorization, 'Bearer ' + 's'.repeat(40));
+    const n2 = (await posts()).length;
+    await rows(a, `select public.share_set($1, 'pushb', false)`, [(await makeSet(a)).id]);
+    assert.equal((await posts()).length, n2);
+  });
+
+  test('push_gone faqat maxfiy kalit bilan o‘chiradi', async () => {
+    await assert.rejects(rows(null as any, `select public.push_gone('noto‘g‘ri', array['https://push.test/a'])`), /not allowed/);
+    await rows(null as any, `select public.push_gone($1, array['https://push.test/a'])`, ['s'.repeat(40)]);
+    assert.equal((await root_(`select 1 from public.push_subscriptions where endpoint = 'https://push.test/a'`)).length, 0);
+  });
+
+  test('kunlik eslatma: takrorlanadigan so‘z bo‘lsa bir marta; ilova ro‘yxatida ko‘rinmaydi', async () => {
+    await sub(a, 'https://push.test/a2', 'ru');
+    const s = await makeSet(a);
+    await rows(a, `insert into public.user_card_progress (user_id, card_id, box, next_review, right_count) values ($1, $2, 1, now() - interval '1 hour', 1)`, [a, s.cards[0]]);
+    await assert.rejects(rows(a, `select public.queue_review_reminders()`), /permission denied/);
+    const before = (await posts()).length;
+    await root_(`select public.queue_review_reminders()`);
+    await root_(`select public.queue_review_reminders()`);
+    const sent = (await posts()).slice(before);
+    assert.equal(sent.length, 1);
+    assert.match(sent[0].messages[0].body, /Пора повторить слова: 1/);
+    assert.equal((await rows(a, `select * from public.my_notifications()`)).filter((x) => x.type === 'review').length, 0);
+    assert.equal((await rows(a, `select public.unread_count() as n`))[0].n, (await rows(a, `select * from public.my_notifications()`)).filter((x) => x.unread).length);
+  });
+});

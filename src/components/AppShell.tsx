@@ -10,6 +10,8 @@ import { initPwa } from '@/lib/pwa';
 import { bindRouter, syncLocation, useRoute } from '@/lib/router';
 import TopBar from './TopBar';
 import { applyTheme } from '@/lib/theme';
+import { refreshPush } from '@/lib/push';
+import { initSound } from '@/lib/sound';
 import { JOIN_KEY } from '@/lib/groups';
 import { nav } from '@/lib/router';
 import { BottomNav, DialogHost, ToastHost } from './ui';
@@ -27,6 +29,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     void initCloud();
     initPwa();
+    initSound();
   }, []);
 
   if (!ready) return empty;
@@ -52,6 +55,9 @@ function Frame({ children }: { children: ReactNode }) {
 
   useEffect(() => bindRouter(router), [router]);
   const theme = useStore((s) => s.prefs.theme);
+  const uid = useStore((s) => s.profile.id);
+  const lang = useStore((s) => s.lang);
+  useEffect(() => void refreshPush(), [uid, lang]);
   useEffect(() => {
     applyTheme(theme);
     if (theme !== 'system') return;

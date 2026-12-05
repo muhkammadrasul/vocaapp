@@ -1,6 +1,6 @@
 // Internetsiz ishlash: ilova sahifalari va ularning fayllari oldindan saqlanadi.
 // Sahifalar bo'sh qobiq (ma'lumot qurilmada), shuning uchun /set?id=... uchun ham bitta saqlangan /set yetadi.
-const CACHE = 'vocaapp-v50';
+const CACHE = 'vocaapp-v51';
 const ROUTES = [
   '/', '/create', '/edit', '/set', '/library', '/search', '/profile', '/auth/sign-in', '/auth/reset', '/privacy', '/admin', '/settings', '/drafts', '/games', '/activity', '/tests', '/groups', '/classes', '/group', '/notifications',
   '/study/flashcards', '/study/learn', '/study/test', '/study/match', '/study/blast',
@@ -72,4 +72,36 @@ self.addEventListener('fetch', (e) => {
     );
   }
   // Qolgani (Next.js'ning ichki so'rovlari) internetdan: uzilsa, Next sahifani to'liq qayta yuklaydi
+});
+
+// ---------- push bildirishnomalar (ilova yopiq bo'lsa ham) ----------
+self.addEventListener('push', (e) => {
+  let d = {};
+  try {
+    d = e.data ? e.data.json() : {};
+  } catch {
+    d = { body: e.data ? e.data.text() : '' };
+  }
+  e.waitUntil(
+    self.registration.showNotification(d.title || 'VocaApp', {
+      body: d.body || '',
+      icon: '/icon-192.png',
+      tag: d.tag || undefined,
+      renotify: !!d.tag,
+      vibrate: [120, 60, 120],
+      data: { url: d.url || '/' },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || '/', self.location.origin).href;
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      const win = list.find((c) => new URL(c.url).origin === self.location.origin);
+      if (!win) return self.clients.openWindow(url);
+      return win.focus().then(() => win.navigate(url)).catch(() => self.clients.openWindow(url));
+    })
+  );
 });
