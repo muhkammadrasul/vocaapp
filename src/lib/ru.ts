@@ -96,4 +96,11 @@ export const RU: Record<string, string> = {
   "Not registered": "Без регистрации",
   "Download the Android app": "Скачать приложение для Android",
   "Device storage is full: new changes may be lost. Stay online until they sync, and remove some pictures.": "Память устройства заполнена: новые изменения могут потеряться. Не отключайте интернет до синхронизации и удалите часть картинок.",
+  "Complaint": "Жалоба",
+  "Suggestion": "Предложение",
+  "Send a suggestion or complaint": "Отправить предложение или жалобу",
+  "Write your message": "Напишите сообщение",
+  "The administrator will see your name and email.": "Администратор увидит ваше имя и email.",
+  "Sent. Thank you!": "Отправлено. Спасибо!",
+  "Send": "Отправить",
 };

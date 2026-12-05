@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { adminState, AdminData, AdminState, blockSet, closeReport, decideTeacher, loadAdmin, REPORT_TYPES, setSuspended, loadUserVisits, loadVisitors, type Visitor, loadGuests, type Guest } from '../lib/admin';
+import { adminState, closeFeedback, AdminData, AdminState, blockSet, closeReport, decideTeacher, loadAdmin, REPORT_TYPES, setSuspended, loadUserVisits, loadVisitors, type Visitor, loadGuests, type Guest } from '../lib/admin';
 import { authMessage } from '../lib/cloud';
 import { back, nav } from '../lib/router';
 import { useStore } from '../lib/store';
@@ -188,7 +188,7 @@ export default function Admin() {
               {(
                 [
                   ['visits', t('Visits'), 0],
-                  ['reports', t('Reports'), data.reports.length],
+                  ['reports', t('Reports'), data.reports.length + (data.feedback?.length ?? 0)],
                   ['users', t('Users'), 0],
                   ['teachers', t('Teachers'), data.teachers.length],
                 ] as const
@@ -207,9 +207,23 @@ export default function Admin() {
               </>
             )}
 
+            {tab === 'reports' && (
+              <>
+                {data.feedback === null && <p className="text-bad">{t('Something went wrong. Try again.')}</p>}
+                {data.feedback?.map((x) => (
+                  <div key={x.id} className={card}>
+                    <b className="block text-[17px]">{t(x.kind === 'complaint' ? 'Complaint' : 'Suggestion')} · {x.name}</b>
+                    <span className="block text-[13px] text-mute">{x.email} · {when(x.created_at)}</span>
+                    <p className="mt-1 whitespace-pre-wrap break-words text-[15px]">{x.message}</p>
+                    <button className="btn-sm mt-3" onClick={() => act(() => closeFeedback(x.id))}>{t('Resolved')}</button>
+                  </div>
+                ))}
+              </>
+            )}
+
             {tab === 'reports' &&
               (data.reports.length === 0 ? (
-                <Empty title={t('Nothing here yet')} />
+                !data.feedback?.length && <Empty title={t('Nothing here yet')} />
               ) : (
                 data.reports.map((r) => {
                   const blocked = !!r.study_sets?.blocked_at;

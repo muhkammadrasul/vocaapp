@@ -31,6 +31,8 @@ export interface AdminData {
   counts: { users: number; sets: number; publicSets: number };
   users: AdminUser[];
   reports: Report[];
+  /** null: bazada hali skript ishga tushirilmagan */
+  feedback: Feedback[] | null;
   teachers: { user_id: string; name: string }[];
 }
 
@@ -45,11 +47,13 @@ export async function loadAdmin(): Promise<AdminData> {
   const users: AdminUser[] = must(await c.from('profiles').select('id,username,full_name,created_at,suspended_at,deletion_requested_at').order('created_at', { ascending: false }).limit(200));
   const reports: Report[] = must(await c.from('moderation_reports').select('id,type,details,created_at,set_id,study_sets(title,visibility,blocked_at)').eq('status', 'open').order('created_at').limit(100));
   const pending: { user_id: string }[] = must(await c.from('user_roles').select('user_id').eq('role', 'teacher').eq('status', 'pending'));
+  const fb = await c.rpc('admin_feedback');
   const names = new Map(users.map((u) => [u.id, u.full_name || u.username]));
   return {
     counts: { users: await count(head('profiles')), sets: await count(head('study_sets')), publicSets: await count(head('study_sets').eq('visibility', 'public')) },
     users,
     reports,
+    feedback: fb.error ? null : fb.data,
     teachers: pending.map((p) => ({ user_id: p.user_id, name: names.get(p.user_id) ?? p.user_id })),
   };
 }
@@ -119,4 +123,21 @@ export interface Guest {
 export async function loadGuests(): Promise<Guest[]> {
   const c = await sb();
   return must(await c.rpc('admin_guests'));
+}
+
+export interface Feedback {
+  id: string;
+  kind: 'suggestion' | 'complaint';
+  message: string;
+  created_at: string;
+  name: string;
+  email: string;
+}
+export async function sendFeedback(kind: Feedback['kind'], message: string) {
+  const c = await sb();
+  must(await c.rpc('send_feedback', { p_kind: kind, p_message: message }));
+}
+export async function closeFeedback(id: string) {
+  const c = await sb();
+  must(await c.rpc('admin_close_feedback', { p_id: id }));
 }
