@@ -15,6 +15,7 @@ const PATHS: Record<string, string> = {
   privacy: '/privacy',
   admin: '/admin',
   settings: '/settings',
+  drafts: '/drafts',
 };
 const CREATE = '/create';
 /** To'plam sahifasida ?id=, qolganlarida ?set= (docs/ARCHITECTURE.md) */

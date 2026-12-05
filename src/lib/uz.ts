@@ -514,4 +514,10 @@ export const UZ: Record<string, string> = {
   "Achievements": "Yutuqlar",
   "Study tomorrow to keep your streak going!": "Seriyani davom ettirish uchun ertaga ham o‘qing!",
   "Study today to keep your streak going!": "Seriyani davom ettirish uchun bugun o‘qing!",
+  "Drafts": "Qoralamalar",
+  "No drafts": "Qoralama yo‘q",
+  "Unfinished work appears here automatically.": "Tugallanmagan ishlar bu yerga o‘zi tushadi.",
+  "Untitled": "Nomsiz",
+  "Delete draft": "Qoralamani o‘chirish",
+  "Delete this draft?": "Bu qoralama o‘chirilsinmi?",
 };

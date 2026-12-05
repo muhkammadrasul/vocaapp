@@ -236,6 +236,26 @@ export function removeShortcut(folderId: string, setId: string) {
 export function saveDraft(key: string, set: StudySet) {
   update((s) => ({ drafts: { ...s.drafts, [key]: set } }));
 }
+/** Tugallanmagan yangi to'plam o'z o'rniga qo'yiladi: "Yaratish" bo'sh sahifadan boshlanadi */
+export function parkNewDraft() {
+  update((s) => {
+    if (!s.drafts.new) return {};
+    const { new: current, ...rest } = s.drafts;
+    const drafts: Record<string, StudySet> = { ...rest, [`new-${uid()}`]: current };
+    return { drafts };
+  });
+}
+/** Ro'yxatdagi qoralamani davom ettirish uchun muharrir o'rniga qaytaradi */
+export function resumeDraft(key: string) {
+  const picked = state.drafts[key];
+  if (!picked || key === 'new') return;
+  parkNewDraft();
+  update((s) => {
+    const drafts: Record<string, StudySet> = { ...s.drafts, new: picked };
+    delete drafts[key];
+    return { drafts };
+  });
+}
 export function clearDraft(key: string) {
   update((s) => {
     if (!s.drafts[key]) return {};
