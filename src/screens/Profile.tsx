@@ -470,26 +470,6 @@ export function Settings() {
           </div>
         </div>
         {!me.guest && cloudEnabled && <AccountSettings />}
-        {!me.guest && cloudEnabled && (
-          <div className="rounded-3xl bg-s1 p-5">
-            <div className="mb-3 flex justify-between text-[16px]">
-              <span className="text-mute">{t('Pending changes')}</span>
-              <b>{queue}</b>
-            </div>
-            <div className="mb-3 flex justify-between text-[16px]">
-              <span className="text-mute">{t('Last sync')}</span>
-              <b>{lastSync ? new Date(lastSync).toLocaleTimeString() : '—'}</b>
-            </div>
-            {syncError && (
-              <p className="mb-3 text-[15px] text-bad" role="alert">
-                {t('Sync failed')}: {t(syncError)}
-              </p>
-            )}
-            <button className="btn-sec !py-3" onClick={() => { void sync(); toast(t('Syncing…')); }}>
-              {syncError ? t('Retry sync') : t('Sync now')}
-            </button>
-          </div>
-        )}
 
         <Group title={t('Preferences')}>
           <div className="space-y-3 px-5 py-4">
@@ -582,6 +562,26 @@ export function Settings() {
           </button>}
           {!me.guest && cloudEnabled && <DeleteAccount />}
         </div>
+        {!me.guest && cloudEnabled && (
+          <div className="rounded-3xl bg-s1 p-5">
+            <div className="mb-3 flex justify-between text-[16px]">
+              <span className="text-mute">{t('Pending changes')}</span>
+              <b>{queue}</b>
+            </div>
+            <div className="mb-3 flex justify-between text-[16px]">
+              <span className="text-mute">{t('Last sync')}</span>
+              <b>{lastSync ? new Date(lastSync).toLocaleTimeString() : '—'}</b>
+            </div>
+            {syncError && (
+              <p className="mb-3 text-[15px] text-bad" role="alert">
+                {t('Sync failed')}: {t(syncError)}
+              </p>
+            )}
+            <button className="btn-sec !py-3" onClick={() => { void sync(); toast(t('Syncing…')); }}>
+              {syncError ? t('Retry sync') : t('Sync now')}
+            </button>
+          </div>
+        )}
         <p className="pb-4 text-center text-[13px] text-mute">VocaApp 1.0</p>
       </div>
     </section>
