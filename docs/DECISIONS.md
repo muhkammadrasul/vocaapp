@@ -95,3 +95,4 @@ o'rganish ekranlari o'rtada. Telefon ko'rinishi o'zgarmagan. Dizayn va ranglar s
 46. "Zaxira eksporti" va "barcha qurilmalardan chiqish" tugmalari yana olib tashlandi. Tanlangan rang profil rasmining hoshiyasi: bosh sahifa, Profil va Sozlamalarda.
 47. Muharrir: faqat Term va Definition ko'rinadi (qolgani "⋮" ichida), sozlamalar alohida oynada, bepul skanerlash (tesseract.js, foydalanuvchi ruxsati bilan o'rnatildi). Profil: sozlamalar, faollik, haftalik seriya.
 48. Qoralamalar bo'limi: tugallanmagan ish avtomatik saqlanadi; "Yaratish" bo'sh sahifadan boshlaydi, eski ish Qoralamalarda qoladi. Qoralamalar shu qurilmada saqlanadi.
+49. "Parolni o'zgartirish" faqat parol bilan kirilganda ko'rinadi (Google bilan kirilganda yashirin).

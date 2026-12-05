@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { COLORS, currentStreak, dayKey, getState, resetLocal, setLang, setPrefs, setProfile, useStore } from '../lib/store';
 import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
-import { Account, authMessage, avatarUrl, cancelDeletion, cloudEnabled, hasSession, mfaDisable, mfaEnroll, mfaFactor, mfaVerify, requestDeletion, usesPassword, loadAccount, passwordOk, pendingSets, saveAccount, setPassword, signOut, sync, uploadAvatar } from '../lib/cloud';
+import { Account, authMessage, avatarUrl, cancelDeletion, cloudEnabled, hasSession, signedInWithPassword, mfaDisable, mfaEnroll, mfaFactor, mfaVerify, requestDeletion, usesPassword, loadAccount, passwordOk, pendingSets, saveAccount, setPassword, signOut, sync, uploadAvatar } from '../lib/cloud';
 import { fileToDataUrl } from '../lib/study';
 import { adminState } from '../lib/admin';
 import { cardStatus } from '../lib/study';
@@ -185,6 +185,10 @@ function DeleteAccount() {
 function AccountSettings() {
   const t = useT();
   const [admin, setAdmin] = useState(false);
+  const [byPassword, setByPassword] = useState(false);
+  useEffect(() => {
+    signedInWithPassword().then(setByPassword, () => {});
+  }, []);
   useEffect(() => {
     adminState().then((a) => setAdmin(a !== 'none'), () => {});
   }, []);
@@ -291,6 +295,7 @@ function AccountSettings() {
       </form>
       </Row>
       <Row label="Email" value={email} />
+      {byPassword && (
       <Row label={t('Change password')}>
       <form
         className="space-y-3"
@@ -312,6 +317,7 @@ function AccountSettings() {
         </button>
       </form>
       </Row>
+      )}
       <Row label={t('Two-step verification')}>
         <TwoFactor />
       </Row>
