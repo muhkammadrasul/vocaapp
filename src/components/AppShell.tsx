@@ -3,9 +3,10 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { cloudEnabled, initCloud } from '@/lib/cloud';
-import { getState } from '@/lib/store';
+import { useStore } from '@/lib/store';
+import Auth from '@/screens/Auth';
 import { initPwa } from '@/lib/pwa';
-import { bindRouter, nav, syncLocation, useRoute } from '@/lib/router';
+import { bindRouter, syncLocation, useRoute } from '@/lib/router';
 import { BottomNav, DialogHost, ToastHost } from './ui';
 
 const noSubscribe = () => () => {};
@@ -40,24 +41,15 @@ function Frame({ children }: { children: ReactNode }) {
   useEffect(() => bindRouter(router), [router]);
   useEffect(() => syncLocation(query ? `${pathname}?${query}` : pathname), [pathname, query]);
 
-  // Mehmon bosh sahifaga kirganda bir marta ro'yxatdan o'tish so'raladi. Havola orqali to'plam ochilganda
-  // yoki internet bo'lmaganda xalaqit bermaydi.
-  useEffect(() => {
-    if (!cloudEnabled || pathname !== '/' || !getState().profile.guest || !navigator.onLine) return;
-    try {
-      if (sessionStorage.getItem('vocaapp-welcomed')) return;
-      sessionStorage.setItem('vocaapp-welcomed', '1');
-    } catch {
-      return;
-    }
-    nav('auth');
-  }, []);
+  // Hisobga kirmaguncha faqat kirish sahifasi (maxfiylik matni va parol tiklash ochiq qoladi)
+  const guest = useStore((s) => s.profile.guest);
+  const locked = cloudEnabled && guest && !['auth', 'reset', 'privacy'].includes(r.name);
 
-  const showNav = ['home', 'library', 'search', 'profile', 'auth', 'reset', 'privacy', 'admin', 'settings'].includes(r.name) || (r.name === 'edit' && !r.id);
+  const showNav = !(cloudEnabled && guest) && (['home', 'library', 'search', 'profile', 'auth', 'reset', 'privacy', 'admin', 'settings'].includes(r.name) || (r.name === 'edit' && !r.id));
   return (
-    <div className={showNav ? 'shell with-nav' : 'shell'} data-route={r.name}>
+    <div className={showNav ? 'shell with-nav' : 'shell'} data-route={locked ? 'auth' : r.name}>
       <main key={r.key} className="view">
-        {children}
+        {locked ? <Auth start="signin" /> : children}
       </main>
       {showNav && <BottomNav />}
       <ToastHost />

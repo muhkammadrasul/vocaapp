@@ -423,7 +423,7 @@ export default function Profile() {
 }
 
 const HELP = [
-  ['Where are my words kept?', 'As a guest, only in this browser. After signing in, also in your account, so they appear on your other devices.'],
+  ['Where are my words kept?', 'In your account, with a copy on this device, so they appear on your other devices.'],
   ['Does it work without internet?', 'Yes. Sets on this device can be studied offline and changes are sent when you are back online.'],
   ['How do I delete my account?', 'Use “Delete account” at the bottom of this page. You can cancel within 30 days.'],
 ] as const;
