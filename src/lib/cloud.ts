@@ -6,7 +6,7 @@ import type { AppState, StudySet } from '../types';
 import { COLORS, getState, hooks, resetLocal, subscribeStore, update } from './store';
 import { communitySets } from './seed';
 import {
-  adopt, allRows, emptyMarks, fromRemote, hash, isUuid, mergeAttempts, mergeFolders, mergeProgress, mergeSets, mergeUserSets, localMedia, payload, planSets, remotePaths,
+  adopt, allRows, emptyMarks, hasUnsynced, fromRemote, hash, isUuid, mergeAttempts, mergeFolders, mergeProgress, mergeSets, mergeUserSets, localMedia, payload, planSets, remotePaths,
   progressRows, RemoteSet, rowMark, setMark, userSetMark, userSetRows,
 } from './sync';
 import { uid } from './study';
@@ -124,19 +124,33 @@ export async function hasSession() {
   return !!must(await c.auth.getSession()).session;
 }
 
-/** Chiqishdan oldin hammasi yuborilganmi */
+/** `work` tugasa true; `ms` ichida tugamasa false (ish orqada davom etadi) */
+const within = (work: Promise<unknown>, ms: number) =>
+  Promise.race([work.then(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), ms))]);
+
+/** Chiqish. Yuborilmagan narsa bo'lmasa darrov chiqadi; bor bo'lsa qisqa muddat yuborishga uriniladi. */
 export async function signOut(force = false, everywhere = false): Promise<boolean> {
-  await sync();
-  if (!force && getState().syncError) return false;
+  if (!force && hasUnsynced(getState())) {
+    await within(sync(), 6000);
+    if (getState().syncError || hasUnsynced(getState())) return false;
+  }
+  let done = false;
   try {
     const c = await sb();
-    const { error } = await c.auth.signOut({ scope: everywhere ? 'global' : 'local' });
-    if (everywhere && error) throw error;
+    const out = c.auth.signOut({ scope: everywhere ? 'global' : 'local' }).then(({ error }: { error: unknown }) => {
+      if (everywhere && error) throw error;
+    });
+    done = await within(out, everywhere ? 10_000 : 1500);
   } catch (e) {
     // boshqa qurilmalarni chiqarib bo'lmasa, buni yashirmaymiz; oddiy chiqish internetsiz ham ishlaydi
     if (everywhere) throw e;
   }
+  // server javobini kutmaymiz: kirish kalitini shu qurilmadan o'zimiz o'chiramiz
+  if (!done) Object.keys(localStorage).filter((k) => /^sb-.*-auth-token/.test(k)).forEach((k) => localStorage.removeItem(k));
+  const unfinished = running;
   resetLocal();
+  // orqada qolgan sinxronlash eski hisob ma'lumotini qaytarib yozib qo'ymasin
+  void unfinished?.finally(() => getState().profile.guest && resetLocal());
   return true;
 }
 

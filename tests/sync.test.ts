@@ -1,7 +1,7 @@
 /** Sinxronlash qoidalari: mehmon ma'lumotini ko'chirish, rejalash va birlashtirish */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { adopt, allRows, emptyMarks, fromRemote, isUuid, mediaPath, payload, mergeAttempts, mergeFolders, mergeSets, planSets, setMark, type RemoteSet } from '../src/lib/sync.ts';
+import { adopt, allRows, hasUnsynced, emptyMarks, fromRemote, isUuid, mediaPath, payload, mergeAttempts, mergeFolders, mergeSets, planSets, setMark, type RemoteSet } from '../src/lib/sync.ts';
 
 const id = () => crypto.randomUUID();
 const set = (over: object = {}): any => ({
@@ -133,4 +133,11 @@ test('allRows: 1000 tadan ortiq qator toliq yuklanadi', async () => {
   const rows = Array.from({ length: 2500 }, (_, i) => i);
   assert.deepEqual(await allRows(async (a, b) => ({ data: rows.slice(a, b + 1), error: null })), rows);
   await assert.rejects(allRows(async () => ({ data: null, error: new Error('x') })));
+});
+
+test('hasUnsynced: yuborilmagan toplam bor, belgisi saqlangach yoq', () => {
+  const x = set();
+  const s = state({ sets: [x], synced: emptyMarks(), shortcuts: {}, favorites: [], studies: {}, starred: {}, tests: [], matches: [], progress: {}, folders: [], trash: [] });
+  assert.equal(hasUnsynced(s), true);
+  assert.equal(hasUnsynced(state({ ...s, sets: [], synced: emptyMarks() })), false);
 });
