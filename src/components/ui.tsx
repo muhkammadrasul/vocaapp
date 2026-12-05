@@ -120,7 +120,7 @@ export function Ring({ p, size, sw, color, track = '#3b3e72', children }: { p: n
   );
 }
 
-export function Avatar({ name, color, size = 44, onClick, photo }: { name: string; color: string; size?: number; onClick?: () => void; photo?: string }) {
+export function Avatar({ name, color, size = 44, onClick, photo, ring }: { name: string; color: string; size?: number; onClick?: () => void; photo?: string; ring?: boolean }) {
   // rasm yuklanmasa (internet yo'q, o'chirilgan) harf ko'rsatiladi
   const [failed, setFailed] = useState('');
   const Tag: any = onClick ? 'button' : 'div';
@@ -129,7 +129,7 @@ export function Avatar({ name, color, size = 44, onClick, photo }: { name: strin
       onClick={onClick}
       aria-label={onClick ? 'Profile' : undefined}
       className="grid shrink-0 place-items-center overflow-hidden rounded-full font-bold text-white"
-      style={{ width: size, height: size, background: `linear-gradient(135deg, ${color}, #a64cff)`, fontSize: size * 0.42 }}
+      style={{ width: size, height: size, background: `linear-gradient(135deg, ${color}, #a64cff)`, fontSize: size * 0.42, ...(ring ? { boxShadow: `0 0 0 2px #0a092d, 0 0 0 5px ${color}` } : {}) }}
     >
       {photo && failed !== photo ? (
         <img src={photo} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" onError={() => setFailed(photo)} />

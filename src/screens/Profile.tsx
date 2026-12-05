@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { COLORS, currentStreak, getState, resetLocal, setLang, setPrefs, setProfile, useStore } from '../lib/store';
 import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
-import { Account, authMessage, avatarUrl, cancelDeletion, cloudEnabled, hasSession, signedInWithPassword, mfaDisable, mfaEnroll, mfaFactor, mfaVerify, requestDeletion, usesPassword, loadAccount, passwordOk, pendingSets, saveAccount, setPassword, signOut, sync, uploadAvatar } from '../lib/cloud';
+import { Account, authMessage, avatarUrl, cancelDeletion, cloudEnabled, hasSession, mfaDisable, mfaEnroll, mfaFactor, mfaVerify, requestDeletion, usesPassword, loadAccount, passwordOk, pendingSets, saveAccount, setPassword, signOut, sync, uploadAvatar } from '../lib/cloud';
 import { fileToDataUrl } from '../lib/study';
 import { adminState } from '../lib/admin';
 import { cardStatus } from '../lib/study';
@@ -185,10 +185,6 @@ function DeleteAccount() {
 function AccountSettings() {
   const t = useT();
   const [admin, setAdmin] = useState(false);
-  const [byPassword, setByPassword] = useState(false);
-  useEffect(() => {
-    signedInWithPassword().then(setByPassword, () => {});
-  }, []);
   useEffect(() => {
     adminState().then((a) => setAdmin(a !== 'none'), () => {});
   }, []);
@@ -295,7 +291,6 @@ function AccountSettings() {
       </form>
       </Row>
       <Row label="Email" value={email} />
-      {byPassword && (
       <Row label={t('Change password')}>
       <form
         className="space-y-3"
@@ -317,7 +312,6 @@ function AccountSettings() {
         </button>
       </form>
       </Row>
-      )}
       <Row label={t('Two-step verification')}>
         <TwoFactor />
       </Row>
@@ -357,7 +351,7 @@ export default function Profile() {
       />
       <div className="space-y-5 px-5">
         <div className="flex items-center gap-4 rounded-3xl bg-s2 p-5">
-          <Avatar name={me.guest ? t('Guest') : me.name} color={me.color} photo={me.photo} size={64} />
+          <Avatar name={me.guest ? t('Guest') : me.name} color={me.color} photo={me.photo} ring size={64} />
           <div className="min-w-0 flex-1">
             <div className="truncate text-[22px] font-bold">{me.guest && me.name === 'Guest' ? t('Guest') : me.name}</div>
             <div className="truncate text-[15px] text-mute">{me.guest ? t('Guest, data stays on this device') : me.email}</div>
@@ -397,6 +391,9 @@ export default function Profile() {
           ))}
 
 
+        <Group title={t('Settings')}>
+          <Row label={t('Settings')} value={t('Account, preferences, help')} onClick={() => nav('settings')} />
+        </Group>
       </div>
     </section>
   );
@@ -431,6 +428,13 @@ export function Settings() {
     <section className="pb-32">
       <PageHeader title={t('Settings')} onBack={() => back('profile')} />
       <div className="space-y-5 px-5">
+        <div className="flex items-center gap-4 rounded-3xl bg-s2 p-5">
+          <Avatar name={me.guest ? t('Guest') : me.name} color={me.color} photo={me.photo} ring size={64} />
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[22px] font-bold">{me.guest && me.name === 'Guest' ? t('Guest') : me.name}</div>
+            <div className="truncate text-[15px] text-mute">{me.guest ? t('Guest, data stays on this device') : me.email}</div>
+          </div>
+        </div>
         {!me.guest && cloudEnabled && <AccountSettings />}
         {!me.guest && cloudEnabled && (
           <div className="rounded-3xl bg-s1 p-5">
@@ -465,8 +469,8 @@ export function Settings() {
             </div>
           </div>
           <div className="space-y-3 px-5 py-4">
-            <b className="block text-[18px] font-semibold">{t('Avatar color')}</b>
-            <div className="flex gap-2" role="radiogroup" aria-label={t('Avatar color')}>
+            <b className="block text-[18px] font-semibold">{t('Photo border color')}</b>
+            <div className="flex gap-2" role="radiogroup" aria-label={t('Photo border color')}>
               {COLORS.map((c) => (
                 <button key={c} role="radio" aria-checked={me.color === c} aria-label={c} onClick={() => setProfile({ color: c })} className={`h-9 flex-1 rounded-full border-2 ${me.color === c ? 'border-white' : 'border-transparent'}`} style={{ background: c }} />
               ))}
