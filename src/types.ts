@@ -13,6 +13,8 @@ export interface StudySet {
   id: string;
   ownerId: string;
   ownerName: string;
+  /** boshqaning ommaviy to'plami: muallif rasmi */
+  ownerPhoto?: string;
   title: string;
   description: string;
   isPublic: boolean;
