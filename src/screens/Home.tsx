@@ -61,7 +61,7 @@ export default function Home() {
 
   return (
     <section className="pb-32" style={{ background: 'linear-gradient(180deg,#14125f 0,#0a092d 340px)' }}>
-      <div className="flex items-center gap-3 px-5 pb-2.5 pt-[18px]">
+      <div className="flex items-center gap-3 px-5 pb-2.5 pt-[18px] md:hidden">
         <form
           role="search"
           className="relative min-w-0 flex-1"

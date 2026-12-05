@@ -163,8 +163,8 @@ select {
   .shell[data-route='search'] > main {
     max-width: 1120px;
   }
-  .shell.with-nav {
-    padding-left: 96px;
+  .shell.with-top {
+    padding-top: 72px;
   }
   /* bosh sahifadagi rangli fon butun kenglikka */
   .shell[data-route='home'] {
@@ -173,10 +173,5 @@ select {
   }
   .shell[data-route='home'] > main > section {
     background: none !important;
-  }
-}
-@media (min-width: 1100px) {
-  .shell.with-nav {
-    padding-left: 232px;
   }
 }

@@ -8,10 +8,10 @@ const parse = (href: string) => {
 };
 
 test('har bir ekran manzilga va qaytib o‘sha ekranga aylanadi', () => {
-  for (const name of ['set', 'edit', 'flash', 'learn', 'test', 'match']) {
+  for (const name of ['set', 'edit', 'flash', 'learn', 'test', 'match', 'blast']) {
     assert.deepEqual(parse(hrefOf(name, 'abc-123')), { name, id: 'abc-123' });
   }
-  for (const name of ['home', 'library', 'search', 'profile', 'auth']) {
+  for (const name of ['home', 'library', 'search', 'profile', 'auth', 'games', 'activity', 'tests']) {
     assert.deepEqual(parse(hrefOf(name)), { name, id: undefined });
   }
 });
@@ -22,6 +22,6 @@ test('id siz tahrirlash yangi to‘plam yaratish sahifasi', () => {
 });
 
 test('noma’lum yoki yashirilgan ekran bosh sahifaga tushadi', () => {
-  assert.equal(hrefOf('blast'), '/');
+  assert.equal(hrefOf('blocks'), '/');
   assert.equal(parse('/yoq').name, 'home');
 });

@@ -16,6 +16,10 @@ const PATHS: Record<string, string> = {
   admin: '/admin',
   settings: '/settings',
   drafts: '/drafts',
+  games: '/games',
+  activity: '/activity',
+  tests: '/tests',
+  blast: '/study/blast',
 };
 const CREATE = '/create';
 /** To'plam sahifasida ?id=, qolganlarida ?set= (docs/ARCHITECTURE.md) */

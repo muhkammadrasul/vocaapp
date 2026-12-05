@@ -376,6 +376,9 @@ export function saveBest(kind: 'blocks' | 'blast', setId: string, score: number)
 }
 
 // folders ------------------------------------------------------------------------
+export function togglePin(id: string) {
+  update((s) => ({ pinned: s.pinned?.includes(id) ? s.pinned.filter((x) => x !== id) : [...(s.pinned ?? []), id] }));
+}
 export function addFolder(name: string) {
   const f: Folder = { id: uid(), name };
   update((s) => ({ folders: [...s.folders, f] }));

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { addFolder, deleteFolder, purgeSet, removeShortcut, restoreSet, saveExternal, setStatus, useStore } from '../lib/store';
-import { back, nav } from '../lib/router';
+import { addFolder, deleteFolder, purgeSet, removeShortcut, restoreSet, saveExternal, setStatus, togglePin, useStore } from '../lib/store';
+import { back, nav, useRoute } from '../lib/router';
 import { useT } from '../lib/i18n';
 import { authMessage, cloudEnabled, searchPublic } from '../lib/cloud';
 import { sharedWithMe } from '../lib/share';
@@ -58,8 +58,10 @@ export default function Library() {
   const progress = useStore((s) => s.progress);
   const starred = useStore((s) => s.starred);
   const trash = useStore((s) => s.trash);
-  const [view, setView] = useState<View>('sets');
-  const [open, setOpen] = useState<string | null>(null);
+  const route = useRoute();
+  const pinned = useStore((s) => s.pinned);
+  const [view, setView] = useState<View>(route.name === 'library' ? (route.extra?.tab ?? 'sets') : 'sets');
+  const [open, setOpen] = useState<string | null>(route.name === 'library' ? (route.extra?.open ?? null) : null);
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<SortBy>('opened');
 
@@ -104,6 +106,11 @@ export default function Library() {
             </span>
             <Icon n={isOpen ? 'up' : 'down'} />
           </button>
+          {opts.onDelete && (
+            <button className={`ib max-md:!hidden ${pinned?.includes(key) ? 'text-gold' : 'text-mute'}`} aria-label={pinned?.includes(key) ? t('Unpin folder') : t('Pin folder')} aria-pressed={!!pinned?.includes(key)} onClick={() => togglePin(key)}>
+              <Icon n="pin" s={20} />
+            </button>
+          )}
           {opts.onDelete && (
             <button className="ib mr-2 text-bad" aria-label={t('Delete folder')} onClick={opts.onDelete}>
               <Icon n="trash" s={20} />

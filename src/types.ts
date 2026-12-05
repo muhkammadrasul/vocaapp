@@ -143,6 +143,8 @@ export interface AppState {
   syncError: string;
   /** kirmasdan, mehmon sifatida foydalanishni tanlagan */
   guestMode?: boolean;
+  /** yon menyuga qadalgan jildlar (shu qurilmada) */
+  pinned?: string[];
   profile: Profile;
   prefs: Prefs;
   lang: Lang;
