@@ -369,6 +369,7 @@ const LICENSES = ['Next.js — MIT', 'React — MIT', 'Supabase JS — MIT', 'Ta
 
 export function Settings() {
   const t = useT();
+  const [leaving, setLeaving] = useState(false);
   const me = useStore((s) => s.profile);
   const lang = useStore((s) => s.lang);
   const prefs = useStore((s) => s.prefs);
@@ -516,17 +517,20 @@ export function Settings() {
           {!me.guest && (
             <button
               className="btn-sec"
+              disabled={leaving}
               onClick={async () => {
                 if (!(await confirmDialog(t('Sign out of your account?'), t('Sign out'), true))) return;
+                setLeaving(true);
                 if (!(await signOut())) {
-                  if (!(await confirmDialog(t('Some changes are not synced and will be lost. Sign out anyway?'), t('Sign out'), true))) return;
+                  if (!(await confirmDialog(t('Some changes are not synced and will be lost. Sign out anyway?'), t('Sign out'), true))) return setLeaving(false);
                   await signOut(true);
                 }
+                setLeaving(false);
                 toast(t('Signed out'));
                 toHome();
               }}
             >
-              {t('Sign out')}
+              {leaving ? t('Signing out…') : t('Sign out')}
             </button>
           )}
           {me.guest && <button

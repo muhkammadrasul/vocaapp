@@ -385,3 +385,20 @@ export async function allRows<T = any>(page: (from: number, to: number) => Promi
     if ((data?.length ?? 0) < size) return out;
   }
 }
+
+/** Serverga hali yuborilmagan narsa bormi. Yo'q bo'lsa, chiqishda sinxronlashni kutish shart emas. */
+export function hasUnsynced(s: AppState): boolean {
+  const plan = planSets(s);
+  if (plan.save.length || plan.purge.length) return true;
+  const synced = s.sets.filter((x) => s.synced.sets[x.id]);
+  const setIds = new Set(synced.map((x) => x.id));
+  const cardIds = new Set(synced.flatMap((x) => x.cards.map((k) => k.id)));
+  if (progressRows(s, cardIds).some((r) => s.synced.cards[r.card_id] !== rowMark(r))) return true;
+  if (userSetRows(s, setIds).some((r) => s.synced.marks[r.set_id] !== userSetMark(r))) return true;
+  const folders = s.folders.filter((f) => isUuid(f.id));
+  if (folders.some((f) => s.synced.folders[f.id] !== hash(f.name))) return true;
+  if (Object.keys(s.synced.folders).some((id) => !s.folders.some((f) => f.id === id))) return true;
+  if (folders.some((f) => (s.synced.shortcuts[f.id] ?? hash([])) !== hash((s.shortcuts[f.id] ?? []).filter((id) => setIds.has(id))))) return true;
+  const done = new Set(s.synced.attempts);
+  return [...s.tests, ...s.matches].some((a) => isUuid(a.id) && setIds.has(a.setId) && !done.has(a.id));
+}
