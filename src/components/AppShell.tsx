@@ -45,7 +45,7 @@ function Frame({ children }: { children: ReactNode }) {
   const guest = useStore((s) => s.profile.guest);
   const locked = cloudEnabled && guest && !['auth', 'reset', 'privacy'].includes(r.name);
 
-  const showNav = !(cloudEnabled && guest) && (['home', 'library', 'search', 'profile', 'auth', 'reset', 'privacy', 'admin', 'settings'].includes(r.name) || (r.name === 'edit' && !r.id));
+  const showNav = !(cloudEnabled && guest) && (['home', 'library', 'search', 'profile', 'auth', 'reset', 'privacy', 'admin', 'settings', 'drafts'].includes(r.name) || (r.name === 'edit' && !r.id));
   return (
     <div className={showNav ? 'shell with-nav' : 'shell'} data-route={locked ? 'auth' : r.name}>
       <main key={r.key} className="view">

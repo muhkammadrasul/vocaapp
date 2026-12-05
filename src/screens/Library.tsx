@@ -87,6 +87,7 @@ export default function Library() {
   ];
   const listView = view === 'sets' || view === 'recent' || view === 'favorites' || view === 'saved';
 
+  const draftCount = useStore((s) => Object.keys(s.drafts).filter((k) => k.startsWith('new') || s.sets.some((x) => x.id === k)).length + s.sets.filter((x) => x.status === 'draft' && !s.drafts[x.id]).length);
   const list = (items: StudySet[]) => <div className="md:grid md:grid-cols-2 xl:grid-cols-3">{items.map((s) => <SetRow key={s.id} s={s} mine={isMine(s)} />)}</div>;
   const noMatch = <Empty title={t('No sets found')} sub={t('Try another word.')} />;
 
@@ -215,6 +216,12 @@ export default function Library() {
         </>
       )}
 
+      {view === 'sets' && draftCount > 0 && (
+        <button className="mx-5 mb-2 flex w-[calc(100%-40px)] items-center gap-3 rounded-2xl bg-s1 px-4 py-3 text-left font-semibold md:hidden" onClick={() => nav('drafts')}>
+          <Icon n="edit" s={20} cls="text-gold" />
+          {t('Drafts')} ({draftCount})
+        </button>
+      )}
       {view === 'shared' && <SharedWithMe />}
       {view === 'folders' && (
         <div className="px-5">

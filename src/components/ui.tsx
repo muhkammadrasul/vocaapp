@@ -1,7 +1,7 @@
 import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import { nav, useRoute } from '../lib/router';
 import { useT } from '../lib/i18n';
-import { addFolder } from '../lib/store';
+import { addFolder, parkNewDraft } from '../lib/store';
 
 // ---------- icons ----------
 const P = {
@@ -340,20 +340,22 @@ export function BottomNav() {
     nav('library');
   };
   const choices: { label: string; icon: IconName; go: () => void }[] = [
-    { label: t('Flashcard set'), icon: 'plus', go: () => nav('edit') },
+    { label: t('Flashcard set'), icon: 'plus', go: () => { parkNewDraft(); nav('edit'); } },
     { label: t('Folder'), icon: 'folder', go: () => void newFolder() },
   ];
-  const items: { name: string; label: string; icon: IconName; go: () => void; on: boolean }[] = [
+  const items: { name: string; label: string; icon: IconName; go: () => void; on: boolean; wide?: boolean }[] = [
     { name: 'home', label: t('Home'), icon: 'home', go: () => nav('home'), on: r.name === 'home' },
     { name: 'create', label: t('Create'), icon: 'plus', go: () => setCreating(true), on: r.name === 'edit' && !r.id },
     { name: 'library', label: t('Library'), icon: 'folder', go: () => nav('library'), on: r.name === 'library' || r.name === 'search' },
     { name: 'profile', label: t('Profile'), icon: 'user', go: () => nav('profile'), on: r.name === 'profile' || r.name === 'auth' },
+    // keng ekrandagi yon menyuda; telefonda Kutubxona orqali kiriladi
+    { name: 'drafts', label: t('Drafts'), icon: 'edit', go: () => nav('drafts'), on: r.name === 'drafts', wide: true },
   ];
   return (
     <>
     <nav className="fixed bottom-0 left-1/2 z-50 flex w-full max-w-[560px] -translate-x-1/2 border-t border-line bg-bg/95 px-2 pb-5 pt-2.5 backdrop-blur-md md:left-0 md:top-0 md:w-[96px] md:translate-x-0 md:flex-col md:gap-2 md:border-r md:border-t-0 md:pt-6 min-[1100px]:w-[232px] min-[1100px]:px-3" aria-label="Main">
       {items.map((it) => (
-        <button key={it.name} onClick={it.go} aria-label={it.label} aria-current={it.on ? 'page' : undefined} className={`flex flex-1 flex-col items-center gap-0.5 py-1 md:flex-none md:rounded-2xl md:py-3 md:hover:bg-s1 min-[1100px]:flex-row min-[1100px]:gap-4 min-[1100px]:px-4 ${it.on ? 'text-white md:bg-s1' : 'text-[#8e97c8]'}`}>
+        <button key={it.name} onClick={it.go} aria-label={it.label} aria-current={it.on ? 'page' : undefined} className={`${it.wide ? 'hidden md:flex' : 'flex'} flex-1 flex-col items-center gap-0.5 py-1 md:flex-none md:rounded-2xl md:py-3 md:hover:bg-s1 min-[1100px]:flex-row min-[1100px]:gap-4 min-[1100px]:px-4 ${it.on ? 'text-white md:bg-s1' : 'text-[#8e97c8]'}`}>
           <Icon n={it.icon} s={28} />
           <span className="text-[12px] font-medium min-[1100px]:text-[18px]">{it.label}</span>
         </button>
