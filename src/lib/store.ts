@@ -149,7 +149,7 @@ export function touchStreak() {
   const y = new Date();
   y.setDate(y.getDate() - 1);
   const count = s.last === dayKey(y) ? s.count + 1 : 1;
-  update(() => ({ streak: { last: today, count } }));
+  update(() => ({ streak: { last: today, count, days: [...(s.days ?? []), today].slice(-60) } }));
   enqueue({ t: 'streak' });
 }
 
