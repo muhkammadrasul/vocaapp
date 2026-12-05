@@ -118,9 +118,7 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
     return (
       <section className="flex min-h-[100dvh] flex-col px-4 pb-32">
         <div className="flex items-center justify-between py-3">
-          <button className="ib" aria-label="Back" onClick={() => back()}>
-            <Icon n="back" />
-          </button>
+          <span />
           <div className="flex rounded-full bg-s1 p-1" role="radiogroup" aria-label={t('Language')}>
             {(['uz', 'en'] as const).map((l) => (
               <button key={l} role="radio" aria-checked={lang === l} onClick={() => setLang(l)} className={`rounded-full px-4 py-2 text-[15px] font-semibold ${lang === l ? 'bg-brand' : 'text-mute'}`}>
@@ -163,11 +161,6 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
               {t('Log in')}
             </button>
           </p>
-          <p className="mt-4">
-            <button className="text-[15px] text-mute" onClick={() => nav('home')}>
-              {t('Continue without an account')}
-            </button>
-          </p>
         </div>
       </section>
     );
@@ -177,7 +170,7 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
 
   return (
     <section className="pb-32">
-      <PageHeader title={title} onBack={() => (mode === 'reset' || mode === 'welcome' ? back() : mode === 'forgot' ? go('in') : go('welcome'))} />
+      <PageHeader title={title} onBack={() => (mode === 'reset' ? back() : mode === 'forgot' ? go('in') : go('welcome'))} />
       <div className="px-5">
         {!cloudEnabled ? (
           <div className="rounded-3xl bg-s1 p-5 text-[16px] leading-relaxed text-mute">
@@ -308,13 +301,6 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
             {t('Privacy')}
           </button>
         </p>
-        {me.guest && (
-          <p className="pt-5 text-center">
-            <button type="button" className="text-[15px] text-mute" onClick={() => nav('home')}>
-              {t('Continue without an account')}
-            </button>
-          </p>
-        )}
       </div>
     </section>
   );

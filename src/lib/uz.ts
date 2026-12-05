@@ -492,4 +492,5 @@ export const UZ: Record<string, string> = {
   "Yes. Sets on this device can be studied offline and changes are sent when you are back online.": "Ha. Qurilmadagi to‘plamlarni internetsiz o‘rganasiz, o‘zgarishlar ulanish qaytganda yuboriladi.",
   "How do I delete my account?": "Hisobni qanday o‘chiraman?",
   "Use “Delete account” at the bottom of this page. You can cancel within 30 days.": "Shu sahifa pastidagi “Hisobni o‘chirish” orqali. 30 kun ichida bekor qilsa bo‘ladi.",
+  "In your account, with a copy on this device, so they appear on your other devices.": "Hisobingizda saqlanadi, nusxasi shu qurilmada ham turadi, shuning uchun boshqa qurilmalarda chiqadi.",
 };
