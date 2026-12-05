@@ -6,7 +6,7 @@ import { PageHeader } from '../components/ui';
 const TEXT = {
   uz: {
     title: 'Maxfiylik',
-    updated: 'Yangilangan: 2026-yil 4-dekabr',
+    updated: 'Yangilangan: 2026-yil 5-dekabr',
     parts: [
       ['Hisob talab qilinadi', 'Dasturdan foydalanish uchun hisobga kirish kerak. Qurilmangizda ish nusxasi ham saqlanadi, shuning uchun kirgandan keyin internetsiz ishlaydi.'],
       ['Hisob ochsangiz nima saqlanadi', 'Email, ism, foydalanuvchi nomi, o‘zingiz kiritgan bio va profil rasmi, to‘plamlar, kartalar va ularning rasmlari, papkalar, o‘rganish natijalari. Parol shifrlangan ko‘rinishda saqlanadi, uni hech kim ko‘ra olmaydi.'],
@@ -15,6 +15,7 @@ const TEXT = {
       ['Qayerda saqlanadi', 'Baza va fayllar Supabase xizmatida (Seul), sayt Vercel xizmatida. Bu xizmatlar texnik jurnallar (masalan, IP manzil) yuritishi mumkin.'],
       ['Kim ko‘radi', 'Shaxsiy to‘plamlar va natijalarni faqat siz ko‘rasiz; dastur egasi va administratorlar texnik xizmat uchun bazaga kira oladi. “Ommaviy” deb belgilagan to‘plamingiz, foydalanuvchi nomingiz va profil rasmingiz hammaga ko‘rinadi.'],
       ['Tashriflar', 'Hisobingiz bilan dasturni qachon ochganingiz (sana va vaqt) yoziladi. Hisobsiz kirilganda ham qurilmaga berilgan tasodifiy kod, qurilma turi, til va vaqt yoziladi (ism va IP manzil saqlanmaydi, 180 kundan keyin o‘chiriladi). Buni faqat dastur administratori ko‘radi.'],
+      ['Taklif va shikoyat', 'Yuborgan xabaringiz ismingiz va emailingiz bilan saqlanadi. Uni faqat dastur administratori ko‘radi. Hisob o‘chirilsa, xabarlar ham o‘chadi.'],
       ['Reklama va sotish', 'Reklama va kuzatuv vositalari yo‘q. Ma’lumotingiz sotilmaydi.'],
       ['O‘chirish', 'To‘plam so‘zlarini uning menyusidagi “So‘zlarni nusxalash” orqali olishingiz mumkin. Sozlamalarda hisobni o‘chirishni so‘rashingiz mumkin: 30 kun ichida bekor qilsa bo‘ladi, keyin ma’lumot o‘chiriladi. Xavfsizlik yozuvlari va zaxira nusxalar cheklangan muddat saqlanishi mumkin.'],
       ['Savollar', 'Savol yoki shikoyat bo‘lsa, havolani sizga bergan dastur egasiga murojaat qiling.'],
@@ -31,6 +32,7 @@ const TEXT = {
       ['Где хранится', 'База и файлы — в Supabase (Сеул), сайт — в Vercel. Эти службы могут вести технические журналы, например IP-адреса.'],
       ['Кто видит', 'Закрытые наборы и результаты видите только вы; владелец приложения и администраторы имеют доступ к базе для обслуживания. «Общие» наборы, имя пользователя и фото профиля видны всем.'],
       ['Посещения', 'Дата и время открытия приложения с вашим аккаунтом записываются. Посещения без аккаунта тоже записываются: случайный код устройства, тип устройства, язык и время (без имени и IP-адреса; удаляются через 180 дней). Их видит только администратор.'],
+      ['Предложения и жалобы', 'Ваше сообщение сохраняется вместе с именем и email. Его видит только администратор. При удалении аккаунта сообщения тоже удаляются.'],
       ['Реклама и продажа', 'Нет рекламы и средств слежения. Данные не продаются.'],
       ['Копирование и удаление', 'Слова набора можно скопировать через «Копировать слова» в его меню. В настройках можно запросить удаление аккаунта: в течение 30 дней это можно отменить.'],
       ['Вопросы', 'По вопросам и жалобам обращайтесь к владельцу приложения, давшему вам ссылку.'],
@@ -38,7 +40,7 @@ const TEXT = {
   },
   en: {
     title: 'Privacy',
-    updated: 'Updated: 4 December 2026',
+    updated: 'Updated: 5 December 2026',
     parts: [
       ['An account is required', 'You need to sign in to use the app. A working copy is also kept on your device, so it works offline after you sign in.'],
       ['What an account stores', 'Email, name, username, the bio and photo you add, sets, cards and their pictures, folders and study results. Passwords are stored hashed; nobody can read them.'],
@@ -47,6 +49,7 @@ const TEXT = {
       ['Where it is stored', 'The database and files are on Supabase (Seoul), the website is on Vercel. These services may keep technical logs such as IP addresses.'],
       ['Who can see it', 'Only you see your private sets and results; the app owner and administrators can access the database for maintenance. Sets you mark “Public”, your username and your profile photo are visible to everyone.'],
       ['Visits', 'The date and time you open the app with your account are recorded. Visits without an account are also recorded with a random device code, device type, language and time (no name or IP address; deleted after 180 days). Only the app administrator can see them.'],
+      ['Suggestions and complaints', 'Your message is stored with your name and email. Only the app administrator can see it. Deleting your account deletes your messages too.'],
       ['Ads and selling', 'No ads or tracking tools. Your data is not sold.'],
       ['Copying and deletion', 'You can copy a set’s words with “Copy terms” in its menu. In Settings you can request account deletion: you can cancel within 30 days, after which the data is deleted. Security records and backups may be kept for a limited time.'],
       ['Questions', 'For questions or complaints, contact the app owner who shared the link with you.'],

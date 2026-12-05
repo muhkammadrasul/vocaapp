@@ -468,3 +468,20 @@ describe('mehmon tashriflari', () => {
     await assert.rejects(rows(null as any, `select * from public.guest_visits`), /permission denied/);
   });
 });
+
+describe('taklif va shikoyat', () => {
+  test('foydalanuvchi yuboradi (soatiga 5 ta), o‘qiy olmaydi; faqat admin ko‘radi va yopadi', async () => {
+    const who = await user('fb@example.com');
+    const send = (u: string | null, text = 'salom') => rows(u as any, `select public.send_feedback('complaint', $1)`, [text]);
+    await assert.rejects(send(null), /permission denied/);
+    await assert.rejects(send(who, '   '), /check/);
+    for (let i = 0; i < 5; i++) await send(who);
+    await assert.rejects(send(who), /too many/);
+    await assert.rejects(rows(who, `select * from public.feedback`), /permission denied/);
+    await assert.rejects(rows(who, `select * from public.admin_feedback()`), /not allowed/);
+    const mine = (await rows(admin, `select * from public.admin_feedback()`)).filter((x) => x.email === 'fb@example.com');
+    assert.equal(mine.length, 5);
+    await rows(admin, `select public.admin_close_feedback($1)`, [mine[0].id]);
+    assert.equal((await rows(admin, `select * from public.admin_feedback()`)).filter((x) => x.email === 'fb@example.com').length, 4);
+  });
+});

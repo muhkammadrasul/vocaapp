@@ -5,6 +5,7 @@ import { useT } from '../lib/i18n';
 import { Account, authMessage, cancelDeletion, cloudEnabled, hasSession, signedInWithPassword, requestDeletion, usesPassword, loadAccount, passwordOk, pendingSets, saveAccount, setPassword, signOut, sync } from '../lib/cloud';
 import { adminState } from '../lib/admin';
 import ApkLink from '../components/ApkLink';
+import FeedbackBox from '../components/FeedbackBox';
 import { cardStatus } from '../lib/study';
 import { Avatar, confirmDialog, Icon, PageHeader, promptDialog, SwitchRow, toast } from '../components/ui';
 
@@ -489,6 +490,7 @@ export function Settings() {
             </button>
           </div>
         )}
+        {!me.guest && cloudEnabled && <FeedbackBox />}
         <p className="pb-4 text-center text-[13px] text-mute">VocaApp 1.0</p>
       </div>
     </section>
