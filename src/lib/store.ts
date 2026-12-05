@@ -98,12 +98,16 @@ function persist() {
   clearTimeout(saveT);
   saveT = setTimeout(writeNow, 250);
 }
+/** oxirgi yozish muvaffaqiyatli bo'ldimi (joy to'lgan yoki bloklangan bo'lishi mumkin) */
+export let lastSaveOk = true;
 function writeNow() {
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
+    lastSaveOk = true;
   } catch {
-    /* storage full or blocked: keep working in memory */
+    lastSaveOk = false; // xotirada ishlashda davom etadi, foydalanuvchi ogohlantiriladi
   }
+  hooks.saved(lastSaveOk);
 }
 if (typeof window !== 'undefined') {
   window.addEventListener('beforeunload', writeNow);
@@ -126,7 +130,7 @@ export function useStore<T>(sel: (s: AppState) => T): T {
 }
 
 // cloud sync hook (set by cloud.ts) -------------------------------------------
-export const hooks: { flush: () => void } = { flush: () => {} };
+export const hooks: { flush: () => void; saved: (ok: boolean) => void } = { flush: () => {}, saved: () => {} };
 
 /** O'zgarish bo'ldi: sinxronlash rejalashtiriladi (nima yuborilishi holat izlaridan aniqlanadi) */
 export function enqueue(_op: Op) {

@@ -6,7 +6,7 @@ import type { AppState, StudySet } from '../types';
 import { COLORS, getState, hooks, resetLocal, subscribeStore, update } from './store';
 import { communitySets } from './seed';
 import {
-  adopt, emptyMarks, fromRemote, hash, isUuid, mergeAttempts, mergeFolders, mergeProgress, mergeSets, mergeUserSets, localMedia, payload, planSets, remotePaths,
+  adopt, allRows, emptyMarks, fromRemote, hash, isUuid, mergeAttempts, mergeFolders, mergeProgress, mergeSets, mergeUserSets, localMedia, payload, planSets, remotePaths,
   progressRows, RemoteSet, rowMark, setMark, userSetMark, userSetRows,
 } from './sync';
 import { uid } from './study';
@@ -304,7 +304,7 @@ async function runSync() {
   if (prof.deletion_requested_at) throw new Error('deletion requested');
 
   // 1. papkalar: olish, keyin yuborish
-  const folders = must(await c.from('folders').select('id,name'));
+  const folders = await allRows<any>((a, b) => c.from('folders').select('id,name').order('id').range(a, b));
   update((s) => mergeFolders(s, folders));
   for (const f of getState().folders.filter((x) => isUuid(x.id))) {
     if (getState().synced.folders[f.id] === hash(f.name)) continue;
@@ -318,7 +318,7 @@ async function runSync() {
   }
 
   // 2. to'plamlar
-  const remote: RemoteSet[] = must(await c.from('study_sets').select('*, flashcards(*)').eq('owner_id', me));
+  const remote: RemoteSet[] = await allRows<RemoteSet>((a, b) => c.from('study_sets').select('*, flashcards(*)').eq('owner_id', me).order('id').range(a, b));
   const { media, skip } = await downloadMedia(c, remote);
   update((s) => mergeSets(s, remote, uid, Date.now(), media, skip));
   const plan = planSets(getState());
@@ -358,7 +358,7 @@ async function runSync() {
   // 3. kartalar bo'yicha natija (faqat bazada bor kartalar)
   const synced = getState().sets.filter((x) => getState().synced.sets[x.id]);
   const cardIds = new Set(synced.flatMap((x) => x.cards.map((k) => k.id)));
-  const progress = must(await c.from('user_card_progress').select('card_id,box,next_review,right_count,wrong_count,streak,starred'));
+  const progress = await allRows<any>((a, b) => c.from('user_card_progress').select('card_id,box,next_review,right_count,wrong_count,streak,starred').order('card_id').range(a, b));
   update((s) => mergeProgress(s, progress.filter((r: { card_id: string }) => cardIds.has(r.card_id))));
   const rows = progressRows(getState(), cardIds).filter((r) => getState().synced.cards[r.card_id] !== rowMark(r));
   for (let i = 0; i < rows.length; i += 500) {
@@ -369,7 +369,7 @@ async function runSync() {
 
   // 4. shaxsiy belgilar va yorliqlar
   const setIds = new Set(synced.map((x) => x.id));
-  const userSets = must(await c.from('user_sets').select('set_id,folder_id,favorite,study_count,last_opened_at'));
+  const userSets = await allRows<any>((a, b) => c.from('user_sets').select('set_id,folder_id,favorite,study_count,last_opened_at').order('set_id').range(a, b));
   update((s) => mergeUserSets(s, userSets.filter((r: { set_id: string }) => setIds.has(r.set_id))));
   const marks = userSetRows(getState(), setIds).filter((r) => getState().synced.marks[r.set_id] !== userSetMark(r));
   if (marks.length) {

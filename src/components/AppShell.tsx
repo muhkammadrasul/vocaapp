@@ -1,9 +1,10 @@
 'use client';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useSyncExternalStore, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { cloudEnabled, initCloud } from '@/lib/cloud';
-import { useStore } from '@/lib/store';
+import { hooks, lastSaveOk, useStore } from '@/lib/store';
+import { useT } from '@/lib/i18n';
 import Auth from '@/screens/Auth';
 import { initPwa } from '@/lib/pwa';
 import { bindRouter, syncLocation, useRoute } from '@/lib/router';
@@ -38,6 +39,13 @@ function Frame({ children }: { children: ReactNode }) {
   const query = useSearchParams().toString();
   const r = useRoute();
 
+  const t = useT();
+  const [saveFailed, setSaveFailed] = useState(false);
+  useEffect(() => {
+    hooks.saved = (ok) => setSaveFailed(!ok);
+    setSaveFailed(!lastSaveOk);
+  }, []);
+
   useEffect(() => bindRouter(router), [router]);
   useEffect(() => syncLocation(query ? `${pathname}?${query}` : pathname), [pathname, query]);
 
@@ -48,6 +56,11 @@ function Frame({ children }: { children: ReactNode }) {
   const showNav = !(cloudEnabled && guest) && (['home', 'library', 'search', 'profile', 'auth', 'reset', 'privacy', 'admin', 'settings', 'drafts'].includes(r.name) || (r.name === 'edit' && !r.id));
   return (
     <div className={showNav ? 'shell with-nav' : 'shell'} data-route={locked ? 'auth' : r.name}>
+      {saveFailed && (
+        <p role="alert" className="sticky top-0 z-50 bg-[#7a2331] px-4 py-3 text-[15px] leading-snug">
+          {t('Device storage is full: new changes may be lost. Stay online until they sync, and remove some pictures.')}
+        </p>
+      )}
       <main key={r.key} className="view">
         {locked ? <Auth start="signin" /> : children}
       </main>
