@@ -432,7 +432,7 @@ const HELP = [
   ['Does it work without internet?', 'Yes. Sets on this device can be studied offline and changes are sent when you are back online.'],
   ['How do I delete my account?', 'Use “Delete account” at the bottom of this page. You can cancel within 30 days.'],
 ] as const;
-const LICENSES = ['Next.js — MIT', 'React — MIT', 'Supabase JS — MIT', 'Tailwind CSS — MIT', 'Outfit font — SIL Open Font License 1.1', 'Tesseract.js — Apache 2.0'];
+const LICENSES = ['Next.js — MIT', 'React — MIT', 'Supabase JS — MIT', 'Tailwind CSS — MIT', 'Outfit font — SIL Open Font License 1.1', 'Tesseract.js — Apache 2.0', 'Settings icon from Feather — MIT'];
 
 export function Settings() {
   const t = useT();
