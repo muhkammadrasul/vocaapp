@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { authMessage, cloudEnabled, googleEnabled, hasSession, passwordOk, sendReset, setPassword, signIn, signInGoogle, signUp, verifyResetCode } from '../lib/cloud';
 import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
+import ApkLink from '../components/ApkLink';
 import { setLang, useStore } from '../lib/store';
 import { Icon, PageHeader, SwitchRow, toast } from '../components/ui';
 
@@ -152,6 +153,7 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
               {t('Log in')}
             </button>
           </p>
+          <ApkLink cls="mt-4 block text-[15px] text-mute underline" />
         </div>
       </section>
     );

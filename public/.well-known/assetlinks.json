@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.vocaapp.app",
+        "sha256_cert_fingerprints": ["AD:76:32:31:10:92:53:E2:E3:DC:5B:F7:10:46:4A:D9:88:5D:97:60:30:6A:37:C9:0E:57:00:17:16:90:74:AB"]
+      }
+    }]

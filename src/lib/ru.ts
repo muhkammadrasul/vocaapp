@@ -94,4 +94,5 @@ export const RU: Record<string, string> = {
   "Tablet": "Планшет",
   "Computer": "Компьютер",
   "Not registered": "Без регистрации",
+  "Download the Android app": "Скачать приложение для Android",
 };
