@@ -405,3 +405,34 @@ describe('Beginner to‘plamlar skripti', () => {
     console.log('to‘plamlar orasida takror so‘zlar:', dup.map((d) => d.t).join(', ') || 'yo‘q');
   });
 });
+
+describe('tashriflar', () => {
+  test('har hisob o‘z tashrifini yozadi; 30 daqiqada bitta; ro‘yxatni faqat admin ko‘radi', async () => {
+    const who = await user('visit@example.com');
+    await rows(who, `select public.record_visit()`);
+    await rows(who, `select public.record_visit()`);
+    assert.equal((await root_(`select * from public.visits where user_id = $1`, [who])).length, 1);
+    await root_(`update public.visits set visited_at = now() - interval '2 hours' where user_id = $1`, [who]);
+    await rows(who, `select public.record_visit()`);
+    const list = await rows(admin, `select * from public.admin_visitors() where user_id = $1`, [who]);
+    assert.equal(Number(list[0].visits), 2);
+    assert.equal(list[0].email, 'visit@example.com');
+    assert.equal((await rows(admin, `select * from public.admin_user_visits($1)`, [who])).length, 2);
+    await assert.rejects(rows(who, `select * from public.admin_visitors()`), /not allowed/);
+    await assert.rejects(rows(who, `select * from public.admin_user_visits($1)`, [who]), /not allowed/);
+    await assert.rejects(rows(who, `select * from public.visits`), /permission denied/);
+    await assert.rejects(rows(null as any, `select public.record_visit()`), /permission denied/);
+  });
+});
+
+describe('oldingi tashriflarni tiklash skripti', () => {
+  test('ro‘yxatdan o‘tish va kirish vaqtlarini qo‘shadi, qayta ishga tushirsa takrorlamaydi', async () => {
+    const who = await user('old@example.com');
+    await root_(`update auth.users set created_at = now() - interval '5 days', last_sign_in_at = now() - interval '1 day' where id = $1`, [who]);
+    await root_(`insert into auth.sessions (user_id, created_at) values ($1, now() - interval '3 days')`, [who]);
+    const sql = readFileSync(new URL('supabase/setup/visits-backfill.sql', root), 'utf8');
+    await db.exec(sql);
+    await db.exec(sql);
+    assert.equal((await root_(`select * from public.visits where user_id = $1`, [who])).length, 3);
+  });
+});

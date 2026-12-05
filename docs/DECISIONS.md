@@ -98,3 +98,4 @@ o'rganish ekranlari o'rtada. Telefon ko'rinishi o'zgarmagan. Dizayn va ranglar s
 49. "Parolni o'zgartirish" faqat parol bilan kirilganda ko'rinadi (Google bilan kirilganda yashirin).
 50. Foydalanuvchi qarori (2026-12-05): 2 bosqichli tekshiruv hech kimda, adminda ham, yo'q. Bu PDF talabidan chekinish; oqibati aytilgan (admin hisobi faqat parol/Google bilan himoyalanadi). Skript: 20261204000600_no_mfa.sql.
 51. Hisob sozlamalaridagi "Rasmni almashtirish" hududi olib tashlandi: profil rasmi Google akkauntidan olinadi.
+52. Rus tili qo'shildi (kirill uchun Jost shrifti). Admin panelda "Tashriflar": har hisob bitta tashrif buyuruvchi, tashriflar sana-vaqti bilan.

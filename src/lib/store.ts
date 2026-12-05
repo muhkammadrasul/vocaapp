@@ -26,7 +26,8 @@ export const GUEST: Profile = { id: 'guest', name: 'Guest', email: '', color: CO
 function initial(lang?: Lang): AppState {
   let l: Lang = 'uz';
   try {
-    l = navigator.language.toLowerCase().startsWith('en') ? 'en' : 'uz';
+    const nav = navigator.language.toLowerCase();
+    l = nav.startsWith('en') ? 'en' : nav.startsWith('ru') ? 'ru' : 'uz';
   } catch {
     /* ignore */
   }

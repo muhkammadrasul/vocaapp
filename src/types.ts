@@ -1,4 +1,4 @@
-export type Lang = 'uz' | 'en';
+export type Lang = 'uz' | 'en' | 'ru';
 
 export interface Card {
   id: string;
