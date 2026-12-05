@@ -29,6 +29,7 @@ function Guests() {
         {list && ` (${list.length})`}
       </h2>
       {error && <p className="text-bad">{error}</p>}
+      {list?.some((x) => x.guest_mode) && <p className="text-[15px] text-mute">{t('In guest mode: {n}', { n: list.filter((x) => x.guest_mode).length })}</p>}
       {list?.length === 0 && <p className="text-mute">{t('Nothing here yet')}</p>}
       {list?.map((x) => (
         <div key={x.device} className="rounded-3xl bg-s1">
@@ -37,6 +38,7 @@ function Guests() {
               <b className="block truncate text-[17px]">
                 {names[x.kind]} · #{x.device.slice(0, 4)}
               </b>
+              {x.guest_mode && <span className="my-1 inline-block rounded-full bg-brand px-3 py-0.5 text-[13px] font-semibold">{t('Guest mode')}</span>}
               <span className="block text-[13px] text-mute">
                 {t('Language')}: {x.lang}
               </span>

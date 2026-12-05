@@ -447,10 +447,18 @@ async function recordGuestVisit() {
     if (!isUuid(device)) return;
     const wide = Math.min(screen.width, screen.height);
     const kind = !matchMedia('(pointer: coarse)').matches ? 'computer' : wide >= 600 ? 'tablet' : 'phone';
-    await c.rpc('record_guest_visit', { p_device: device, p_kind: kind, p_lang: getState().lang });
+    const args = { p_device: device, p_kind: kind, p_lang: getState().lang };
+    // mehmon rejimi alohida belgilanadi; bazada hali bu funksiya bo'lmasa, oddiy tashrif yoziladi
+    if (getState().guestMode && !(await c.rpc('record_guest_mode', args)).error) return;
+    await c.rpc('record_guest_visit', args);
   } catch {
     /* statistika dasturga xalaqit bermaydi */
   }
+}
+
+export function enterGuestMode() {
+  update(() => ({ guestMode: true }));
+  void recordGuestVisit();
 }
 
 export async function initCloud() {

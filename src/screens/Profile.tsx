@@ -282,6 +282,12 @@ export default function Profile() {
           <div className="max-w-full truncate text-[24px] font-bold">{me.guest ? t('Guest') : me.name}</div>
         </div>
 
+        {me.guest && cloudEnabled && (
+          <button className="btn" onClick={() => nav('auth')}>
+            {t('Sign in')}
+          </button>
+        )}
+
         <button className={big} aria-label={t('Settings')} onClick={() => nav('settings')}>
           <Icon n="gear" s={32} cls="text-mute" />
           {t('Your settings')}

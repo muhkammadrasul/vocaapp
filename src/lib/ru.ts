@@ -104,5 +104,12 @@ export const RU: Record<string, string> = {
   "Sent. Thank you!": "Отправлено. Спасибо!",
   "Send": "Отправить",
   "Continue as guest": "Продолжить как гость",
-  "To keep your results and use them later, sign up. Guest data stays only on this device.": "Чтобы сохранить результаты и пользоваться ими дальше, зарегистрируйтесь. Данные гостя хранятся только на этом устройстве.",
+  "Guest data stays only on this device.": "Данные гостя хранятся только на этом устройстве.",
+  "Why sign up?": "Что даёт регистрация",
+  "Your sets and results are saved and not lost": "Наборы и результаты сохраняются и не теряются",
+  "Continue on another phone or computer": "Можно продолжить на другом телефоне или компьютере",
+  "Share your sets with others": "Можно делиться своими наборами",
+  "Send suggestions and complaints": "Можно отправлять предложения и жалобы",
+  "Guest mode": "Гостевой режим",
+  "In guest mode: {n}": "В гостевом режиме: {n}",
 };

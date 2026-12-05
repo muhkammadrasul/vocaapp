@@ -538,5 +538,12 @@ export const UZ: Record<string, string> = {
   "Sent. Thank you!": "Yuborildi. Rahmat!",
   "Send": "Yuborish",
   "Continue as guest": "Mehmon sifatida kirish",
-  "To keep your results and use them later, sign up. Guest data stays only on this device.": "Natijalaringiz saqlanib qolishini va keyin ham foydalanishni xohlasangiz, ro'yxatdan o'ting. Mehmon ma'lumoti faqat shu qurilmada saqlanadi.",
+  "Guest data stays only on this device.": "Mehmon ma'lumoti faqat shu qurilmada saqlanadi.",
+  "Why sign up?": "Ro'yxatdan o'tishning afzalliklari",
+  "Your sets and results are saved and not lost": "To'plamlaringiz va natijalaringiz saqlanib qoladi",
+  "Continue on another phone or computer": "Boshqa telefon yoki kompyuterda davom ettirasiz",
+  "Share your sets with others": "To'plamlaringizni boshqalar bilan ulashasiz",
+  "Send suggestions and complaints": "Taklif va shikoyat yubora olasiz",
+  "Guest mode": "Mehmon rejimi",
+  "In guest mode: {n}": "Mehmon rejimida: {n}",
 };
