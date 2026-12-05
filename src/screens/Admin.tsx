@@ -32,6 +32,17 @@ function Guests() {
           <b className="block truncate text-[17px]">
             {names[x.kind]} · #{x.device.slice(0, 4)}
           </b>
+          {x.email && x.registered_at && (
+            <span className="my-1 block rounded-2xl bg-brand px-3 py-1.5 text-[13px] leading-snug">
+              <b className="block">
+                {/* hisob birinchi mehmon tashrifidan keyin ochilgan bo'lsa — ro'yxatdan o'tgan, aks holda eski hisobiga kirgan */}
+                {Date.parse(x.registered_at) >= Date.parse(x.first_visit) ? `${t('Registered later')}: ${when(x.registered_at)}` : `${t('Signed in later')}: ${when(x.linked_at ?? null)}`}
+              </b>
+              <span className="block break-words">
+                {x.name} · {x.email}
+              </span>
+            </span>
+          )}
           <span className="block text-[13px] text-mute">
             {t('Language')}: {x.lang}
           </span>

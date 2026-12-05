@@ -121,6 +121,11 @@ export interface Guest {
   times: string[];
   /** mehmon rejimidan foydalangan; bazada skript ishga tushmagan bo'lsa yo'q */
   guest_mode?: boolean;
+  /** shu qurilmadan keyin kirilgan hisob; kirilmagan bo'lsa bo'sh */
+  name?: string | null;
+  email?: string | null;
+  registered_at?: string | null;
+  linked_at?: string | null;
 }
 export async function loadGuests(): Promise<Guest[]> {
   const c = await sb();
