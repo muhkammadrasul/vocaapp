@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { COLORS, currentStreak, dayKey, getState, resetLocal, setLang, setPrefs, setProfile, useStore } from '../lib/store';
 import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
-import { Account, authMessage, avatarUrl, cancelDeletion, cloudEnabled, hasSession, signedInWithPassword, requestDeletion, usesPassword, loadAccount, passwordOk, pendingSets, saveAccount, setPassword, signOut, sync, uploadAvatar } from '../lib/cloud';
-import { fileToDataUrl } from '../lib/study';
+import { Account, authMessage, cancelDeletion, cloudEnabled, hasSession, signedInWithPassword, requestDeletion, usesPassword, loadAccount, passwordOk, pendingSets, saveAccount, setPassword, signOut, sync } from '../lib/cloud';
 import { adminState } from '../lib/admin';
 import { cardStatus } from '../lib/study';
 import { Avatar, confirmDialog, Icon, PageHeader, promptDialog, SwitchRow, toast } from '../components/ui';
@@ -116,7 +115,6 @@ function AccountSettings() {
   const [acc, setAcc] = useState<Account | null>(null);
   const [error, setError] = useState('');
   const [pw, setPw] = useState('');
-  const file = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let live = true;
@@ -174,7 +172,6 @@ function AccountSettings() {
   }
 
   const label = 'mb-1 block text-[14px] text-mute';
-  const photo = avatarUrl(acc.avatar_path);
 
   return (
     <Group title={t('Personal info')}>
@@ -187,17 +184,6 @@ function AccountSettings() {
           void attempt(() => saveAccount({ full_name: acc.full_name.trim(), username: acc.username, bio: acc.bio.trim(), profile_visibility: acc.profile_visibility, leaderboard_opt_in: false, language: getState().lang }), 'Saved');
         }}
       >
-        <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => {
-          const f = e.target.files?.[0];
-          if (f) await attempt(async () => patch({ avatar_path: await uploadAvatar(await fileToDataUrl(f, 256)) }), 'Saved');
-          e.target.value = '';
-        }} />
-        <div className="flex items-center gap-3">
-          {photo && <img src={photo + '?' + acc.avatar_path} alt="" className="h-14 w-14 rounded-full object-cover" />}
-          <button type="button" className="btn-sm-sec" onClick={() => file.current?.click()}>
-            {t('Change photo')}
-          </button>
-        </div>
         <label className="block">
           <span className={label}>{t('Full name')}</span>
           <input className="inp !bg-bg !py-3" value={acc.full_name} maxLength={120} onChange={(e) => patch({ full_name: e.target.value })} />
