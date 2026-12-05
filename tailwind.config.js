@@ -18,7 +18,7 @@ export default {
         bad: '#ff5d5d',
         mute: '#a8b1d4',
       },
-      fontFamily: { sans: ['var(--font-outfit)', 'system-ui', 'sans-serif'] },
+      fontFamily: { sans: ['var(--font-outfit)', 'var(--font-cyrillic)', 'system-ui', 'sans-serif'] },
     },
   },
   plugins: [],

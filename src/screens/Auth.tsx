@@ -114,9 +114,9 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
         <div className="flex items-center justify-between py-3">
           <span />
           <div className="flex rounded-full bg-s1 p-1" role="radiogroup" aria-label={t('Language')}>
-            {(['uz', 'en'] as const).map((l) => (
+            {(['uz', 'en', 'ru'] as const).map((l) => (
               <button key={l} role="radio" aria-checked={lang === l} onClick={() => setLang(l)} className={`rounded-full px-4 py-2 text-[15px] font-semibold ${lang === l ? 'bg-brand' : 'text-mute'}`}>
-                {l === 'uz' ? "O'zbekcha" : 'English'}
+                {l === 'uz' ? "O'zbekcha" : l === 'ru' ? 'Русский' : 'English'}
               </button>
             ))}
           </div>

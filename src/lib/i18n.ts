@@ -1,6 +1,7 @@
 import { useStore } from './store';
 import type { Lang } from '../types';
 import { UZ } from './uz';
+import { RU } from './ru';
 
 /** Inglizcha birlik shakllari ({n} = 1). O'zbekchada son bilan so'z o'zgarmaydi. */
 const ONE: Record<string, string> = {
@@ -16,7 +17,7 @@ const ONE: Record<string, string> = {
 };
 
 export function tr(lang: Lang, s: string, p?: Record<string, string | number>): string {
-  let out = lang === 'uz' ? UZ[s] ?? s : (p?.n === 1 && ONE[s]) || s;
+  let out = lang === 'uz' ? UZ[s] ?? s : lang === 'ru' ? RU[s] ?? s : (p?.n === 1 && ONE[s]) || s;
   if (p) for (const k in p) out = out.split(`{${k}}`).join(String(p[k]));
   return out;
 }

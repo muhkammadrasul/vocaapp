@@ -427,6 +427,16 @@ export const pendingSets = (s: AppState) => {
   return p.save.length + p.purge.length;
 };
 
+/** Admin statistikasi uchun; xato bo'lsa dasturga xalaqit bermaydi */
+async function recordVisit() {
+  if (getState().profile.guest) return;
+  try {
+    await (await sb()).rpc('record_visit');
+  } catch {
+    /* internet yo'q */
+  }
+}
+
 export async function initCloud() {
   if (!cloudEnabled) return;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -448,9 +458,11 @@ export async function initCloud() {
     const c = await sb();
     c.auth.onAuthStateChange((ev: string, sess: any) => {
       // Supabase hodisasi ichida to'g'ridan-to'g'ri so'rov yuborib bo'lmaydi
-      if (sess && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) setTimeout(() => void onSession(sess).then(() => sync()), 0);
+      if (sess && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) setTimeout(() => void onSession(sess).then(() => sync()).then(recordVisit), 0);
     });
     window.addEventListener('online', () => void sync());
+    // ilovaga qaytilganda ham tashrif yoziladi (server 30 daqiqada bittadan ortiq yozmaydi)
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void recordVisit());
   } catch (e) {
     console.warn('cloud init failed', e);
   }

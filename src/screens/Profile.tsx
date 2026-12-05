@@ -312,7 +312,7 @@ export default function Profile() {
           <div className="mt-5 grid grid-cols-7 gap-1 text-[14px]">
             {week.map((day) => (
               <span key={day.getDay()} className="font-bold text-mute">
-                {day.toLocaleDateString(lang === 'uz' ? 'uz-UZ' : 'en-US', { weekday: 'narrow' })}
+                {day.toLocaleDateString(lang === 'uz' ? 'uz-UZ' : lang === 'ru' ? 'ru-RU' : 'en-US', { weekday: 'narrow' })}
               </span>
             ))}
             {week.map((day) => {
@@ -378,9 +378,9 @@ export function Settings() {
           <div className="space-y-3 px-5 py-4">
             <b className="block text-[18px] font-semibold">{t('Language')}</b>
             <div className="flex rounded-full bg-s1 p-1" role="radiogroup">
-              {(['uz', 'en'] as const).map((l) => (
+              {(['uz', 'en', 'ru'] as const).map((l) => (
                 <button key={l} role="radio" aria-checked={lang === l} onClick={() => setLang(l)} className={`flex-1 rounded-full py-2.5 text-[16px] font-semibold ${lang === l ? 'bg-brand' : 'text-mute'}`}>
-                  {l === 'uz' ? "O'zbekcha" : 'English'}
+                  {l === 'uz' ? "O'zbekcha" : l === 'ru' ? 'Русский' : 'English'}
                 </button>
               ))}
             </div>

@@ -88,3 +88,21 @@ export async function reportSet(setId: string, type: string) {
   const r = await c.from('moderation_reports').insert({ reporter_id: getState().profile.id, set_id: setId, type });
   if (r.error && r.error.code !== '23505') throw r.error;
 }
+
+export interface Visitor {
+  user_id: string;
+  email: string;
+  username: string;
+  full_name: string;
+  visits: number;
+  first_visit: string | null;
+  last_visit: string | null;
+}
+export async function loadVisitors(): Promise<Visitor[]> {
+  const c = await sb();
+  return must(await c.rpc('admin_visitors'));
+}
+export async function loadUserVisits(user: string): Promise<string[]> {
+  const c = await sb();
+  return (must(await c.rpc('admin_user_visits', { p_user: user })) as { visited_at: string }[]).map((x) => x.visited_at);
+}
