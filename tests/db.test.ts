@@ -72,7 +72,7 @@ describe('hisob va rollar', () => {
     assert.deepEqual(roles, [{ role: 'student', status: 'active' }]);
     assert.equal((await root_(`select username from public.profiles where id = $1`, [ali]))[0].username, 'ali');
   });
-  test('o‘qituvchi so‘rovi tasdiq kutadi va huquq bermaydi', async () => {
+  test('o‘qituvchi so‘rovi tasdiq kutadi va huquq bermaydi (kodsiz ham)', async () => {
     const t = await root_(`select status from public.user_roles where user_id = $1 and role = 'teacher'`, [vali]);
     assert.equal(t[0].status, 'pending');
     assert.equal((await rows(vali, `select public.has_permission('classes.manage') as ok`, [], 'aal2'))[0].ok, false);
@@ -93,8 +93,9 @@ describe('hisob va rollar', () => {
     assert.equal(await count(vali, `select * from public.profiles where id = $1`, [ali]), 0);
     await assert.rejects(rows(null, `select * from public.profiles`).then((r) => (r.length ? r : Promise.reject(new Error('empty')))), /empty|denied/);
   });
-  test('admin huquqi faqat ikki bosqichli tekshiruv bilan; admin rolini admin ham bera olmaydi', async () => {
-    assert.equal((await rows(admin, `select public.is_admin() as ok`))[0].ok, false);
+  test('admin huquqi rol bilan beriladi; oddiy foydalanuvchida yo‘q; admin rolini admin ham bera olmaydi', async () => {
+    assert.equal((await rows(admin, `select public.is_admin() as ok`))[0].ok, true);
+    assert.equal((await rows(ali, `select public.is_admin() as ok`, [], 'aal2'))[0].ok, false);
     assert.equal((await rows(admin, `select public.is_admin() as ok`, [], 'aal2'))[0].ok, true);
     assert.equal(await run(admin, `update public.user_roles set status = 'active' where user_id = $1 and role = 'teacher'`, [vali], 'aal2'), 1);
     await denied(run(admin, `insert into public.user_roles (user_id, role) values ($1, 'admin')`, [ali], 'aal2'));
@@ -327,28 +328,13 @@ describe('jonli baza uchun tekshiruv skripti', () => {
   });
 });
 
-describe('2 bosqichli tekshiruv', () => {
-  test('yoqqan foydalanuvchi kodsiz (aal1) hech narsa o‘qiy va yoza olmaydi, kod bilan (aal2) ishlaydi', async () => {
+describe('2 bosqichli tekshiruv olib tashlangan', () => {
+  test('omil yozuvi bo‘lsa ham foydalanuvchi o‘z ma’lumoti bilan ishlaydi, boshqalar baribir ko‘rmaydi', async () => {
     const who = await user('mfa@example.com');
     const s = await makeSet(who);
-    const see = async (aal: string) => (await rows(who, `select * from public.study_sets where id = $1`, [s.id], aal)).length;
-    // tasdiqlanmagan omil hali hech narsani cheklamaydi
-    await root_(`insert into auth.mfa_factors (user_id, status) values ($1, 'unverified')`, [who]);
-    assert.equal(await see('aal1'), 1);
     await root_(`insert into auth.mfa_factors (user_id, status) values ($1, 'verified')`, [who]);
-    assert.equal(await see('aal1'), 0);
-    for (const t of ['profiles', 'flashcards', 'user_roles', 'study_set_versions']) {
-      assert.equal((await rows(who, `select * from public.${t}`, [], 'aal1').then((r) => r.filter((x) => x.id === who || x.set_id === s.id || x.user_id === who))).length, 0, t);
-    }
-    await denied(run(who, `update public.study_sets set title = 'x' where id = $1`, [s.id], 'aal1'));
-    await denied(run(who, `insert into public.folders (user_id, name) values ($1, 'x')`, [who], 'aal1'));
-    for (const sql of ['select public.copy_set($1)', 'select public.request_account_deletion(true) where $1::uuid is not null']) {
-      await assert.rejects(rows(who, sql, [s.id], 'aal1'), /not allowed/);
-    }
-    assert.equal(await see('aal2'), 1);
-    assert.equal(await run(who, `insert into public.folders (user_id, name) values ($1, 'x')`, [who], 'aal2'), 1);
-    // boshqa foydalanuvchilarga ta'sir qilmaydi
-    assert.ok((await rows(ali, `select * from public.profiles where id = $1`, [ali])).length === 1);
+    assert.equal(await count(who, `select * from public.study_sets where id = $1`, [s.id]), 1);
+    assert.equal(await count(vali, `select * from public.study_sets where id = $1`, [s.id]), 0);
   });
 });
 
@@ -364,8 +350,8 @@ describe('moderatsiya', () => {
     await run(admin, `update public.study_sets set blocked_at = null where id = $1`, [s.id], 'aal2');
     await run(ali, `update public.study_sets set visibility = 'public' where id = $1`, [s.id]);
     assert.equal(await count(vali, `select * from public.study_sets where id = $1`, [s.id]), 1);
-    // admin paneli so'raydigan ma'lumot: ikki bosqichsiz admin ham ko'rmaydi
-    assert.equal(await count(admin, `select * from public.profiles where id = $1`, [ali]), 0);
+    // admin endi kodsiz ham foydalanuvchilarni ko'radi
+    assert.equal(await count(admin, `select * from public.profiles where id = $1`, [ali]), 1);
   });
 });
 
