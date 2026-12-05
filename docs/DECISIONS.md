@@ -92,3 +92,4 @@ o'rganish ekranlari o'rtada. Telefon ko'rinishi o'zgarmagan. Dizayn va ranglar s
 41. (40-qaror o'rniga) Hisobga kirish majburiy: kirmaguncha faqat kirish, parol tiklash va maxfiylik sahifalari ochiladi.
 42. Email bilan ro'yxatdan o'tish yashirilgan (begonalarga tasdiqlash xati bormaydi); yangi odamlar Google orqali kiradi, emailli eski hisoblar "Kirish"dan.
 43. "Zaxira nusxani eksport qilish" tugmasi va Profildagi "Sozlamalar" qatori olib tashlandi. PDF'dagi ma'lumot eksporti hozir faqat to'plam menyusidagi "So'zlarni nusxalash".
+44. "Barcha qurilmalardan chiqish" tugmasi olib tashlandi. "Parolni o'zgartirish" faqat parol bilan kirilganda ko'rinadi.
