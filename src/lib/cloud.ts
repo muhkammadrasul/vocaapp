@@ -437,8 +437,25 @@ async function recordVisit() {
   }
 }
 
+/** Ro'yxatdan o'tmagan tashrif: qurilmaning tasodifiy kodi, turi va tili (shaxs aniqlanmaydi) */
+async function recordGuestVisit() {
+  try {
+    const c = await sb();
+    if ((await c.auth.getSession()).data.session || !navigator.onLine) return;
+    let device = localStorage.getItem('vocaapp-device');
+    if (!device) localStorage.setItem('vocaapp-device', (device = uid()));
+    if (!isUuid(device)) return;
+    const wide = Math.min(screen.width, screen.height);
+    const kind = !matchMedia('(pointer: coarse)').matches ? 'computer' : wide >= 600 ? 'tablet' : 'phone';
+    await c.rpc('record_guest_visit', { p_device: device, p_kind: kind, p_lang: getState().lang });
+  } catch {
+    /* statistika dasturga xalaqit bermaydi */
+  }
+}
+
 export async function initCloud() {
   if (!cloudEnabled) return;
+  if (getState().profile.guest) void recordGuestVisit();
   let timer: ReturnType<typeof setTimeout> | undefined;
   // har qanday o'zgarishdan 3 soniya keyin yuboriladi
   let last = getState();

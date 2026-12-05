@@ -524,4 +524,8 @@ export const UZ: Record<string, string> = {
   "Visits": "Tashriflar",
   "Visitors": "Tashrif buyuruvchilar",
   "Last visit": "Oxirgi tashrif",
+  "Phone": "Telefon",
+  "Tablet": "Planshet",
+  "Computer": "Kompyuter",
+  "Not registered": "Ro‘yxatdan o‘tmaganlar",
 };

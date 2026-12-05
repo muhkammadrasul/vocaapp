@@ -449,3 +449,22 @@ describe('muallif rasmi', () => {
     assert.deepEqual(Object.keys(r[0]).sort(), ['avatar_path', 'id', 'photo', 'username']);
   });
 });
+
+describe('mehmon tashriflari', () => {
+  test('mehmon yozadi (30 daqiqada bitta), o‘qiy olmaydi; kirgan foydalanuvchi yozilmaydi; faqat admin ko‘radi', async () => {
+    const device = id();
+    const hit = (who: string | null) => rows(who as any, `select public.record_guest_visit($1, 'phone', 'uz')`, [device]);
+    await hit(null);
+    await hit(null);
+    await hit(ali);
+    assert.equal((await root_(`select * from public.guest_visits where device = $1`, [device])).length, 1);
+    await root_(`update public.guest_visits set visited_at = now() - interval '2 hours' where device = $1`, [device]);
+    await hit(null);
+    const [g] = (await rows(admin, `select * from public.admin_guests()`)).filter((x) => x.device === device);
+    assert.equal(Number(g.visits), 2);
+    assert.equal(g.times.length, 2);
+    await assert.rejects(rows(null as any, `select * from public.admin_guests()`), /permission denied/);
+    await assert.rejects(rows(ali, `select * from public.admin_guests()`), /not allowed/);
+    await assert.rejects(rows(null as any, `select * from public.guest_visits`), /permission denied/);
+  });
+});

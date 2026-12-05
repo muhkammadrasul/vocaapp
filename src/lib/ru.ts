@@ -90,4 +90,8 @@ export const RU: Record<string, string> = {
   "Erase local data": "Стереть данные на устройстве",
   "Duplicated": "Копия создана",
   "All ({n})": "Все ({n})",
+  "Phone": "Телефон",
+  "Tablet": "Планшет",
+  "Computer": "Компьютер",
+  "Not registered": "Без регистрации",
 };

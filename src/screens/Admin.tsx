@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { adminState, AdminData, AdminState, blockSet, closeReport, decideTeacher, loadAdmin, REPORT_TYPES, setSuspended, loadUserVisits, loadVisitors, type Visitor } from '../lib/admin';
+import { adminState, AdminData, AdminState, blockSet, closeReport, decideTeacher, loadAdmin, REPORT_TYPES, setSuspended, loadUserVisits, loadVisitors, type Visitor, loadGuests, type Guest } from '../lib/admin';
 import { authMessage } from '../lib/cloud';
 import { back, nav } from '../lib/router';
 import { useStore } from '../lib/store';
@@ -9,6 +9,55 @@ import { confirmDialog, Empty, PageHeader, toast } from '../components/ui';
 type Tab = 'visits' | 'reports' | 'users' | 'teachers';
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
+
+/** Ro'yxatdan o'tmasdan kirganlar: har qurilma alohida, kimligi noma'lum */
+function Guests() {
+  const t = useT();
+  const [list, setList] = useState<Guest[] | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    loadGuests().then(setList, (e) => setError(t(authMessage(e))));
+  }, []);
+
+  const names = { phone: t('Phone'), tablet: t('Tablet'), computer: t('Computer') };
+  return (
+    <>
+      <h2 className="pt-3 text-[20px] font-bold">
+        {t('Not registered')}
+        {list && ` (${list.length})`}
+      </h2>
+      {error && <p className="text-bad">{error}</p>}
+      {list?.length === 0 && <p className="text-mute">{t('Nothing here yet')}</p>}
+      {list?.map((x) => (
+        <div key={x.device} className="rounded-3xl bg-s1">
+          <button className="flex w-full items-center gap-3 p-4 text-left" aria-expanded={open === x.device} onClick={() => setOpen(open === x.device ? null : x.device)}>
+            <span className="min-w-0 flex-1">
+              <b className="block truncate text-[17px]">
+                {names[x.kind]} · #{x.device.slice(0, 4)}
+              </b>
+              <span className="block text-[13px] text-mute">
+                {t('Language')}: {x.lang}
+              </span>
+              <span className="block text-[13px] text-mute">
+                {t('Last visit')}: {when(x.last_visit)}
+              </span>
+            </span>
+            <span className="grid h-11 min-w-11 place-items-center rounded-full bg-s3 px-2 text-[17px] font-bold">{Number(x.visits)}</span>
+          </button>
+          {open === x.device && (
+            <ul className="space-y-1 px-5 pb-4 text-right text-[15px]">
+              {x.times.map((at) => (
+                <li key={at}>{when(at)}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ))}
+    </>
+  );
+}
 
 /** Har hisob bitta tashrif buyuruvchi; bosilsa barcha tashrif sana va vaqtlari */
 function Visits() {
@@ -151,7 +200,12 @@ export default function Admin() {
               ))}
             </div>
 
-            {tab === 'visits' && <Visits />}
+            {tab === 'visits' && (
+              <>
+                <Visits />
+                <Guests />
+              </>
+            )}
 
             {tab === 'reports' &&
               (data.reports.length === 0 ? (
