@@ -220,7 +220,8 @@ export function speak(text: string, lang: string, rate = 1) {
     u.rate = rate;
     const voice = speechSynthesis.getVoices().find((v) => v.lang.replace('_', '-') === 'en-US');
     if (voice) u.voice = voice;
-    speechSynthesis.cancel();
+    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+    speechSynthesis.resume();
     speechSynthesis.speak(u);
   } catch {
     /* unsupported */
