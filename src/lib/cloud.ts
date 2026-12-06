@@ -135,7 +135,7 @@ export async function signOut(force = false, everywhere = false): Promise<boolea
     if (getState().syncError || hasUnsynced(getState())) return false;
   }
   // bu qurilma endi shu hisobning push xabarlarini olmasin
-  void import('./push').then((m) => m.dropPushOnSignOut()).catch(() => {});
+  await within(import('./push').then((m) => m.dropPushOnSignOut()), 1500).catch(() => {});
   let done = false;
   try {
     const c = await sb();

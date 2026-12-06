@@ -7,7 +7,7 @@ import { adminState } from '../lib/admin';
 import { enablePush, disablePush, pushState, type PushState } from '../lib/push';
 import { refreshUnread, useUnread } from '../lib/groups';
 import FeedbackBox from '../components/FeedbackBox';
-import { buzz, canVibrate, chime, sfx } from '../lib/sound';
+import { buzz, canVibrate, chime, diagnoseSound, sfx } from '../lib/sound';
 import { cardStatus } from '../lib/study';
 import { Avatar, confirmDialog, Icon, PageHeader, promptDialog, SwitchRow, toast } from '../components/ui';
 
@@ -146,7 +146,7 @@ function PushRow() {
               setState('off');
             }
           } catch (e) {
-            toast(t(authMessage(e)));
+            toast(`${t(authMessage(e))} (${String((e as Error)?.message ?? e).slice(0, 100)})`);
           }
           setBusy(false);
         }}
@@ -419,6 +419,7 @@ const LICENSES = ['Next.js — MIT', 'React — MIT', 'Supabase JS — MIT', 'Ta
 
 export function Settings() {
   const t = useT();
+  const [soundReport, setSoundReport] = useState('');
   const [leaving, setLeaving] = useState(false);
   const me = useStore((s) => s.profile);
   const lang = useStore((s) => s.lang);
@@ -503,9 +504,17 @@ export function Settings() {
             {!canVibrate() && <p className="pb-2 text-[13px] text-mute">{t('Vibration works only on Android phones.')}</p>}
           </div>
           <div className="px-5 py-3">
-            <button className="btn-sec !py-3 !text-[16px]" disabled={!prefs.sound && !prefs.haptic} onClick={() => sfx('win')}>
+            <button
+              className="btn-sec !py-3 !text-[16px]"
+              disabled={!prefs.sound && !prefs.haptic}
+              onClick={() => {
+                sfx('win');
+                void diagnoseSound().then(setSoundReport);
+              }}
+            >
               {t('Test sound and vibration')}
             </button>
+            {soundReport && <p className="mt-2 whitespace-pre-line text-[13px] text-mute">{soundReport}</p>}
           </div>
         </Group>
 

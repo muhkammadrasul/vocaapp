@@ -117,3 +117,4 @@ o'rganish ekranlari o'rtada. Telefon ko'rinishi o'zgarmagan. Dizayn va ranglar s
 68. Foydalanuvchi qarori: "Android ilovasini yuklab olish" tugmasi dasturdan olib tashlandi (fayl va assetlinks saytda qoladi). Ovoz endi <audio> orqali (iPhone ovozsiz rejimida ham), titrash kuchliroq.
 69. Push bildirishnomalar: bazadagi trigger (pg_net) → Vercel /api/push (web-push, VAPID) → qurilma. Kalitlar Vercel'da (VAPID_PRIVATE_KEY, PUSH_SECRET) va private.push_config da, repoda yo'q. Kunlik takrorlash eslatmasi pg_cron bilan 14:00 UTC. Skript: 20261206001400_push.sql.
 70. Telefonda Profil sahifasida "Faollik" ostida "Bildirishnomalar" tugmasi (o'qilmaganlar soni bilan).
+71. Tuzatish: Supabase so'rovida .catch yo'q (push o'chirish xato berardi) va await qilinmasa so'rov yuborilmaydi; ovoz: birinchi bosishdagi "tayyorlash" haqiqiy ovozni to'xtatib qo'yardi, endi to'xtatmaydi va <audio> ishlamasa Web Audio'ga o'tadi. Sozlamalarda ovoz/titrash holati hisoboti.

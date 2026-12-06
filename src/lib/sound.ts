@@ -51,47 +51,47 @@ function wav(notes: Note[], volume: number, total?: number): string {
   return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
 }
 
-let players: Record<Kind | 'music', HTMLAudioElement> | null = null;
-function getPlayers() {
-  if (players || typeof Audio === 'undefined') return players;
-  const make = (src: string) => {
-    const a = new Audio(src);
-    a.preload = 'auto';
-    return a;
-  };
-  players = {
-    good: make(wav(NOTES.good, 0.6)),
-    bad: make(wav(NOTES.bad, 0.6)),
-    win: make(wav(NOTES.win, 0.6)),
-    music: make(wav(MUSIC, 0.18, 8 * 320)),
-  };
-  players.music.loop = true;
-  return players;
+let ctx: AudioContext | null = null;
+
+/** <audio> ishlamasa (yoki rad etilsa) shu zaxira yo'l: oddiy Web Audio tonlari */
+function fallback(kind: Kind) {
+  try {
+    ctx ??= new AudioContext();
+    void ctx.resume();
+    for (const [freq, ms, delay, wave = 'sine'] of NOTES[kind]) {
+      const start = ctx.currentTime + delay / 1000;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = wave;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.4, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + ms / 1000);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + ms / 1000);
+    }
+  } catch {
+    /* ovoz umuman qo'llab-quvvatlanmaydi */
+  }
 }
 
-/**
- * Brauzerlar ovozni faqat foydalanuvchi bosganidan keyin ruxsat beradi. Birinchi bosishda hamma ovoz
- * jimgina bir marta "ishga tushiriladi": keyin ular istalgan paytda chalinadi (masalan, o'yindagi taymer).
- */
-let unlocked = false;
+let urls: Record<Kind | 'music', string> | null = null;
+const getUrls = () =>
+  (urls ??=
+    typeof Audio === 'undefined'
+      ? null
+      : { good: wav(NOTES.good, 0.6), bad: wav(NOTES.bad, 0.6), win: wav(NOTES.win, 0.6), music: wav(MUSIC, 0.18, 8 * 320) });
+
+/** Birinchi bosishda ovoz fayllari tayyorlanadi va zaxira Web Audio ochib qo'yiladi (jim) */
 export function initSound() {
   if (typeof window === 'undefined') return;
   const unlock = () => {
-    if (unlocked) return;
-    unlocked = true;
-    const p = getPlayers();
-    if (!p) return;
-    for (const a of Object.values(p)) {
-      a.muted = true;
-      a.play()
-        .then(() => {
-          a.pause();
-          a.currentTime = 0;
-        })
-        .catch(() => {})
-        .finally(() => {
-          a.muted = false;
-        });
+    getUrls();
+    try {
+      ctx ??= new AudioContext();
+      void ctx.resume();
+    } catch {
+      /* qo'llab-quvvatlanmaydi */
     }
   };
   for (const ev of ['pointerdown', 'keydown', 'touchend']) window.addEventListener(ev, unlock, { once: true, capture: true });
@@ -108,12 +108,45 @@ export function buzz(kind: Kind) {
   }
 }
 
+let lastError = '';
+/** Har safar yangi <audio>: bir-birini to'xtatib qo'yadigan umumiy holat yo'q */
 export function chime(kind: Kind) {
-  const a = getPlayers()?.[kind];
-  if (!a) return;
-  a.muted = false;
-  a.currentTime = 0;
-  a.play().catch(() => {});
+  const src = getUrls()?.[kind];
+  if (!src) return fallback(kind);
+  const a = new Audio(src);
+  a.play().then(
+    () => (lastError = ''),
+    (e) => {
+      lastError = (e as Error)?.name ?? String(e);
+      fallback(kind);
+    }
+  );
+}
+
+/** Sozlamalardagi "sinab ko'rish" tugmasi: nima ishlayotgani haqida qisqa hisobot */
+export async function diagnoseSound(): Promise<string> {
+  const out: string[] = [];
+  const { sound, haptic } = getState().prefs;
+  out.push(`Ovoz effektlari: ${sound ? 'yoqiq' : 'o‘chiq'}, titrash: ${haptic ? 'yoqiq' : 'o‘chiq'}`);
+  await new Promise((r) => setTimeout(r, 300));
+  try {
+    const src = getUrls()?.good;
+    if (!src) throw new Error('Audio yo‘q');
+    const a = new Audio(src);
+    a.muted = true;
+    await a.play();
+    a.pause();
+    out.push(lastError ? 'Audio: oxirgi ovozda xato (' + lastError + '), zaxira ovoz ishlatildi' : 'Audio: ishlaydi');
+  } catch (e) {
+    out.push('Audio: xato (' + ((e as Error)?.name ?? e) + '), zaxira ovoz ishlatiladi');
+  }
+  out.push('Titrash: ' + (canVibrate() ? 'qurilma qo‘llaydi' : 'bu qurilma qo‘llamaydi'));
+  try {
+    out.push('Talaffuz: ' + speechSynthesis.getVoices().length + ' ta ovoz');
+  } catch {
+    out.push('Talaffuz: qo‘llanmaydi');
+  }
+  return out.join('\n');
 }
 
 /** Javobga ovoz va titrash — har biri o'z sozlamasi yoqiq bo'lsa */
@@ -123,18 +156,17 @@ export function sfx(kind: Kind) {
   if (sound) chime(kind);
 }
 
+let music: HTMLAudioElement | null = null;
 export function stopMusic() {
-  const m = players?.music;
-  if (m) {
-    m.pause();
-    m.currentTime = 0;
-  }
+  music?.pause();
 }
 /** O'yin uchun sokin fon musiqasi. "Ovoz effektlari" o'chiq bo'lsa chalinmaydi. */
 export function startMusic() {
   if (!getState().prefs.sound) return;
-  const m = getPlayers()?.music;
-  if (!m) return;
-  m.muted = false;
-  m.play().catch(() => {});
+  const src = getUrls()?.music;
+  if (!src) return;
+  music ??= new Audio(src);
+  music.loop = true;
+  music.currentTime = 0;
+  music.play().catch(() => {});
 }

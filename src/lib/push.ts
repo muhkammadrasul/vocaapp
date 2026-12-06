@@ -38,19 +38,36 @@ export async function pushState(): Promise<PushState> {
 /** Ruxsat so'raydi va obuna bo'ladi. Tugma bosilganda chaqiriladi (brauzer shuni talab qiladi). */
 export async function enablePush(): Promise<PushState> {
   if (!supported()) return isIos() && !installed() ? 'install' : 'unsupported';
-  const permission = await Notification.requestPermission();
+  const step = async <T>(name: string, fn: () => Promise<T>): Promise<T> => {
+    try {
+      return await fn();
+    } catch (e) {
+      // qaysi bosqichda to'xtagani ekranda ko'rinadi: nosozlikni topish uchun
+      throw new Error(`${name}: ${(e as Error)?.name ?? ''} ${(e as Error)?.message ?? ''}`.slice(0, 120));
+    }
+  };
+  const permission = await step('ruxsat', () => Notification.requestPermission());
   if (permission !== 'granted') return permission === 'denied' ? 'denied' : 'off';
-  const reg = await registration();
-  const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC) }));
-  await save(sub);
+  const reg = await step('service worker', registration);
+  const sub = await step('obuna', async () => (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC) })));
+  await step('saqlash', () => save(sub));
   return 'on';
 }
 
 export async function disablePush() {
   const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
   if (!sub) return;
-  await (await sb()).rpc('delete_push_subscription', { p_endpoint: sub.endpoint }).catch(() => {});
-  await sub.unsubscribe().catch(() => {});
+  // eslatma: Supabase so'rovida .catch yo'q, shuning uchun try/await
+  try {
+    must(await (await sb()).rpc('delete_push_subscription', { p_endpoint: sub.endpoint }));
+  } catch {
+    /* internet yo'q: qurilmadagi obuna baribir o'chadi, server eskirgan manzilni o'zi tozalaydi */
+  }
+  try {
+    await sub.unsubscribe();
+  } catch {
+    /* allaqachon yo'q */
+  }
 }
 
 /** Ilova ochilganda: obuna shu hisobga bog'langanini va til yangiligini tekshiradi */
@@ -64,13 +81,12 @@ export async function refreshPush() {
   }
 }
 
-/** Chiqishda: bu qurilma endi shu hisob xabarlarini olmasin (tez, server javobini kutmaydi) */
-export function dropPushOnSignOut() {
+/** Chiqishda (sessiya hali o'chmasdan): bu qurilma endi shu hisob xabarlarini olmasin */
+export async function dropPushOnSignOut() {
   if (!supported()) return;
-  void navigator.serviceWorker.getRegistration().then(async (reg) => {
-    const sub = await reg?.pushManager.getSubscription();
-    if (!sub) return;
-    void (await sb()).rpc('delete_push_subscription', { p_endpoint: sub.endpoint });
-    await sub.unsubscribe();
-  }).catch(() => {});
+  try {
+    await disablePush();
+  } catch {
+    /* chiqishga xalaqit bermaydi */
+  }
 }
