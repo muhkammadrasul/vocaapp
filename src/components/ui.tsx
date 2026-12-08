@@ -361,7 +361,7 @@ export function BottomNav() {
   ];
   return (
     <>
-    <nav className="fixed bottom-0 left-1/2 z-50 flex w-full max-w-[560px] -translate-x-1/2 border-t border-line bg-bg/95 px-2 pb-5 pt-2.5 backdrop-blur-md md:hidden" aria-label="Main">
+    <nav className="fixed bottom-0 left-1/2 z-50 flex w-full max-w-[560px] -translate-x-1/2 border-t border-line bg-bg px-2 pb-5 pt-2.5 md:hidden" aria-label="Main">
       {items.map((it) => (
         <button key={it.name} onClick={it.go} aria-label={it.label} aria-current={it.on ? 'page' : undefined} className={`flex flex-1 flex-col items-center gap-0.5 py-1 ${it.on ? 'text-fg' : 'text-mute'}`}>
           <Icon n={it.icon} s={28} />

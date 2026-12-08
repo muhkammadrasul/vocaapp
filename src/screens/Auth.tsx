@@ -3,6 +3,7 @@ import { authMessage, cloudEnabled, enterGuestMode, googleEnabled, hasSession, p
 import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
 import { guestOver } from '../lib/guest';
+import WelcomeArt from '../components/WelcomeArt';
 import { setLang, useStore } from '../lib/store';
 import { Icon, PageHeader, SwitchRow, toast } from '../components/ui';
 
@@ -124,8 +125,8 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
           </div>
         </div>
         <div className="mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center text-center">
-          <img src="/icon-512.png" alt="VocaApp" className="mx-auto h-44 w-44" />
-          <h1 className="mt-8 text-[30px] font-bold leading-tight">
+          <WelcomeArt className="mx-auto h-52 w-52 sm:h-60 sm:w-60" />
+          <h1 className="mt-4 text-[28px] font-bold leading-tight sm:text-[30px]">
             {t('The best way to learn words.')}
             <br />
             {t('Sign up for free.')}
@@ -136,14 +137,12 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
               {t('Privacy policy')}
             </button>
           </p>
-          {trialOver && (
-            <p role="alert" className="mt-5 rounded-2xl bg-warnbg px-4 py-3 text-[16px] leading-snug">
-              {t('Your guest minute is over. Sign up to keep using the app — what you created will be kept.')}
-            </p>
-          )}
           <div className="mt-6 space-y-3">
             {google && (
-              <button className="btn" disabled={busy} onClick={() => void run(signInGoogle)}>
+              <button className="btn flex items-center justify-center gap-3" disabled={busy} onClick={() => void run(signInGoogle)}>
+                <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+                  <path fill="currentColor" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3zM12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22zM6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14zM12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.7 9.4 6 12 6z" />
+                </svg>
                 {t('Continue with Google')}
               </button>
             )}
@@ -164,12 +163,6 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
               {msg}
             </p>
           )}
-          <p className="mt-7 text-[17px]">
-            {t('Have an account?')}{' '}
-            <button className="font-bold text-brand2" onClick={() => go('in')}>
-              {t('Log in')}
-            </button>
-          </p>
           {me.guest && (
             <div className="mt-6 rounded-3xl bg-s1 p-5 text-left">
               <h2 className="text-[18px] font-bold">{t('Why sign up?')}</h2>
