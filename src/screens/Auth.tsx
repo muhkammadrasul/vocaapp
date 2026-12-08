@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { authMessage, cloudEnabled, enterGuestMode, googleEnabled, hasSession, passwordOk, sendReset, setPassword, signIn, signInGoogle, signUp, verifyResetCode } from '../lib/cloud';
 import { back, nav, toHome } from '../lib/router';
 import { useT } from '../lib/i18n';
+import { guestOver } from '../lib/guest';
 import { setLang, useStore } from '../lib/store';
 import { Icon, PageHeader, SwitchRow, toast } from '../components/ui';
 
@@ -31,6 +32,7 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
     else setExpired(false);
   }, [me.guest]);
   const signedOut = me.guest || expired;
+  const trialOver = me.guest && guestOver();
   // hisobga kirilgan bo'lsa (masalan, Google'dan qaytganda) bu sahifada qoldirmaymiz
   useEffect(() => {
     if (!cloudEnabled || me.guest || start === 'reset') return;
@@ -134,13 +136,18 @@ export default function Auth({ start }: { start: 'signin' | 'reset' }) {
               {t('Privacy policy')}
             </button>
           </p>
+          {trialOver && (
+            <p role="alert" className="mt-5 rounded-2xl bg-warnbg px-4 py-3 text-[16px] leading-snug">
+              {t('Your guest minute is over. Sign up to keep using the app — what you created will be kept.')}
+            </p>
+          )}
           <div className="mt-6 space-y-3">
             {google && (
               <button className="btn" disabled={busy} onClick={() => void run(signInGoogle)}>
                 {t('Continue with Google')}
               </button>
             )}
-            {me.guest && (
+            {me.guest && !trialOver && (
               <button
                 className="btn-sec"
                 onClick={() => {

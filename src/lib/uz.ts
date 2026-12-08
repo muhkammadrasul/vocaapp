@@ -629,4 +629,5 @@ export const UZ: Record<string, string> = {
   "On iPhone, first add VocaApp to the Home Screen (Share → Add to Home Screen), then turn this on there.": "iPhone'da avval VocaApp'ni bosh ekranga qo'shing (Ulashish → Bosh ekranga qo'shish), keyin shu yerda yoqing.",
   "This browser cannot show notifications.": "Bu brauzer bildirishnoma ko'rsata olmaydi.",
   "Get notified even when the app is closed: shared sets, group news, announcements and a daily review reminder.": "Ilova yopiq bo'lsa ham xabar keladi: ulashilgan to'plamlar, guruh yangiliklari, e'lonlar va har kuni takrorlash eslatmasi.",
+  "Your guest minute is over. Sign up to keep using the app — what you created will be kept.": "Mehmon uchun 1 daqiqa tugadi. Ilovadan foydalanishni davom ettirish uchun ro'yxatdan o'ting — yaratganlaringiz saqlanib qoladi.",
 };

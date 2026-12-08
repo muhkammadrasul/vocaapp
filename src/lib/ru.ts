@@ -210,4 +210,5 @@ export const RU: Record<string, string> = {
   "Tower": "Башня",
   "Nice run!": "Отличный результат!",
   "Score: {a} / {b}": "Счёт: {a} / {b}",
+  "Your guest minute is over. Sign up to keep using the app — what you created will be kept.": "Гостевая минута закончилась. Зарегистрируйтесь, чтобы продолжить, — всё созданное сохранится.",
 };

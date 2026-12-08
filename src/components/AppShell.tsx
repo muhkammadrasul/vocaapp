@@ -10,6 +10,7 @@ import { initPwa } from '@/lib/pwa';
 import { bindRouter, syncLocation, useRoute } from '@/lib/router';
 import TopBar from './TopBar';
 import { applyTheme } from '@/lib/theme';
+import { useGuestExpired } from '@/lib/guest';
 import { refreshPush } from '@/lib/push';
 import { initSound } from '@/lib/sound';
 import { JOIN_KEY } from '@/lib/groups';
@@ -71,7 +72,9 @@ function Frame({ children }: { children: ReactNode }) {
   // Hisobga kirmaguncha yoki mehmon rejimi tanlanmaguncha faqat kirish sahifasi (maxfiylik matni va parol tiklash ochiq qoladi)
   const guest = useStore((s) => s.profile.guest);
   const guestMode = useStore((s) => !!s.guestMode);
-  const closed = cloudEnabled && guest && !guestMode;
+  // mehmon 1 daqiqadan keyin ro'yxatdan o'tmaguncha davom eta olmaydi
+  const guestExpired = useGuestExpired(cloudEnabled && guest && guestMode);
+  const closed = cloudEnabled && guest && (!guestMode || guestExpired);
   // taklif havolasi: kod eslab qolinadi, kirgandan keyin guruhga qo'shilish sahifasi ochiladi
   // birinchi chizishdayoq saqlanadi: ichki ekran uni o'qishidan oldin bo'lishi shart
   useState(() => {
