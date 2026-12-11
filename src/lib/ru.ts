@@ -211,4 +211,9 @@ export const RU: Record<string, string> = {
   "Nice run!": "Отличный результат!",
   "Score: {a} / {b}": "Счёт: {a} / {b}",
   "Your guest minute is over. Sign up to keep using the app — what you created will be kept.": "Гостевая минута закончилась. Зарегистрируйтесь, чтобы продолжить, — всё созданное сохранится.",
+  "you": "вы",
+  "Sets by {name}": "Наборы: {name}",
+  "This person has no public sets.": "У этого человека нет публичных наборов.",
+  "Share all my public sets": "Поделиться всеми моими публичными наборами",
+  "This set is private: only the people you add below can open it. To share it by link, make it public in Edit set.": "Этот набор закрыт: открыть его могут только добавленные ниже люди. Чтобы поделиться по ссылке, сделайте набор публичным при редактировании.",
 };

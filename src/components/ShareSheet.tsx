@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { authMessage } from '../lib/cloud';
-import { listShares, Share, shareWith, unshare } from '../lib/share';
+import { copyLink, listShares, ownerUrl, sendLink, Share, shareWith, unshare } from '../lib/share';
+import { getState } from '../lib/store';
 import { useT } from '../lib/i18n';
 import { Icon, Sheet, SwitchRow, toast } from './ui';
 
-export default function ShareSheet({ setId, onClose }: { setId: string; onClose: () => void }) {
+export default function ShareSheet({ setId, title, isPublic, onClose }: { setId: string; title: string; isPublic: boolean; onClose: () => void }) {
   const t = useT();
   const [list, setList] = useState<Share[] | null>(null);
   const [name, setName] = useState('');
@@ -17,8 +18,27 @@ export default function ShareSheet({ setId, onClose }: { setId: string; onClose:
     void load();
   }, [setId]);
 
+  const sent = async (p: Promise<'shared' | 'copied' | 'failed'>) => {
+    const r = await p;
+    if (r === 'copied') toast(t('Link copied'));
+    else if (r === 'failed') toast(t('Copy failed'));
+  };
+
   return (
-    <Sheet title={t('Share with a person')} onClose={onClose}>
+    <Sheet title={t('Share')} onClose={onClose}>
+      <div className="mb-4 space-y-2">
+        {isPublic ? (
+          <button className="btn-sec !py-3" onClick={() => sent(copyLink(setId, title))}>
+            {t('Share link')}
+          </button>
+        ) : (
+          <p className="rounded-2xl bg-s2 px-4 py-3 text-[15px] text-mute">{t('This set is private: only the people you add below can open it. To share it by link, make it public in Edit set.')}</p>
+        )}
+        <button className="btn-sec !py-3" onClick={() => sent(sendLink(ownerUrl(getState().profile.id), t('My sets')))}>
+          {t('Share all my public sets')}
+        </button>
+      </div>
+      <h4 className="mb-2 font-semibold">{t('Share with a person')}</h4>
       <form
         className="space-y-2"
         onSubmit={async (e) => {

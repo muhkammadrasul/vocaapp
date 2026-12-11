@@ -84,10 +84,12 @@ export default function SetPage({ id }: { id: string }) {
     else if (r === 'failed') toast(t('Copy failed'));
   };
   const canSharePeople = own && cloudEnabled && !me.guest;
-  const shareItems: SheetItem[] = [
-    ...(set.isPublic && cloudEnabled && (preview || !me.guest) ? [{ label: t('Share link'), icon: 'arrow' as const, onClick: () => void share() }] : []),
-    ...(canSharePeople ? [{ label: t('Share with a person'), icon: 'user' as const, onClick: () => setMenu('people') }] : []),
-  ];
+  // egasi uchun bitta "Ulashish" oynasi (havola, hamma to'plamlar, odam); boshqalar uchun to'g'ridan-to'g'ri havola
+  const shareItems: SheetItem[] = canSharePeople
+    ? [{ label: t('Share'), icon: 'arrow' as const, onClick: () => setMenu('people') }]
+    : set.isPublic && cloudEnabled && (preview || !me.guest)
+    ? [{ label: t('Share link'), icon: 'arrow' as const, onClick: () => void share() }]
+    : [];
   const copyItem = () => {
     const nid = duplicateSet(id);
     if (nid) {
@@ -381,7 +383,7 @@ export default function SetPage({ id }: { id: string }) {
           }))}
         />
       )}
-      {menu === 'people' && <ShareSheet setId={id} onClose={() => setMenu('none')} />}
+      {menu === 'people' && <ShareSheet setId={id} title={set.title} isPublic={set.isPublic} onClose={() => setMenu('none')} />}
       {menu === 'more' && <ActionSheet items={more} onClose={() => setMenu('none')} />}
       {menu === 'folder' && <ActionSheet items={folderItems} onClose={() => setMenu('none')} />}
       {menu === 'shortcut' && <ActionSheet items={shortcutItems} onClose={() => setMenu('none')} />}
