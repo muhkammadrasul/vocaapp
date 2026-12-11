@@ -3,7 +3,7 @@ import { addFolder, deleteFolder, purgeSet, removeShortcut, restoreSet, saveExte
 import { back, nav, useRoute } from '../lib/router';
 import { useT } from '../lib/i18n';
 import { authMessage, cloudEnabled, searchPublic } from '../lib/cloud';
-import { sharedWithMe } from '../lib/share';
+import { ownerUrl, sendLink, sharedWithMe } from '../lib/share';
 import { isActive, autoGroups, isArchived, isDraft, matchesQuery, SortBy, sortSets, trashDaysLeft, virtualCards } from '../lib/library';
 import type { StudySet } from '../types';
 import { confirmDialog, Empty, Icon, IconName, PageHeader, promptDialog, SetThumb, toast } from '../components/ui';
@@ -188,6 +188,18 @@ export default function Library() {
       {view === 'sets' && (
         <>
           {difficult > 0 && !q && <WordsRow id="difficult" title={t('Difficult words')} icon="flame" count={difficult} />}
+          {cloudEnabled && !me.guest && !q && mine.some((x) => x.isPublic) && (
+            <button
+              className="mx-5 mb-2 flex w-[calc(100%-40px)] items-center gap-3 rounded-2xl bg-s1 px-4 py-3 text-left font-semibold"
+              onClick={async () => {
+                const r = await sendLink(ownerUrl(me.id), t('My sets'));
+                if (r === 'copied') toast(t('Link copied'));
+                else if (r === 'failed') toast(t('Copy failed'));
+              }}>
+              <Icon n="arrow" s={20} cls="text-brand2" />
+              {t('Share all my public sets')}
+            </button>
+          )}
           {mine.length === 0 ? (
             <Empty title={t('No sets yet')} sub={t('Create your first set to start studying.')} action={<button className="btn-sm" onClick={() => nav('edit')}>{t('Create a set')}</button>} />
           ) : sorted(mine).length ? (
@@ -362,12 +374,15 @@ function SharedWithMe() {
   );
 }
 
-export function Search({ initial = '' }: { initial?: string }) {
+export function Search({ initial = '', by }: { initial?: string; by?: string }) {
   const t = useT();
   const sets = useStore((s) => s.sets);
+  const meId = useStore((s) => s.profile.id);
   const [q, setQ] = useState(initial);
+  // havola egasining o'zi ochsa: ommaviy to'plamlari qurilmadan olinadi
+  const own = !!by && by === meId;
   // o'z to'plamlari ham (nom, so'z, tarjima) qidiriladi
-  const mine = q.trim() ? sets.filter((x) => isActive(x) && !x.external && matchesQuery(x, q)) : [];
+  const mine = own ? sets.filter((x) => isActive(x) && !x.external && x.isPublic && matchesQuery(x, q)) : q.trim() && !by ? sets.filter((x) => isActive(x) && !x.external && matchesQuery(x, q)) : [];
   const [rows, setRows] = useState<StudySet[] | null>(null);
   const [err, setErr] = useState(false);
   const seq = useRef(0);
@@ -376,13 +391,15 @@ export function Search({ initial = '' }: { initial?: string }) {
     const my = ++seq.current;
     setRows(null);
     setErr(false);
+    if (own) return setRows([]); // o'z to'plamlari yuqorida, qurilmadan
     const tm = setTimeout(() => {
-      searchPublic(q)
+      searchPublic(q, by)
         .then((r) => my === seq.current && setRows(r))
         .catch(() => my === seq.current && (setErr(true), setRows([])));
     }, 250);
     return () => clearTimeout(tm);
-  }, [q]);
+  }, [q, by, own]);
+  const author = by ? (own ? t('you') : rows?.[0]?.ownerName) : undefined;
 
   const open = (s: StudySet) => {
     saveExternal(s);
@@ -392,24 +409,24 @@ export function Search({ initial = '' }: { initial?: string }) {
 
   return (
     <section className="pb-32">
-      <PageHeader title={t('Search')} onBack={() => back('library')} />
+      <PageHeader title={by ? (author ? t('Sets by {name}', { name: author }) : t('Public sets')) : t('Search')} onBack={() => back('library')} />
       <div className="px-5 pb-3">
-        <input autoFocus className="inp" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Search sets and words')} aria-label={t('Search')} />
+        <input autoFocus={!by} className="inp" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Search sets and words')} aria-label={t('Search')} />
       </div>
       {mine.length > 0 && (
         <>
-          <h2 className="h2">{t('My sets')}</h2>
+          {!own && <h2 className="h2">{t('My sets')}</h2>}
           <div className="mb-4 md:grid md:grid-cols-2 xl:grid-cols-3">
             {mine.map((s) => (
               <SetRow key={s.id} s={s} mine />
             ))}
           </div>
-          <h2 className="h2">{t('Public sets')}</h2>
+          {!own && <h2 className="h2">{t('Public sets')}</h2>}
         </>
       )}
       {rows === null && <p className="py-10 text-center text-mute">{t('Searching…')}</p>}
       {err && <p className="px-5 text-center text-bad">{t('Search failed. Check your connection.')}</p>}
-      {rows && rows.length === 0 && !err && <Empty title={t('No sets found')} sub={t('Try another word.')} />}
+      {rows && rows.length === 0 && !err && !(own && mine.length) && <Empty title={t('No sets found')} sub={by ? t('This person has no public sets.') : t('Try another word.')} />}
       {rows && rows.length > 0 && (
         <ul className="md:grid md:grid-cols-2 xl:grid-cols-3">
           {rows.map((s) => {

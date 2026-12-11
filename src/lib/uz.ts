@@ -630,4 +630,9 @@ export const UZ: Record<string, string> = {
   "This browser cannot show notifications.": "Bu brauzer bildirishnoma ko'rsata olmaydi.",
   "Get notified even when the app is closed: shared sets, group news, announcements and a daily review reminder.": "Ilova yopiq bo'lsa ham xabar keladi: ulashilgan to'plamlar, guruh yangiliklari, e'lonlar va har kuni takrorlash eslatmasi.",
   "Your guest minute is over. Sign up to keep using the app — what you created will be kept.": "Mehmon uchun 1 daqiqa tugadi. Ilovadan foydalanishni davom ettirish uchun ro'yxatdan o'ting — yaratganlaringiz saqlanib qoladi.",
+  "you": "siz",
+  "Sets by {name}": "{name} to‘plamlari",
+  "This person has no public sets.": "Bu odamning ommaviy to‘plami yo‘q.",
+  "Share all my public sets": "Hamma ommaviy to‘plamlarimni ulashish",
+  "This set is private: only the people you add below can open it. To share it by link, make it public in Edit set.": "Bu to‘plam yopiq: uni faqat quyida qo‘shgan odamlaringiz ocha oladi. Havola bilan ulashish uchun to‘plamni tahrirlashda ommaviy qiling.",
 };

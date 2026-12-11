@@ -57,8 +57,13 @@ export async function unshare(setId: string, userId: string) {
   must(await c.from('study_set_shares').delete().eq('set_id', setId).eq('user_id', userId));
 }
 
-export async function copyLink(setId: string, title: string): Promise<'shared' | 'copied' | 'failed'> {
-  const url = `${location.origin}/set?id=${encodeURIComponent(setId)}`;
+export const setUrl = (setId: string) => `${location.origin}/set?id=${encodeURIComponent(setId)}`;
+/** Muallifning hamma ommaviy to'plamlari bitta sahifada (/search?set=<muallif>) */
+export const ownerUrl = (ownerId: string) => `${location.origin}/search?set=${encodeURIComponent(ownerId)}`;
+
+export const copyLink = (setId: string, title: string) => sendLink(setUrl(setId), title);
+
+export async function sendLink(url: string, title: string): Promise<'shared' | 'copied' | 'failed'> {
   try {
     if (navigator.share) {
       await navigator.share({ title, url });

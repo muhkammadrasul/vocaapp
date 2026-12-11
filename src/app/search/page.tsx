@@ -5,5 +5,5 @@ import { useRoute } from '@/lib/router';
 
 export default function Page() {
   const r = useRoute();
-  return <Search initial={r.extra?.q} />;
+  return <Search initial={r.extra?.q} by={r.id} />;
 }
