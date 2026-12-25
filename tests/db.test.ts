@@ -404,6 +404,24 @@ describe('Beginner to‘plamlar skripti', () => {
     const dup = await root_(`select lower(term) as t from public.flashcards c join public.study_sets s on s.id = c.set_id where s.owner_id = $1 group by 1 having count(*) > 1`, [who]);
     console.log('to‘plamlar orasida takror so‘zlar:', dup.map((d) => d.t).join(', ') || 'yo‘q');
   });
+
+  test('Common verbs 2-qism: 50 ta yangi fe’l, 1-qism egasi, papkasi va ko‘rinishi bilan; takror qo‘shilmaydi', async () => {
+    const sql = readFileSync(new URL('supabase/setup/beginner-verbs-2.sql', root), 'utf8');
+    await db.exec(sql);
+    await db.exec(sql);
+    const [first] = await root_(`select id, owner_id, visibility from public.study_sets where title = 'Beginner 9: Common verbs'`);
+    const two = await root_(`select s.id, s.owner_id, s.visibility, count(c.id)::int as n, count(distinct lower(c.term))::int as terms,
+      count(*) filter (where c.term = '' or c.definition = '')::int as empty
+      from public.study_sets s join public.flashcards c on c.set_id = s.id where s.title = 'Beginner 11: Common verbs 2' group by s.id`);
+    assert.equal(two.length, 1);
+    assert.deepEqual([two[0].owner_id, two[0].visibility, two[0].n, two[0].terms, two[0].empty], [first.owner_id, first.visibility, 50, 50, 0]);
+    const folders = await root_(`select folder_id from public.user_sets where set_id = any($1::uuid[]) order by folder_id`, [[first.id, two[0].id]]);
+    assert.ok(folders[0].folder_id && folders[0].folder_id === folders[1].folder_id);
+    const dup = await root_(`select lower(c.term) as t from public.flashcards c join public.study_sets s on s.id = c.set_id
+      where s.owner_id = $1 group by 1 having count(*) > 1`, [first.owner_id]);
+    assert.deepEqual(dup, []);
+    assert.equal(await count(null as any, 'select c.* from public.flashcards c where c.set_id = $1', [two[0].id]), 50);
+  });
 });
 
 describe('tashriflar', () => {
